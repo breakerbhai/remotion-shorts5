@@ -1,0 +1,31 @@
+{
+  "name": "remotion-shorts",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "npx remotion studio",
+    "build": "npx remotion bundle",
+    "render:bridge": "npx remotion render src/index.ts BridgeShort out/bridge.mp4 --codec h264 --crf 16",
+    "stills": "node scripts/bridge-stills.mjs out/still_ 0 0.5",
+    "typecheck": "npx tsc --noEmit"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "@remotion/three": "4.0.549",
+    "postprocessing": "^6.39.6",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "4.0.549",
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.175.0",
+    "typescript": "^5.8.0"
+  }
+}

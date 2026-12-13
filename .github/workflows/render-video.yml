@@ -1,0 +1,69 @@
+name: Cloud Video Render (Remotion + Three.js)
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: "Remotion composition ID to render"
+        required: true
+        default: "Day9Short"
+        type: string
+  push:
+    paths:
+      - "public/audio/**"
+      - "src/**"
+      - ".github/workflows/render-video.yml"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install FFmpeg & Xvfb for WebGL/Three.js
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg xvfb
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Ensure Remotion Chrome browser
+        run: npx remotion browser ensure
+
+      - name: Render Full HD 1080x1920 Video
+        env:
+          COMP: ${{ github.event.inputs.composition || 'Day9Short' }}
+        run: |
+          mkdir -p out
+          xvfb-run -a npx remotion render src/index.ts "$COMP" out/video_only.mp4 --gl=angle --concurrency=2
+
+          AUDIO_FILE=""
+          case "$COMP" in
+            SnowTrainCodeReveal) AUDIO_FILE="public/audio/train_master.wav" ;;
+            Day9Short|Day8Short|Day7Short|Day6Short) AUDIO_FILE="public/audio/master_audio.wav" ;;
+          esac
+
+          if [ -n "$AUDIO_FILE" ] && [ -f "$AUDIO_FILE" ]; then
+            ffmpeg -y -v error -i out/video_only.mp4 -i "$AUDIO_FILE" \
+              -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest \
+              out/final_cloud_render.mp4
+          else
+            mv out/video_only.mp4 out/final_cloud_render.mp4
+          fi
+
+      - name: Upload rendered video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-video
+          path: out/final_cloud_render.mp4
+          retention-days: 7

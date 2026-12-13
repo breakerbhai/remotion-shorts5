@@ -1,0 +1,63 @@
+import React from "react";
+import { Composition } from "remotion";
+import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
+import { Day6Short, DAY6_FRAMES } from "./videos/day6/Day6Short";
+import { Day7Short, DAY7_FRAMES } from "./videos/day7/Day7Short";
+import { Day8Short, DAY8_FRAMES } from "./videos/day8/Day8Short";
+import { Day9Short, DAY9_FRAMES } from "./videos/day9/Day9Short";
+import { SnowTrainCodeReveal, SNOWTRAIN_FRAMES } from "./videos/snowtrain/SnowTrainShort";
+
+export const RemotionRoot: React.FC = () => {
+  return (
+    <>
+      <Composition
+        id="BridgeShort"
+        component={BridgeShort}
+        durationInFrames={BRIDGE_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day6Short"
+        component={Day6Short}
+        durationInFrames={DAY6_FRAMES}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day7Short"
+        component={Day7Short}
+        durationInFrames={DAY7_FRAMES}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day8Short"
+        component={Day8Short}
+        durationInFrames={DAY8_FRAMES}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day9Short"
+        component={Day9Short}
+        durationInFrames={DAY9_FRAMES}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SnowTrainCodeReveal"
+        component={SnowTrainCodeReveal}
+        durationInFrames={SNOWTRAIN_FRAMES}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
+    </>
+  );
+};
