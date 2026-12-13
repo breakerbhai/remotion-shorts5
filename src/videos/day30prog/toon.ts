@@ -102,13 +102,13 @@ function drawAviatorHelmet(g: CanvasRenderingContext2D, cx: number, cy: number, 
     g.stroke();
   }
 
-  // Leather dome cap
+  // Aviator dome lifted cleanly above brows/eyes to avoid helmet-face crowding
   g.fillStyle = SEGMENT_ZERO_PALETTE.capBrown;
   g.strokeStyle = INK;
   g.lineWidth = 7.5 * u;
   g.beginPath();
-  g.ellipse(0, -ry * 0.35, rx * 1.03, ry * 0.72, 0, Math.PI * 0.95, Math.PI * 2.05);
-  g.quadraticCurveTo(0, -ry * 0.12, -rx * 1.02, -ry * 0.30);
+  g.ellipse(0, -ry * 0.42, rx * 1.03, ry * 0.66, 0, Math.PI * 0.95, Math.PI * 2.05);
+  g.quadraticCurveTo(0, -ry * 0.22, -rx * 1.02, -ry * 0.36);
   g.closePath();
   g.fill();
   g.stroke();
@@ -117,23 +117,23 @@ function drawAviatorHelmet(g: CanvasRenderingContext2D, cx: number, cy: number, 
   g.lineWidth = 3.5 * u;
   g.beginPath();
   g.moveTo(0, -ry * 1.06);
-  g.quadraticCurveTo(-12 * u, -ry * 0.65, -8 * u, -ry * 0.26);
+  g.quadraticCurveTo(-12 * u, -ry * 0.72, -8 * u, -ry * 0.34);
   g.moveTo(0, -ry * 1.06);
-  g.quadraticCurveTo(18 * u, -ry * 0.65, 14 * u, -ry * 0.26);
+  g.quadraticCurveTo(18 * u, -ry * 0.72, 14 * u, -ry * 0.34);
   g.stroke();
 
   // Goggles band
   g.fillStyle = "#36251a";
   g.lineWidth = 5 * u;
   g.beginPath();
-  g.roundRect(-rx * 0.96, -ry * 0.56, rx * 1.92, 22 * u, 8 * u);
+  g.roundRect(-rx * 0.96, -ry * 0.64, rx * 1.92, 22 * u, 8 * u);
   g.fill();
   g.stroke();
 
   // Cyan goggle lenses
   for (const s of [-1, 1]) {
     const gx = s * rx * 0.36;
-    const gy = -ry * 0.45;
+    const gy = -ry * 0.53;
     g.fillStyle = "#5c4a3c";
     g.beginPath(); g.arc(gx, gy, 24 * u, 0, Math.PI * 2); g.fill(); g.stroke();
     g.fillStyle = "#88d4d8";

@@ -249,7 +249,7 @@ export const Overlays: React.FC = () => {
             flexWrap: "wrap",
             justifyContent: "center",
             alignItems: "center",
-            gap: "12px 16px",
+            gap: "16px 32px",
             textAlign: "center",
           }}
         >
@@ -273,6 +273,7 @@ export const Overlays: React.FC = () => {
                 key={`${activeChunk.start}-${idx}`}
                 style={{
                   display: "inline-block",
+                  padding: "0 4px",
                   fontFamily: FONT_STACK,
                   fontWeight: 900,
                   fontSize: tok.highlight ? "72px" : "66px",

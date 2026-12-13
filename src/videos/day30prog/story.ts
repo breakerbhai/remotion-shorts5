@@ -36,8 +36,8 @@ export function stageAt(f: number): StageId {
 
 const STEPS: CameraStep[] = [
   { id: "hookRoad",    duration: 36,  pos: [0.25, 1.50, 5.10], look: [0.0, 1.28, -0.5], fov: 56, roll: -0.015, transitionFrames: 1 },
-  { id: "hookTrain",   duration: 33,  pos: [0.0,  2.45, 5.40], look: [0.0, 2.05, 0.0],  fov: 58, roll: 0.015,  transitionFrames: 10 },
-  { id: "hookStation", duration: 39,  pos: [1.15, 1.55, 4.45], look: [0.0, 1.25, -0.4], fov: 56, roll: -0.01,  transitionFrames: 6 },
+  { id: "hookTrain",   duration: 33,  pos: [0.0,  2.55, 5.25], look: [0.0, 2.05, 0.0],  fov: 58, roll: 0.015,  transitionFrames: 10 },
+  { id: "hookStation", duration: 39,  pos: [0.35, 1.58, 5.05], look: [0.10, 1.25, -1.1], fov: 56, roll: -0.01,  transitionFrames: 6 },
   { id: "day1Flat",    duration: 84,  pos: [0.0,  1.45, 5.20], look: [0.0, 1.35, 0.0],  fov: 55, roll: 0.0,    transitionFrames: 4 },
   { id: "day9Cheap",   duration: 96,  pos: [0.35, 1.55, 5.25], look: [0.0, 1.25, -0.4], fov: 55, roll: 0.0,    transitionFrames: 4 },
   { id: "day20Snow",   duration: 90,  pos: [-0.45,1.52, 4.35], look: [0.0, 1.32, -0.4], fov: 58, roll: -0.012, transitionFrames: 6 },
