@@ -6,6 +6,7 @@ import { Day7Short, DAY7_FRAMES } from "./videos/day7/Day7Short";
 import { Day8Short, DAY8_FRAMES } from "./videos/day8/Day8Short";
 import { Day9Short, DAY9_FRAMES } from "./videos/day9/Day9Short";
 import { SnowTrainCodeReveal, SNOWTRAIN_FRAMES } from "./videos/snowtrain/SnowTrainShort";
+import { Day30Progression, DAY30_PROG_FRAMES, DAY30_PROG_FPS } from "./videos/day30prog/Day30Progression";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -55,6 +56,14 @@ export const RemotionRoot: React.FC = () => {
         component={SnowTrainCodeReveal}
         durationInFrames={SNOWTRAIN_FRAMES}
         fps={24}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day30Progression"
+        component={Day30Progression}
+        durationInFrames={DAY30_PROG_FRAMES}
+        fps={DAY30_PROG_FPS}
         width={1080}
         height={1920}
       />
