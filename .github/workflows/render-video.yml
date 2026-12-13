@@ -29,10 +29,10 @@ jobs:
           node-version: "20"
           cache: "npm"
 
-      - name: Install FFmpeg & Xvfb for WebGL/Three.js
+      - name: Install FFmpeg, Xvfb & Mesa GL for WebGL/Three.js
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg xvfb
+          sudo apt-get install -y ffmpeg xvfb libgl1-mesa-dri mesa-vulkan-drivers
 
       - name: Install npm dependencies
         run: npm ci
@@ -45,7 +45,7 @@ jobs:
           COMP: ${{ github.event.inputs.composition || 'Day9Short' }}
         run: |
           mkdir -p out
-          xvfb-run -a npx remotion render src/index.ts "$COMP" out/video_only.mp4 --gl=angle --concurrency=2
+          xvfb-run -a npx remotion render src/index.ts "$COMP" out/video_only.mp4 --gl=swangle --concurrency=2 --timeout=180000
 
           AUDIO_FILE=""
           case "$COMP" in
