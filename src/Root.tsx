@@ -5,6 +5,7 @@ import { Day6Short, DAY6_FRAMES } from "./videos/day6/Day6Short";
 import { Day7Short, DAY7_FRAMES } from "./videos/day7/Day7Short";
 import { Day8Short, DAY8_FRAMES } from "./videos/day8/Day8Short";
 import { Day9Short, DAY9_FRAMES } from "./videos/day9/Day9Short";
+import { Day10Short, DAY10_FRAMES } from "./videos/day10/Day10Short";
 import { SnowTrainCodeReveal, SNOWTRAIN_FRAMES } from "./videos/snowtrain/SnowTrainShort";
 import { Day30Progression, DAY30_PROG_FRAMES, DAY30_PROG_FPS } from "./videos/day30prog/Day30Progression";
 import { TankSnowmanShort, TANK_SNOWMAN_FRAMES, TANK_SNOWMAN_FPS } from "./videos/tanksnowman/TankSnowmanShort";
@@ -50,6 +51,14 @@ export const RemotionRoot: React.FC = () => {
         id="Day9Short"
         component={Day9Short}
         durationInFrames={DAY9_FRAMES}
+        fps={24}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day10Short"
+        component={Day10Short}
+        durationInFrames={DAY10_FRAMES}
         fps={24}
         width={1080}
         height={1920}
