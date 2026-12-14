@@ -6,7 +6,7 @@ on:
       composition:
         description: "Remotion composition ID to render"
         required: true
-        default: "Day30Progression"
+        default: "TankSnowmanShort"
         type: string
   push:
     paths:
@@ -42,13 +42,17 @@ jobs:
 
       - name: Render Full HD 1080x1920 Video
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day30Progression' }}
+          COMP: ${{ github.event.inputs.composition || 'TankSnowmanShort' }}
         run: |
           mkdir -p out
+          if [ "$COMP" = "TankSnowmanShort" ]; then
+            node scripts/gen-tank-audio.mjs
+          fi
           xvfb-run -a npx remotion render src/index.ts "$COMP" out/video_only.mp4 --gl=swangle --concurrency=2 --timeout=180000
 
           AUDIO_FILE=""
           case "$COMP" in
+            TankSnowmanShort) AUDIO_FILE="public/audio/tank_snowman.wav" ;;
             Day30Progression) AUDIO_FILE="public/audio/day30_prog.wav" ;;
             SnowTrainCodeReveal) AUDIO_FILE="public/audio/train_master.wav" ;;
             Day9Short|Day8Short|Day7Short|Day6Short) AUDIO_FILE="public/audio/master_audio.wav" ;;

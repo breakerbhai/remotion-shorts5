@@ -4,3 +4,4 @@ out/
 .day6-bundle/
 *.log
 .DS_Store
+public/audio/tank_snowman.wav

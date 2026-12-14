@@ -7,6 +7,7 @@ import { Day8Short, DAY8_FRAMES } from "./videos/day8/Day8Short";
 import { Day9Short, DAY9_FRAMES } from "./videos/day9/Day9Short";
 import { SnowTrainCodeReveal, SNOWTRAIN_FRAMES } from "./videos/snowtrain/SnowTrainShort";
 import { Day30Progression, DAY30_PROG_FRAMES, DAY30_PROG_FPS } from "./videos/day30prog/Day30Progression";
+import { TankSnowmanShort, TANK_SNOWMAN_FRAMES, TANK_SNOWMAN_FPS } from "./videos/tanksnowman/TankSnowmanShort";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -64,6 +65,14 @@ export const RemotionRoot: React.FC = () => {
         component={Day30Progression}
         durationInFrames={DAY30_PROG_FRAMES}
         fps={DAY30_PROG_FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="TankSnowmanShort"
+        component={TankSnowmanShort}
+        durationInFrames={TANK_SNOWMAN_FRAMES}
+        fps={TANK_SNOWMAN_FPS}
         width={1080}
         height={1920}
       />
