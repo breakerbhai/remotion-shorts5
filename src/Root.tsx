@@ -9,6 +9,7 @@ import { SnowTrainCodeReveal, SNOWTRAIN_FRAMES } from "./videos/snowtrain/SnowTr
 import { Day30Progression, DAY30_PROG_FRAMES, DAY30_PROG_FPS } from "./videos/day30prog/Day30Progression";
 import { TankSnowmanShort, TANK_SNOWMAN_FRAMES, TANK_SNOWMAN_FPS } from "./videos/tanksnowman/TankSnowmanShort";
 import { RainyCrossingShort, RAINY_CROSSING_FRAMES, RAINY_CROSSING_FPS } from "./videos/rainycrossing/RainyCrossingShort";
+import { BridgeJumpShort, BRIDGE_JUMP_FRAMES, BRIDGE_JUMP_FPS } from "./videos/bridgejump/BridgeJumpShort";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -82,6 +83,14 @@ export const RemotionRoot: React.FC = () => {
         component={RainyCrossingShort}
         durationInFrames={RAINY_CROSSING_FRAMES}
         fps={RAINY_CROSSING_FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="BridgeJumpShort"
+        component={BridgeJumpShort}
+        durationInFrames={BRIDGE_JUMP_FRAMES}
+        fps={BRIDGE_JUMP_FPS}
         width={1080}
         height={1920}
       />
