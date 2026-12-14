@@ -299,53 +299,58 @@ export function getCameraState(frame: number): CameraKeyframe {
   const snowGround = getTerrainHeight(SNOWMAN_POS.x, SNOWMAN_POS.z, frame);
   const muzzleAtFire = getMuzzleWorldTransform(FIRE_FRAME).position;
 
-  // Stage 1: Hero 3/4 low angle looking up at metallic tank hull & turret
-  const t1 = smootherstep(0, 86, frame);
+  // Stage 1: Wide 9:16 3/4 hero framing — entire tank, tracks, turret, full barrel + snowman downrange
+  // Hold through firing (f=0..98) so full muzzle flash, sparks & barrel recoil stay inside frame
+  const t1 = smootherstep(0, 96, frame);
   const heroPos = new THREE.Vector3(
-    lerp(-0.2, 0.75, t1),
-    tankGround + lerp(1.32, 1.52, t1),
-    lerp(12.2, 10.6, t1)
+    lerp(0.85, 1.35, t1),
+    tankGround + lerp(3.05, 3.2, t1),
+    lerp(21.4, 20.1, t1)
   );
   const heroLook = new THREE.Vector3(
-    lerp(TANK_POS.x + 0.25, TANK_POS.x + 0.55, t1),
-    tankGround + lerp(1.58, 1.88, t1),
-    lerp(TANK_POS.z - 0.8, TANK_POS.z - 1.9, t1)
+    lerp(-2.05, -1.85, t1),
+    tankGround + lerp(1.42, 1.5, t1),
+    lerp(5.2, 4.6, t1)
   );
-  const heroFov = lerp(46, 44, t1);
+  const heroFov = lerp(58, 57, t1);
 
-  // Stage 2: Rapid whip-pan & lateral tracking alongside the glowing shell
+  // Stage 2: Smooth shell tracking keeping BOTH glowing shell AND snowman downrange in frame
   const shellNow = getShellState(clamp(frame, FIRE_FRAME + 1, IMPACT_FRAME - 1));
+  const snowmanTarget = new THREE.Vector3(
+    SNOWMAN_POS.x,
+    snowGround + 1.25,
+    SNOWMAN_POS.z
+  );
   const shellSideDir = new THREE.Vector3()
     .crossVectors(shellNow.velocityDir, new THREE.Vector3(0, 1, 0))
     .normalize();
   const trackPos = shellNow.position
     .clone()
-    .addScaledVector(shellSideDir, 2.35)
-    .addScaledVector(shellNow.velocityDir, -1.65)
-    .add(new THREE.Vector3(0, 0.42, 0));
-  const trackLook = shellNow.position
-    .clone()
-    .addScaledVector(shellNow.velocityDir, 1.4);
-  const trackFov = 42;
+    .addScaledVector(shellSideDir, 3.85)
+    .addScaledVector(shellNow.velocityDir, -4.6)
+    .add(new THREE.Vector3(0, 1.05, 0));
+  // Aim ahead between shell and snowman so both stay comfortably inside 9:16 frame
+  const trackLook = shellNow.position.clone().lerp(snowmanTarget, 0.42);
+  const trackFov = 58;
 
-  // Stage 3: Impact close-up framing the 3-tier snowman and explosion debris
-  const t3 = smootherstep(IMPACT_FRAME - 10, TOTAL_FRAMES, frame);
+  // Stage 3: Full-body snowman shatter framing with generous ground & sky margin for all 72 debris chunks
+  const t3 = smootherstep(IMPACT_FRAME - 8, TOTAL_FRAMES, frame);
   const impactPos = new THREE.Vector3(
-    SNOWMAN_POS.x - lerp(2.55, 3.6, t3),
-    snowGround + lerp(1.15, 1.85, t3),
-    SNOWMAN_POS.z + lerp(4.25, 5.4, t3)
+    SNOWMAN_POS.x - lerp(4.1, 5.3, t3),
+    snowGround + lerp(2.1, 2.7, t3),
+    SNOWMAN_POS.z + lerp(11.6, 12.9, t3)
   );
   const impactLook = new THREE.Vector3(
     SNOWMAN_POS.x + lerp(0.05, 0.15, t3),
-    snowGround + lerp(1.22, 1.05, t3),
+    snowGround + lerp(1.55, 1.35, t3),
     SNOWMAN_POS.z
   );
-  const impactFov = lerp(45, 48, t3);
+  const impactFov = lerp(58, 59, t3);
 
-  // Blend Stage 1 -> Stage 2 (whip-pan frames 98..114)
-  const w12 = smootherstep(98, 114, frame);
-  // Blend Stage 2 -> Stage 3 (whip-ahead frames 148..162)
-  const w23 = smootherstep(148, 162, frame);
+  // Blend Stage 1 -> Stage 2 after firing burst is clearly seen (frames 94..112)
+  const w12 = smootherstep(94, 112, frame);
+  // Blend Stage 2 -> Stage 3 ahead of impact (frames 146..160)
+  const w23 = smootherstep(146, 160, frame);
 
   const pos = heroPos.clone().lerp(trackPos, w12).lerp(impactPos, w23);
   const lookAt = heroLook.clone().lerp(trackLook, w12).lerp(impactLook, w23);
@@ -353,8 +358,8 @@ export function getCameraState(frame: number): CameraKeyframe {
   let roll = 0;
 
   // Subtle whip-pan tilt during fast camera transitions
-  const whip1 = Math.sin(w12 * Math.PI) * 0.055;
-  const whip2 = Math.sin(w23 * Math.PI) * -0.045;
+  const whip1 = Math.sin(w12 * Math.PI) * 0.04;
+  const whip2 = Math.sin(w23 * Math.PI) * -0.035;
   roll += whip1 + whip2;
 
   // Firing shock micro-shake (frames 86..104)

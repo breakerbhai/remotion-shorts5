@@ -110,61 +110,64 @@ export const TankModel: React.FC<TankModelProps> = ({
 
   const materials = useMemo(() => {
     const armor = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#566151"),
+      color: new THREE.Color("#606b59"),
       map: armorTex.map,
       bumpMap: armorTex.bumpMap,
-      bumpScale: 0.022,
+      bumpScale: 0.045,
       roughnessMap: armorTex.roughnessMap,
-      roughness: 0.35,
+      roughness: 1.0, // roughnessMap varies from 0.25 bare metal to 0.65 frosted/dirty paint
       metalness: 0.85,
     });
 
     const darkSteel = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#262b2d"),
+      color: new THREE.Color("#2a3034"),
       bumpMap: armorTex.bumpMap,
-      bumpScale: 0.014,
-      roughness: 0.38,
+      bumpScale: 0.028,
+      roughness: 0.34,
       metalness: 0.88,
     });
 
     const bareGunmetal = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#687075"),
+      color: new THREE.Color("#79838a"),
       bumpMap: armorTex.bumpMap,
-      bumpScale: 0.01,
-      roughness: 0.28,
-      metalness: 0.92,
+      bumpScale: 0.02,
+      roughness: 0.25,
+      metalness: 0.94,
     });
 
     const trackMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#33373b"),
+      color: new THREE.Color("#484e54"),
       map: trackTex.map,
       bumpMap: trackTex.bumpMap,
-      bumpScale: 0.028,
+      bumpScale: 0.045,
       roughnessMap: trackTex.roughnessMap,
-      roughness: 0.72,
-      metalness: 0.55,
+      roughness: 0.9,
+      metalness: 0.78,
     });
 
     const rubberRim = new THREE.MeshStandardMaterial({
       color: new THREE.Color("#181a1c"),
       roughness: 0.86,
-      metalness: 0.12,
+      metalness: 0.14,
     });
 
     const headlightGlow = new THREE.MeshStandardMaterial({
       color: new THREE.Color("#fff4d8"),
       emissive: new THREE.Color("#ffd89b"),
-      emissiveIntensity: 2.2,
+      emissiveIntensity: 2.6,
       roughness: 0.15,
       metalness: 0.1,
     });
 
-    const frostCap = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#e8f0f7"),
+    const frostCap = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#e8f2fb"),
       map: snowTex.map,
       bumpMap: snowTex.bumpMap,
-      bumpScale: 0.015,
-      roughness: 0.82,
+      bumpScale: 0.032,
+      roughnessMap: snowTex.roughnessMap,
+      roughness: 0.45,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.22,
       metalness: 0.02,
     });
 
@@ -243,6 +246,14 @@ export const TankModel: React.FC<TankModelProps> = ({
                 material={materials.bareGunmetal}
               >
                 <cylinderGeometry args={[0.07, 0.07, 0.06, 10]} />
+              </mesh>
+              {/* Packed Snow & Mud Ring Inside Road-Wheel Hub */}
+              <mesh
+                position={[side * 0.21, 0, 0]}
+                rotation={[0, 0, Math.PI / 2]}
+                material={materials.frostCap}
+              >
+                <torusGeometry args={[0.13, 0.032, 8, 14]} />
               </mesh>
               {/* Torsion suspension arm */}
               <mesh

@@ -219,22 +219,26 @@ export const SnowmanShatter: React.FC<SnowmanShatterProps> = ({
   const shattered = frame >= IMPACT_FRAME;
 
   const materials = useMemo(() => {
-    const packedSnow = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#f3f8fc"),
+    const packedSnow = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#eef6fd"),
       map: snowTex.map,
       bumpMap: snowTex.bumpMap,
-      bumpScale: 0.032,
+      bumpScale: 0.048,
       roughnessMap: snowTex.roughnessMap,
-      roughness: 0.76,
+      roughness: 0.45,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.22,
       metalness: 0.02,
     });
 
-    const iceShard = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#d9ecfa"),
+    const iceShard = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#d4ecff"),
       bumpMap: snowTex.bumpMap,
-      bumpScale: 0.018,
-      roughness: 0.22,
-      metalness: 0.08,
+      bumpScale: 0.024,
+      roughness: 0.18,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.1,
+      metalness: 0.06,
     });
 
     const coal = new THREE.MeshStandardMaterial({

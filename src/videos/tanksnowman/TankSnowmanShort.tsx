@@ -54,7 +54,7 @@ const SceneContent: React.FC = () => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
     gl.toneMappingExposure = 1.05;
     scene.environment = assets.envMap;
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 0.95;
     return () => {
       scene.environment = null;
       assets.envMap.dispose();
@@ -80,12 +80,12 @@ const SceneContent: React.FC = () => {
     const renderPass = new RenderPass(scene, camera);
     const bloom = new BloomEffect({
       blendFunction: BlendFunction.ADD,
-      intensity: 0.72,
-      luminanceThreshold: 0.92,
+      intensity: 0.78,
+      luminanceThreshold: 0.9,
       luminanceSmoothing: 0.18,
       mipmapBlur: true,
       levels: 4,
-      radius: 0.56,
+      radius: 0.58,
     });
     const tone = new ToneMappingEffect({
       mode: ToneMappingMode.ACES_FILMIC,
@@ -152,7 +152,7 @@ export const TankSnowmanShort: React.FC = () => {
         height={HEIGHT}
         dpr={0.8}
         shadows
-        camera={{ fov: 46, near: 0.15, far: 240, position: [0, 1.5, 12] }}
+        camera={{ fov: 58, near: 0.15, far: 240, position: [0.85, 3.05, 21.4] }}
         gl={{
           antialias: false,
           stencil: false,

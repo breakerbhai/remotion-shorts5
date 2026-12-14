@@ -112,14 +112,16 @@ export const ArcticEnvironment: React.FC<ArcticEnvironmentProps> = ({
   }, [terrainGeo, craterProgress, frame >= IMPACT_FRAME]);
 
   const materials = useMemo(() => {
-    const snowGround = new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#eff5fb"),
+    const snowGround = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#eef6fd"),
       vertexColors: true,
       map: snowTex.map,
       bumpMap: snowTex.bumpMap,
-      bumpScale: 0.04,
+      bumpScale: 0.055,
       roughnessMap: snowTex.roughnessMap,
-      roughness: 0.8,
+      roughness: 0.45,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.22,
       metalness: 0.02,
     });
 
@@ -255,7 +257,7 @@ export const ArcticEnvironment: React.FC<ArcticEnvironmentProps> = ({
 
   const skyUniforms = useMemo(
     () => ({
-      uSunDir: { value: new THREE.Vector3(24, 14, -28).normalize() },
+      uSunDir: { value: new THREE.Vector3(28, 12, -16).normalize() },
     }),
     []
   );
@@ -263,7 +265,7 @@ export const ArcticEnvironment: React.FC<ArcticEnvironmentProps> = ({
   return (
     <group>
       {/* Atmospheric Distance Fog & Sky Dome */}
-      <fogExp2 attach="fog" args={["#c3d6e8", 0.0135]} />
+      <fogExp2 attach="fog" args={["#b8cfe6", 0.0125]} />
       <mesh>
         <sphereGeometry args={[180, 32, 20]} />
         <shaderMaterial
@@ -276,29 +278,29 @@ export const ArcticEnvironment: React.FC<ArcticEnvironmentProps> = ({
         />
       </mesh>
 
-      {/* Cold Arctic Hemisphere Fill + Low-Angle Golden Sun Key Light */}
-      <hemisphereLight args={["#b8d8ff", "#4a5568", 0.95]} />
+      {/* Deep Arctic Sky Fill + Low-Angle Golden-Amber Key Sun Light */}
+      <hemisphereLight args={["#8ec5ff", "#2c3e50", 1.05]} />
       <directionalLight
-        position={[24, 15, -18]}
-        intensity={2.9}
-        color="#ffefd4"
+        position={[28, 12, -16]}
+        intensity={2.8}
+        color="#ffd29d"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={2}
-        shadow-camera-far={90}
-        shadow-camera-left={-22}
-        shadow-camera-right={22}
-        shadow-camera-top={22}
-        shadow-camera-bottom={-22}
+        shadow-camera-far={95}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={24}
+        shadow-camera-bottom={-24}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
       />
-      {/* Cool Steel Rim / Back Fill Light */}
+      {/* Strong Cool Rim / Back Light Outlining Tank & Snowman Silhouettes */}
       <directionalLight
-        position={[-18, 12, 18]}
-        intensity={0.65}
-        color="#8bb8f0"
+        position={[-20, 10, 14]}
+        intensity={1.35}
+        color="#a8d8ff"
       />
 
       {/* Sculpted Arctic Snowfield */}

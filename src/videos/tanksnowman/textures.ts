@@ -26,59 +26,75 @@ function finalizeTexture(
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
 
 /**
- * Procedural olive-drab / gunmetal tank armor textures:
- * - Painted steel armor panels, weld seams, dome rivets, edge scratches, frost dusting.
- * - Calibrated roughnessMap centered so material roughness: 0.35 renders crisp metallic reflections.
+ * 1024x1024 procedural weathered metallic tank armor textures:
+ * - Multi-layered olive-drab & gunmetal tactical camouflage wear
+ * - Crisp panel borders, weld beads, dome rivets/hex bolts
+ * - Metallic bare-steel edge scratches (roughness ~0.25) & dark oil grime / frost (roughness ~0.65)
  */
 export function createTankArmorTextures(): PBRTextureSet {
-  const size = 512;
+  const size = 1024;
   const rng = createRng(104729);
   const [cCol, ctxCol] = makeCanvas(size, size);
   const [cBmp, ctxBmp] = makeCanvas(size, size);
   const [cRgh, ctxRgh] = makeCanvas(size, size);
 
   // Base olive-drab / gunmetal armor coat
-  ctxCol.fillStyle = "#3f4739";
+  ctxCol.fillStyle = "#3c4538";
   ctxCol.fillRect(0, 0, size, size);
 
-  // Mid-height neutral bump
+  // Neutral bump baseline
   ctxBmp.fillStyle = "rgb(128,128,128)";
   ctxBmp.fillRect(0, 0, size, size);
 
-  // Roughness base (~215/255 * 0.35 ≈ 0.30..0.38 with bright/dark variation)
-  ctxRgh.fillStyle = "rgb(218,218,218)";
+  // Base painted steel roughness (~0.42 -> 107/255)
+  ctxRgh.fillStyle = "rgb(108,108,108)";
   ctxRgh.fillRect(0, 0, size, size);
 
-  // Subtle rolled steel mottling & gunmetal shading
-  for (let i = 0; i < 1800; i++) {
+  // Broad multi-layered olive-drab / dark gunmetal tactical wear mottling
+  for (let i = 0; i < 240; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    const r = 4 + rng() * 26;
-    const dark = rng() > 0.48;
-    ctxCol.fillStyle = dark ? "rgba(32,38,34,0.08)" : "rgba(92,102,88,0.07)";
+    const rx = 28 + rng() * 95;
+    const ry = 20 + rng() * 75;
+    const ang = rng() * Math.PI;
+    const mode = rng();
+    ctxCol.fillStyle =
+      mode < 0.36
+        ? "rgba(46,54,48,0.22)"
+        : mode < 0.72
+          ? "rgba(74,82,66,0.18)"
+          : "rgba(32,37,40,0.2)";
     ctxCol.beginPath();
-    ctxCol.arc(x, y, r, 0, Math.PI * 2);
+    ctxCol.ellipse(x, y, rx, ry, ang, 0, Math.PI * 2);
     ctxCol.fill();
 
-    ctxBmp.fillStyle = dark ? "rgba(110,110,110,0.09)" : "rgba(148,148,148,0.09)";
-    ctxBmp.beginPath();
-    ctxBmp.arc(x, y, r * 0.7, 0, Math.PI * 2);
-    ctxBmp.fill();
-
-    ctxRgh.fillStyle = dark ? "rgba(245,245,245,0.12)" : "rgba(175,175,175,0.12)";
+    // Dirty/worn paint raises roughness slightly toward 0.56
+    ctxRgh.fillStyle = mode < 0.5 ? "rgba(145,145,145,0.24)" : "rgba(92,92,92,0.24)";
     ctxRgh.beginPath();
-    ctxRgh.arc(x, y, r * 0.85, 0, Math.PI * 2);
+    ctxRgh.ellipse(x, y, rx * 0.9, ry * 0.9, ang, 0, Math.PI * 2);
     ctxRgh.fill();
   }
 
-  // Armor panel grid + dark weld seams + edge wear
-  const panels = [0, 128, 256, 384, 512];
+  // Fine rolled-steel micro-grain
+  for (let i = 0; i < 3200; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const r = 3 + rng() * 14;
+    const dark = rng() > 0.5;
+    ctxBmp.fillStyle = dark ? "rgba(104,104,104,0.11)" : "rgba(154,154,154,0.11)";
+    ctxBmp.beginPath();
+    ctxBmp.arc(x, y, r, 0, Math.PI * 2);
+    ctxBmp.fill();
+  }
+
+  // Armor panel grid + dark weld seams + edge wear + crisp bolts/rivets
+  const panels = [0, 256, 512, 768, 1024];
   for (let i = 0; i < panels.length - 1; i++) {
     for (let j = 0; j < panels.length - 1; j++) {
       const px = panels[i];
@@ -86,82 +102,103 @@ export function createTankArmorTextures(): PBRTextureSet {
       const pw = panels[i + 1] - px;
       const ph = panels[j + 1] - py;
 
-      // Slight per-plate tone variation
-      const shade = Math.floor((rng() - 0.5) * 14);
-      ctxCol.fillStyle =
-        shade > 0 ? `rgba(110,118,104,0.09)` : `rgba(24,28,24,0.09)`;
-      ctxCol.fillRect(px + 3, py + 3, pw - 6, ph - 6);
+      const shade = rng() > 0.5;
+      ctxCol.fillStyle = shade
+        ? "rgba(105,114,96,0.09)"
+        : "rgba(24,28,25,0.11)";
+      ctxCol.fillRect(px + 4, py + 4, pw - 8, ph - 8);
+
+      // Dark oil grime pooling along lower seam of each panel
+      const grimeGrad = ctxCol.createLinearGradient(0, py + ph - 48, 0, py + ph);
+      grimeGrad.addColorStop(0, "rgba(16,18,17,0)");
+      grimeGrad.addColorStop(1, "rgba(16,18,17,0.44)");
+      ctxCol.fillStyle = grimeGrad;
+      ctxCol.fillRect(px + 4, py + ph - 48, pw - 8, 44);
+
+      const grimeRgh = ctxRgh.createLinearGradient(0, py + ph - 48, 0, py + ph);
+      grimeRgh.addColorStop(0, "rgba(166,166,166,0)");
+      grimeRgh.addColorStop(1, "rgba(166,166,166,0.55)"); // ~0.65 roughness in grime
+      ctxRgh.fillStyle = grimeRgh;
+      ctxRgh.fillRect(px + 4, py + ph - 48, pw - 8, 44);
 
       // Recessed panel seam
-      ctxCol.strokeStyle = "rgba(18,22,19,0.72)";
-      ctxCol.lineWidth = 3;
-      ctxCol.strokeRect(px + 1.5, py + 1.5, pw - 3, ph - 3);
+      ctxCol.strokeStyle = "rgba(14,17,15,0.84)";
+      ctxCol.lineWidth = 4;
+      ctxCol.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
 
-      ctxBmp.strokeStyle = "rgb(45,45,45)";
-      ctxBmp.lineWidth = 4;
-      ctxBmp.strokeRect(px + 1.5, py + 1.5, pw - 3, ph - 3);
+      ctxBmp.strokeStyle = "rgb(32,32,32)";
+      ctxBmp.lineWidth = 6;
+      ctxBmp.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
 
-      // Raised weld bead beside seam
-      ctxBmp.strokeStyle = "rgba(210,210,210,0.65)";
-      ctxBmp.lineWidth = 2;
-      ctxBmp.strokeRect(px + 5, py + 5, pw - 10, ph - 10);
+      // Raised weld bead + bare metallic edge glint
+      ctxBmp.strokeStyle = "rgba(220,220,220,0.75)";
+      ctxBmp.lineWidth = 3;
+      ctxBmp.strokeRect(px + 8, py + 8, pw - 16, ph - 16);
 
-      // Metallic rivets along plate perimeter
-      const step = 22;
-      for (let rx = px + 14; rx < px + pw - 10; rx += step) {
-        drawRivet(ctxCol, ctxBmp, ctxRgh, rx, py + 10);
-        drawRivet(ctxCol, ctxBmp, ctxRgh, rx, py + ph - 10);
+      ctxCol.strokeStyle = "rgba(155,166,174,0.34)";
+      ctxCol.lineWidth = 2;
+      ctxCol.strokeRect(px + 7, py + 7, pw - 14, ph - 14);
+
+      ctxRgh.strokeStyle = "rgb(66,66,66)"; // ~0.26 bare metal along panel edge
+      ctxRgh.lineWidth = 3;
+      ctxRgh.strokeRect(px + 7, py + 7, pw - 14, ph - 14);
+
+      // Metallic rivets & hex bolts around panel perimeter
+      const step = 36;
+      for (let rx = px + 24; rx < px + pw - 18; rx += step) {
+        drawBoltOrRivet(ctxCol, ctxBmp, ctxRgh, rx, py + 18);
+        drawBoltOrRivet(ctxCol, ctxBmp, ctxRgh, rx, py + ph - 18);
       }
-      for (let ry = py + 28; ry < py + ph - 18; ry += step) {
-        drawRivet(ctxCol, ctxBmp, ctxRgh, px + 10, ry);
-        drawRivet(ctxCol, ctxBmp, ctxRgh, px + pw - 10, ry);
+      for (let ry = py + 54; ry < py + ph - 36; ry += step) {
+        drawBoltOrRivet(ctxCol, ctxBmp, ctxRgh, px + 18, ry);
+        drawBoltOrRivet(ctxCol, ctxBmp, ctxRgh, px + pw - 18, ry);
       }
     }
   }
 
-  // Weathered bare-steel edge scratches & battle chips
-  for (let s = 0; s < 140; s++) {
+  // Sharp bare-steel battle scratches (roughness ~0.25 -> rgb(64,64,64))
+  for (let s = 0; s < 320; s++) {
     const x1 = rng() * size;
     const y1 = rng() * size;
-    const len = 8 + rng() * 34;
-    const ang = (rng() - 0.5) * 0.9;
+    const len = 12 + rng() * 56;
+    const ang = (rng() - 0.5) * 1.1;
     const x2 = x1 + Math.cos(ang) * len;
     const y2 = y1 + Math.sin(ang) * len;
 
-    ctxCol.strokeStyle = "rgba(175,184,192,0.52)";
-    ctxCol.lineWidth = 1 + rng() * 1.4;
+    ctxCol.strokeStyle =
+      rng() > 0.35 ? "rgba(192,202,212,0.68)" : "rgba(25,28,27,0.52)";
+    ctxCol.lineWidth = 1.2 + rng() * 2.0;
     ctxCol.beginPath();
     ctxCol.moveTo(x1, y1);
     ctxCol.lineTo(x2, y2);
     ctxCol.stroke();
 
-    ctxBmp.strokeStyle = "rgb(60,60,60)";
-    ctxBmp.lineWidth = 1.6;
+    ctxBmp.strokeStyle = "rgb(45,45,45)";
+    ctxBmp.lineWidth = 2.4;
     ctxBmp.beginPath();
     ctxBmp.moveTo(x1, y1);
     ctxBmp.lineTo(x2, y2);
     ctxBmp.stroke();
 
-    // Bare scratched steel is glossier (darker in roughness map)
-    ctxRgh.strokeStyle = "rgb(95,95,95)";
-    ctxRgh.lineWidth = 2;
+    ctxRgh.strokeStyle = "rgb(64,64,64)"; // 0.25 bare steel
+    ctxRgh.lineWidth = 2.6;
     ctxRgh.beginPath();
     ctxRgh.moveTo(x1, y1);
     ctxRgh.lineTo(x2, y2);
     ctxRgh.stroke();
   }
 
-  // Subtle frost & rime accumulation speckles
-  for (let f = 0; f < 650; f++) {
+  // White frost & rime accumulation patches (roughness ~0.65 -> rgb(166,166,166))
+  for (let f = 0; f < 950; f++) {
     const fx = rng() * size;
     const fy = rng() * size;
-    const fr = 1 + rng() * 4.5;
-    ctxCol.fillStyle = `rgba(220,232,244,${0.06 + rng() * 0.14})`;
+    const fr = 2 + rng() * 9;
+    ctxCol.fillStyle = `rgba(226,238,248,${0.08 + rng() * 0.2})`;
     ctxCol.beginPath();
     ctxCol.arc(fx, fy, fr, 0, Math.PI * 2);
     ctxCol.fill();
 
-    ctxRgh.fillStyle = "rgba(255,255,255,0.22)";
+    ctxRgh.fillStyle = "rgba(166,166,166,0.4)";
     ctxRgh.beginPath();
     ctxRgh.arc(fx, fy, fr, 0, Math.PI * 2);
     ctxRgh.fill();
@@ -174,74 +211,78 @@ export function createTankArmorTextures(): PBRTextureSet {
   };
 }
 
-function drawRivet(
+function drawBoltOrRivet(
   ctxCol: CanvasRenderingContext2D,
   ctxBmp: CanvasRenderingContext2D,
   ctxRgh: CanvasRenderingContext2D,
   x: number,
   y: number
 ) {
-  ctxCol.fillStyle = "rgba(25,28,26,0.55)";
+  ctxCol.fillStyle = "rgba(14,17,16,0.72)";
   ctxCol.beginPath();
-  ctxCol.arc(x + 0.7, y + 0.7, 2.7, 0, Math.PI * 2);
+  ctxCol.arc(x + 1.2, y + 1.2, 4.4, 0, Math.PI * 2);
   ctxCol.fill();
 
-  ctxCol.fillStyle = "#5c645e";
+  ctxCol.fillStyle = "#6c7578";
   ctxCol.beginPath();
-  ctxCol.arc(x, y, 2.3, 0, Math.PI * 2);
+  ctxCol.arc(x, y, 3.8, 0, Math.PI * 2);
   ctxCol.fill();
 
-  ctxBmp.fillStyle = "rgb(235,235,235)";
+  ctxBmp.fillStyle = "rgb(245,245,245)";
   ctxBmp.beginPath();
-  ctxBmp.arc(x, y, 2.5, 0, Math.PI * 2);
+  ctxBmp.arc(x, y, 4.0, 0, Math.PI * 2);
   ctxBmp.fill();
 
-  ctxRgh.fillStyle = "rgb(115,115,115)";
+  ctxRgh.fillStyle = "rgb(64,64,64)"; // shiny metallic rivet head
   ctxRgh.beginPath();
-  ctxRgh.arc(x, y, 2.3, 0, Math.PI * 2);
+  ctxRgh.arc(x, y, 3.8, 0, Math.PI * 2);
   ctxRgh.fill();
 }
 
 /**
- * Steel/rubber caterpillar tread texture with packed snow in recesses.
+ * 512x512 high-contrast metallic steel track links with packed snow & mud in recesses.
  */
 export function createTrackTextures(): PBRTextureSet {
-  const size = 256;
+  const size = 512;
   const rng = createRng(88211);
   const [cCol, ctxCol] = makeCanvas(size, size);
   const [cBmp, ctxBmp] = makeCanvas(size, size);
   const [cRgh, ctxRgh] = makeCanvas(size, size);
 
-  ctxCol.fillStyle = "#222528";
+  ctxCol.fillStyle = "#1d2023";
   ctxCol.fillRect(0, 0, size, size);
-  ctxBmp.fillStyle = "rgb(80,80,80)";
+  ctxBmp.fillStyle = "rgb(60,60,60)";
   ctxBmp.fillRect(0, 0, size, size);
-  ctxRgh.fillStyle = "rgb(200,200,200)";
+  ctxRgh.fillStyle = "rgb(175,175,175)";
   ctxRgh.fillRect(0, 0, size, size);
 
-  // Horizontal grouser bars + center guide teeth
-  for (let y = 0; y < size; y += 32) {
-    ctxCol.fillStyle = "#34393e";
-    ctxCol.fillRect(8, y + 4, size - 16, 18);
-    ctxBmp.fillStyle = "rgb(225,225,225)";
-    ctxBmp.fillRect(8, y + 4, size - 16, 18);
+  for (let y = 0; y < size; y += 64) {
+    // Raised steel track shoe
+    ctxCol.fillStyle = "#31363c";
+    ctxCol.fillRect(14, y + 8, size - 28, 36);
+    ctxBmp.fillStyle = "rgb(235,235,235)";
+    ctxBmp.fillRect(14, y + 8, size - 28, 36);
 
-    // Snow packed in tread gaps
-    ctxCol.fillStyle = "rgba(218,229,240,0.45)";
-    ctxCol.fillRect(14, y + 23, size - 28, 7);
+    // High-contrast polished steel grouser bar & teeth glint
+    ctxCol.fillStyle = "#95a0aa";
+    ctxCol.fillRect(24, y + 20, size - 48, 12);
+    ctxRgh.fillStyle = "rgb(68,68,68)"; // shiny worn steel teeth
+    ctxRgh.fillRect(24, y + 20, size - 48, 12);
 
-    // Metallic wear on top of grousers
-    ctxCol.fillStyle = "rgba(155,165,172,0.42)";
-    ctxCol.fillRect(16, y + 9, size - 32, 6);
-    ctxRgh.fillStyle = "rgb(110,110,110)";
-    ctxRgh.fillRect(16, y + 9, size - 32, 6);
+    // Packed snow & frozen mud in link hinge gaps
+    ctxCol.fillStyle = "rgba(222,234,246,0.58)";
+    ctxCol.fillRect(22, y + 46, size - 44, 13);
+    ctxCol.fillStyle = "rgba(58,48,38,0.38)";
+    ctxCol.fillRect(36, y + 49, size - 72, 7);
+    ctxRgh.fillStyle = "rgb(195,195,195)";
+    ctxRgh.fillRect(22, y + 46, size - 44, 13);
   }
 
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 800; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    ctxCol.fillStyle = `rgba(210,224,238,${rng() * 0.25})`;
-    ctxCol.fillRect(x, y, 2, 2);
+    ctxCol.fillStyle = `rgba(218,232,244,${rng() * 0.3})`;
+    ctxCol.fillRect(x, y, 2.5, 2.5);
   }
 
   return {
@@ -252,50 +293,60 @@ export function createTrackTextures(): PBRTextureSet {
 }
 
 /**
- * Packed arctic snow & ice-crystal sparkle bump/roughness textures.
+ * 1024x1024 sparkling packed arctic snow & high-frequency crystalline ice bump/roughness textures.
  */
 export function createSnowTextures(): PBRTextureSet {
-  const size = 512;
+  const size = 1024;
   const rng = createRng(44197);
   const [cCol, ctxCol] = makeCanvas(size, size);
   const [cBmp, ctxBmp] = makeCanvas(size, size);
   const [cRgh, ctxRgh] = makeCanvas(size, size);
 
-  ctxCol.fillStyle = "#eef4fa";
+  ctxCol.fillStyle = "#edf4fb";
   ctxCol.fillRect(0, 0, size, size);
   ctxBmp.fillStyle = "rgb(128,128,128)";
   ctxBmp.fillRect(0, 0, size, size);
-  ctxRgh.fillStyle = "rgb(208,208,208)";
+  ctxRgh.fillStyle = "rgb(175,175,175)";
   ctxRgh.fillRect(0, 0, size, size);
 
-  // Soft wind-blown snow grain & subtle blue shadow pockets
-  for (let i = 0; i < 2400; i++) {
+  // Subsurface cool-blue snow pockets + bright wind-blown crests
+  for (let i = 0; i < 4200; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    const rx = 6 + rng() * 24;
-    const ry = 2 + rng() * 8;
-    const cool = rng() > 0.5;
+    const rx = 8 + rng() * 34;
+    const ry = 3 + rng() * 11;
+    const cool = rng() > 0.48;
     ctxCol.fillStyle = cool
-      ? "rgba(205,222,240,0.16)"
-      : "rgba(252,254,255,0.22)";
+      ? "rgba(182,209,238,0.20)"
+      : "rgba(255,255,255,0.28)";
     ctxCol.beginPath();
-    ctxCol.ellipse(x, y, rx, ry, 0.25, 0, Math.PI * 2);
+    ctxCol.ellipse(x, y, rx, ry, 0.24, 0, Math.PI * 2);
     ctxCol.fill();
 
     ctxBmp.fillStyle = cool
-      ? "rgba(95,95,95,0.18)"
-      : "rgba(175,175,175,0.18)";
+      ? "rgba(76,76,76,0.22)"
+      : "rgba(195,195,195,0.22)";
     ctxBmp.beginPath();
-    ctxBmp.ellipse(x, y, rx * 0.7, ry * 0.7, 0.25, 0, Math.PI * 2);
+    ctxBmp.ellipse(x, y, rx * 0.72, ry * 0.72, 0.24, 0, Math.PI * 2);
     ctxBmp.fill();
   }
 
-  // Micro ice-crystal sparkle facets (low roughness pinpoints)
-  for (let i = 0; i < 1600; i++) {
+  // High-frequency granular ice crust bump noise
+  for (let i = 0; i < 9000; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    ctxRgh.fillStyle = rng() > 0.75 ? "rgb(35,35,35)" : "rgb(230,230,230)";
-    ctxRgh.fillRect(x, y, 1.5, 1.5);
+    const v = rng() > 0.5 ? 215 : 65;
+    ctxBmp.fillStyle = `rgba(${v},${v},${v},0.35)`;
+    ctxBmp.fillRect(x, y, 2, 2);
+  }
+
+  // Micro crystalline ice-sparkle facets (sharp low roughness glints)
+  for (let i = 0; i < 5200; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const sparkle = rng() > 0.72;
+    ctxRgh.fillStyle = sparkle ? "rgb(20,20,20)" : "rgb(210,210,210)";
+    ctxRgh.fillRect(x, y, sparkle ? 2.5 : 2, sparkle ? 2.5 : 2);
   }
 
   return {
@@ -324,7 +375,6 @@ export function createScarfTextures(): {
   ctxBmp.fillStyle = "rgb(110,110,110)";
   ctxBmp.fillRect(0, 0, size, size);
 
-  // Wool knit ribs
   for (let x = 0; x < size; x += 8) {
     for (let y = 0; y < size; y += 8) {
       ctxCol.fillStyle = "rgba(0,0,0,0.14)";
@@ -349,7 +399,6 @@ export function createSmokeSpriteTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(size, size);
   ctx.clearRect(0, 0, size, size);
 
-  // Soft cloudy lobes so particle puffs read volumetrically
   for (let i = 0; i < 16; i++) {
     const ang = rng() * Math.PI * 2;
     const dist = rng() * 20;
@@ -373,7 +422,7 @@ export function createSmokeSpriteTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Offline procedural equirectangular PMREM reflection map for photorealistic metallic armor.
+ * Offline procedural equirectangular PMREM reflection map for metallic tank & ice reflections.
  */
 export function createArcticEnvMap(
   renderer: THREE.WebGLRenderer
@@ -382,25 +431,24 @@ export function createArcticEnvMap(
   const h = 256;
   const [canvas, ctx] = makeCanvas(w, h);
 
-  // Sky -> horizon -> snow bounce gradient
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0.0, "#385a82");
-  grad.addColorStop(0.38, "#8bb0d4");
-  grad.addColorStop(0.49, "#e6eef6");
-  grad.addColorStop(0.52, "#d8e3ed");
-  grad.addColorStop(1.0, "#506072");
+  grad.addColorStop(0.0, "#2c4c76");
+  grad.addColorStop(0.36, "#7aa8d8");
+  grad.addColorStop(0.49, "#e6eef8");
+  grad.addColorStop(0.52, "#d4e1ef");
+  grad.addColorStop(1.0, "#344658");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Low-angle golden arctic sun disk for sharp metallic specular highlights
-  const sunGrad = ctx.createRadialGradient(360, 108, 2, 360, 108, 64);
+  // Low-angle golden-amber arctic sun reflection disk
+  const sunGrad = ctx.createRadialGradient(360, 108, 2, 360, 108, 72);
   sunGrad.addColorStop(0, "#ffffff");
-  sunGrad.addColorStop(0.18, "#ffe3b8");
-  sunGrad.addColorStop(0.55, "rgba(255,212,158,0.35)");
-  sunGrad.addColorStop(1, "rgba(255,212,158,0)");
+  sunGrad.addColorStop(0.2, "#ffd59c");
+  sunGrad.addColorStop(0.58, "rgba(255,204,138,0.38)");
+  sunGrad.addColorStop(1, "rgba(255,204,138,0)");
   ctx.fillStyle = sunGrad;
   ctx.beginPath();
-  ctx.arc(360, 108, 64, 0, Math.PI * 2);
+  ctx.arc(360, 108, 72, 0, Math.PI * 2);
   ctx.fill();
 
   const equirect = new THREE.CanvasTexture(canvas);

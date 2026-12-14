@@ -310,10 +310,17 @@ export const VfxParticles: React.FC<VfxParticlesProps> = ({ smokeTex }) => {
       {flashActive && (
         <group position={muzzle.position} quaternion={muzzleQuat}>
           <pointLight
-            color="#ff9d3b"
-            intensity={95 * flashFade}
-            distance={20}
-            decay={1.7}
+            color="#ff8811"
+            intensity={165 * flashFade}
+            distance={32}
+            decay={1.4}
+          />
+          <pointLight
+            position={[0, 0.35, 1.4]}
+            color="#ffaa44"
+            intensity={75 * flashFade}
+            distance={18}
+            decay={1.5}
           />
           {/* White-Hot Inner Core */}
           <mesh
@@ -634,10 +641,10 @@ export const VfxParticles: React.FC<VfxParticlesProps> = ({ smokeTex }) => {
       {impactFlashActive && (
         <group position={impactCenter}>
           <pointLight
-            color="#ffaa44"
-            intensity={110 * impactFlashFade}
-            distance={18}
-            decay={1.8}
+            color="#ff8811"
+            intensity={185 * impactFlashFade}
+            distance={28}
+            decay={1.5}
           />
           <mesh scale={0.45 + (1 - impactFlashFade) * 1.4}>
             <sphereGeometry args={[1, 16, 14]} />
