@@ -10,6 +10,7 @@ import { Day30Progression, DAY30_PROG_FRAMES, DAY30_PROG_FPS } from "./videos/da
 import { TankSnowmanShort, TANK_SNOWMAN_FRAMES, TANK_SNOWMAN_FPS } from "./videos/tanksnowman/TankSnowmanShort";
 import { RainyCrossingShort, RAINY_CROSSING_FRAMES, RAINY_CROSSING_FPS } from "./videos/rainycrossing/RainyCrossingShort";
 import { BridgeJumpShort, BRIDGE_JUMP_FRAMES, BRIDGE_JUMP_FPS } from "./videos/bridgejump/BridgeJumpShort";
+import { Episode02, DAY2_FRAMES } from "./videos/episode02/Episode02";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -91,6 +92,14 @@ export const RemotionRoot: React.FC = () => {
         component={BridgeJumpShort}
         durationInFrames={BRIDGE_JUMP_FRAMES}
         fps={BRIDGE_JUMP_FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day2ChaiWala"
+        component={Episode02}
+        durationInFrames={DAY2_FRAMES}
+        fps={30}
         width={1080}
         height={1920}
       />
