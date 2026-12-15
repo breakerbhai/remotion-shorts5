@@ -282,6 +282,30 @@ export function drawFace(face: Face, dx: number, dy: number, comp: number, skin:
       x.restore(); }
     x.restore();
   }
+  if (face.glasses) {
+    x.save();
+    x.strokeStyle = FACE_INK;
+    x.lineWidth = 0.018;
+    const gw = 0.105 * comp, gh = 0.078;
+    for (const side of [-1, 1]) {
+      const cx = dx + (side * sep) / 2;
+      x.fillStyle = "rgba(255,255,255,0.16)";
+      x.beginPath();
+      x.roundRect(cx - gw, ey - gh, gw * 2, gh * 2, 0.025);
+      x.fill();
+      x.stroke();
+    }
+    // Bridge & temple arms
+    x.beginPath();
+    x.moveTo(dx - sep / 2 + gw, ey - 0.01);
+    x.quadraticCurveTo(dx, ey - 0.03, dx + sep / 2 - gw, ey - 0.01);
+    x.moveTo(dx - sep / 2 - gw, ey - 0.015);
+    x.lineTo(dx - sep / 2 - gw - 0.09 * comp, ey - 0.03);
+    x.moveTo(dx + sep / 2 + gw, ey - 0.015);
+    x.lineTo(dx + sep / 2 + gw + 0.09 * comp, ey - 0.03);
+    x.stroke();
+    x.restore();
+  }
   if (face.markEye && face.markEye.side && face.markEye.open >= 0.06) {   // glowing eye on a HEALTHY eye: covers the normal eye and paints the open one on top
     x.save(); x.translate(dx + (face.markEye.side * sep) / 2, ey); x.scale(comp, 1); x.fillStyle = skin; x.beginPath(); x.ellipse(0, -0.005, 0.125, 0.1, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = FACE_INK; slashEye(x, face, face.markEye.side, true); x.restore();
   }

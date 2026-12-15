@@ -1,18 +1,17 @@
-// Day11Short · CAST: 2 Lead Characters (Raju & Seth Ji) + 20 Karigar Style3 definitions.
+// Day11Short · CAST: 4 Distinct High-Detail Characters Only (Raju, Seth Ji, Senior Mistri, 1 Background Karigar).
 import type { Style3 } from "../../kit/character/build";
 import type { Face } from "../../kit/character/skeleton";
-import { KARIGARS, type KarigarStation } from "./layout";
 
 export interface CastDef {
   style: Style3;
   face: Face;
 }
 
-/** Lead 1 — Raju: Narrator Karigar in mustard-ochre work shirt + navy carpenter apron, spiky dark hair */
+/** 1. Raju (Hero Worker / Narrator): dusty work shirt + utility vest, spiky dark hair */
 export const RAJU: CastDef = {
   style: {
-    stripeA: "#B8862D",
-    stripeB: "#F5C249",
+    stripeA: "#C98A3B",
+    stripeB: "#F3D39C",
     bandana: "#1E3A5F",
     dots: "#FAF3E8",
     skin: "#FBF4EB",
@@ -29,15 +28,15 @@ export const RAJU: CastDef = {
       fall: { phi: -0.35, width: 0.32, length: 0.22 },
     },
     clothes: [
-      { t: "plain", color: "#D48C28" },
-      { t: "band", s0: 0.0, s1: 0.22, color: "#364152" },
-      { t: "panel", s0: 0.06, s1: 0.96, a: 0.72, color: "#1E3A5F" },
-      { t: "buttons", ang: 0.25, s0: 0.48, s1: 0.85, n: 2, r: 0.03, color: "#F5D061" },
+      { t: "plain", color: "#D69E54" },
+      { t: "open", s0: 0.16, s1: 1.12, a0: 0.42, a1: 0.28, inner: "#334155" },
+      { t: "band", s0: 0.0, s1: 0.22, color: "#27303F" },
+      { t: "buttons", ang: 0.36, s0: 0.42, s1: 0.88, n: 2, r: 0.03, color: "#EAB308" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.76,
+    lid: 0.78,
     mouth: "line",
     brows: { ang: 0.08, height: 0.02 },
   },
@@ -45,21 +44,21 @@ export const RAJU: CastDef = {
 
 export const RAJU_EMPATHY: Face = {
   eyes: "moon",
-  lid: 0.65,
+  lid: 0.72,
   mouth: "wavy",
-  brows: { ang: -0.14, height: 0.035 },
+  brows: { ang: 0.18, height: 0.032 },
 };
 
-/** Lead 2 — Seth Ji: Factory Owner in crisp cream kurta + charcoal-brown tailored vest, salt-and-pepper hair + mustache */
+/** 2. Seth Ji (Factory Owner): spectacles, mustache, crisp formal shirt + tailored waistcoat */
 export const SETH: CastDef = {
   style: {
-    stripeA: "#4B3621",
-    stripeB: "#F6F1E7",
+    stripeA: "#3B2F2A",
+    stripeB: "#F8F4EC",
     bandana: "#7C2D12",
     dots: "#FEF3C7",
     skin: "#F8EFE4",
     skinShade: [0.89, 0.85, 0.91],
-    width: 1.1,
+    width: 1.08,
     mark: { t: "mustache" },
     hat: null,
     hair: {
@@ -71,76 +70,92 @@ export const SETH: CastDef = {
       vol: 0.025,
     },
     clothes: [
-      { t: "plain", color: "#F6F1E7" },
-      { t: "open", s0: 0.14, s1: 1.14, a0: 0.38, a1: 0.24, inner: "#3B332E" },
-      { t: "band", s0: 0.0, s1: 0.18, color: "#3B332E" },
-      { t: "buttons", ang: 0.38, s0: 0.35, s1: 0.92, n: 3, r: 0.032, color: "#D4A039" },
+      { t: "plain", color: "#F8F4EC" },
+      { t: "open", s0: 0.16, s1: 1.14, a0: 0.36, a1: 0.22, inner: "#3B2F2A" },
+      { t: "band", s0: 0.0, s1: 0.18, color: "#2D2522" },
+      { t: "buttons", ang: 0.36, s0: 0.36, s1: 0.9, n: 3, r: 0.03, color: "#D4A039" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.54,
+    lid: 0.78,
     mouth: "line",
-    brows: { ang: 0.12, height: 0.01 },
+    brows: { ang: 0.18, height: 0.028 },
+    glasses: true,
   },
 };
 
-export const SETH_WEARY: Face = {
-  eyes: "line",
+/** Open worried eyes, inner-tilted-up brows (ang > 0), tense frown, spectacles — NEVER closed/happy eyes */
+export const SETH_WORRIED: Face = {
+  eyes: "O",
   mouth: "wavy",
-  brows: { ang: -0.16, height: 0.025 },
+  mouthTilt: -0.05,
+  brows: { ang: 0.24, height: 0.038 },
+  glasses: true,
 };
 
 export const SETH_RESOLUTE: Face = {
   eyes: "moon",
-  lid: 0.64,
+  lid: 0.82,
   mouth: "line",
-  brows: { ang: -0.06, height: 0.02 },
+  brows: { ang: 0.14, height: 0.025 },
+  glasses: true,
 };
 
-export function makeKarigarStyle(k: KarigarStation, idx: number): Style3 {
-  const hasBandana = idx % 3 === 1;
-  return {
-    stripeA: k.shirtA,
-    stripeB: k.shirtB,
-    bandana: idx % 2 === 0 ? "#1E3A5F" : "#9E472A",
-    dots: "#FAF3E8",
-    skin: idx % 2 === 0 ? "#FBF4EB" : "#F5EAD9",
+/** 3. Senior Mistri (Artisan holding pocket hisaab diary near cabin door) */
+export const MISTRI: CastDef = {
+  style: {
+    stripeA: "#475569",
+    stripeB: "#F1F5F9",
+    bandana: "#1E3A5F",
+    dots: "#F8FAFC",
+    skin: "#F5EAD9",
     skinShade: [0.9, 0.86, 0.92],
-    width: 0.96 + (idx % 3) * 0.04,
-    mark: idx % 4 === 0 ? { t: "mustache" } : undefined,
-    hat: hasBandana ? undefined : null,
-    hair: hasBandana
-      ? undefined
-      : {
-          color: idx % 5 === 0 ? "#3F3D46" : "#1E1B24",
-          theta: 1.14,
-          amp: 0.09,
-          spikes: 7 + (idx % 3),
-          tufts: 3,
-          vol: 0.035,
-        },
-    clothes:
-      idx % 2 === 0
-        ? [
-            { t: "plain", color: k.shirtA },
-            { t: "panel", s0: 0.05, s1: 0.94, a: 0.68, color: "#334155" },
-            { t: "band", s0: 0.0, s1: 0.2, color: "#27272A" },
-          ]
-        : [
-            { t: "stripes", a: k.shirtA, b: k.shirtB },
-            { t: "band", s0: 0.0, s1: 0.22, color: "#3F3F46" },
-          ],
-  };
-}
-
-export const KARIGAR_CAST: { station: KarigarStation; style: Style3; face: Face }[] = KARIGARS.map((k, idx) => ({
-  station: k,
-  style: makeKarigarStyle(k, idx),
+    width: 1.02,
+    mark: { t: "mustache" },
+    hat: null,
+    hair: {
+      color: "#52525B",
+      theta: 1.16,
+      amp: 0.07,
+      spikes: 7,
+      tufts: 3,
+      vol: 0.03,
+    },
+    clothes: [
+      { t: "stripes", a: "#475569", b: "#E2E8F0" },
+      { t: "open", s0: 0.16, s1: 1.1, a0: 0.35, a1: 0.22, inner: "#334155" },
+      { t: "band", s0: 0.0, s1: 0.2, color: "#1E293B" },
+    ],
+  },
   face: {
     eyes: "moon",
-    lid: 0.68 + (idx % 3) * 0.06,
-    mouth: idx % 3 === 0 ? "smirk" : "line",
-    brows: { ang: idx % 2 === 0 ? 0.06 : -0.04, height: 0.015 },
+    lid: 0.74,
+    mouth: "line",
+    brows: { ang: 0.14, height: 0.024 },
   },
-}));
+};
+
+/** 4. Background Karigar (working quietly on upholstery in far background) */
+export const BG_KARIGAR: CastDef = {
+  style: {
+    stripeA: "#1E40AF",
+    stripeB: "#DBEAFE",
+    bandana: "#9E472A",
+    dots: "#FAF3E8",
+    skin: "#F7EDE0",
+    skinShade: [0.9, 0.86, 0.92],
+    width: 0.98,
+    clothes: [
+      { t: "plain", color: "#2563EB" },
+      { t: "panel", s0: 0.06, s1: 0.94, a: 0.68, color: "#1E293B" },
+      { t: "band", s0: 0.0, s1: 0.2, color: "#18181B" },
+    ],
+  },
+  face: {
+    eyes: "moon",
+    lid: 0.72,
+    mouth: "line",
+    brows: { ang: 0.04, height: 0.015 },
+  },
+};

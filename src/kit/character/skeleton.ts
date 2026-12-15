@@ -32,6 +32,7 @@ export interface Face {
   cigar?: { t: number; side?: 1 | -1; ang?: number; smoke?: number; ember?: number; nose?: number; kind?: "cigar" | "cigarette"; unlit?: boolean };   // ember 0-1 = glows (a puff); nose 0-1 = smoke out of the nose
   // cigar in the corner of the mouth: t = frame (moves the smoke), ang = pitch (rad), smoke = 0-1
   look?: [number, number];                                    // "big" eyes: pupil offset (−1..1)
+  glasses?: boolean;                                          // thin rounded rectangular spectacles over the eyes
 }
 
 export interface Pose3 {
