@@ -1,7 +1,7 @@
 // Colour grade for Day 7 short: morning, day, night presets + monochrome B&W impact freeze-frame (uMono).
 import { Effect, BlendFunction } from "postprocessing";
 import { Uniform, Vector3, Vector2 } from "three";
-import type { LightMode } from "./lights";
+export type LightMode = "morning" | "day" | "sunset" | "night";
 
 const frag = /* glsl */ `
 uniform float gradeKy[7];

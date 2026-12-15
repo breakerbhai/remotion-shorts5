@@ -11,6 +11,7 @@ import { Day30Progression, DAY30_PROG_FRAMES, DAY30_PROG_FPS } from "./videos/da
 import { TankSnowmanShort, TANK_SNOWMAN_FRAMES, TANK_SNOWMAN_FPS } from "./videos/tanksnowman/TankSnowmanShort";
 import { RainyCrossingShort, RAINY_CROSSING_FRAMES, RAINY_CROSSING_FPS } from "./videos/rainycrossing/RainyCrossingShort";
 import { BridgeJumpShort, BRIDGE_JUMP_FRAMES, BRIDGE_JUMP_FPS } from "./videos/bridgejump/BridgeJumpShort";
+import { Day11Short, DAY11_FRAMES, DAY11_FPS } from "./videos/day11/Day11Short";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -100,6 +101,14 @@ export const RemotionRoot: React.FC = () => {
         component={BridgeJumpShort}
         durationInFrames={BRIDGE_JUMP_FRAMES}
         fps={BRIDGE_JUMP_FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day11Short"
+        component={Day11Short}
+        durationInFrames={DAY11_FRAMES}
+        fps={DAY11_FPS}
         width={1080}
         height={1920}
       />

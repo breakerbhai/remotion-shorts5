@@ -56,6 +56,7 @@ jobs:
 
           AUDIO_FILE=""
           case "$COMP" in
+            Day11Short) AUDIO_FILE="public/audio/day11_master.wav" ;;
             BridgeJumpShort) AUDIO_FILE="public/audio/bridgejump.wav" ;;
             RainyCrossingShort) AUDIO_FILE="public/audio/rainy_crossing.wav" ;;
             TankSnowmanShort) AUDIO_FILE="public/audio/tank_snowman.wav" ;;

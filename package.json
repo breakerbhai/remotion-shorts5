@@ -7,7 +7,8 @@
     "build": "npx remotion bundle",
     "render:bridge": "npx remotion render src/index.ts BridgeShort out/bridge.mp4 --codec h264 --crf 16",
     "stills": "node scripts/bridge-stills.mjs out/still_ 0 0.5",
-    "typecheck": "npx tsc --noEmit"
+    "typecheck": "npx tsc --noEmit",
+    "check:day11": "node ./node_modules/esbuild/bin/esbuild src/videos/day11/checks.ts --bundle --platform=node --outfile=out/day11-checks.cjs --log-level=error && node out/day11-checks.cjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

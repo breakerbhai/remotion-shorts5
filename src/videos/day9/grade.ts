@@ -127,13 +127,14 @@ export const GRADE_SUNSET: GradeParams = {
   vig: [0.14, 0.44],
 };
 
-export const GRADES: Record<LightMode, GradeParams> = {
+export const GRADES: Record<LightMode | "sunset" | "night", GradeParams> = {
   morning: GRADE_MORNING,
+  rain: GRADE_DAY,
   day: GRADE_DAY,
   sunset: GRADE_SUNSET,
   night: GRADE_NIGHT,
 };
-export const GRADE_STRENGTH: Record<LightMode, number> = { morning: 1, day: 1, sunset: 1, night: 1 };
+export const GRADE_STRENGTH: Record<LightMode | "sunset" | "night", number> = { morning: 1, rain: 1, day: 1, sunset: 1, night: 1 };
 
 export class GradeEffect extends Effect {
   constructor(p: GradeParams, amount = 1) {
@@ -174,7 +175,7 @@ export class GradeEffect extends Effect {
   set whip(v: number) { this.uniforms.get("gradeWhip")!.value = v; }
 }
 
-export function gradeFor(fx: GradeEffect, light: LightMode, mono = 0, sweep = -0.2, whip = 0) {
+export function gradeFor(fx: GradeEffect, light: LightMode | "sunset" | "night", mono = 0, sweep = -0.2, whip = 0) {
   const tag = fx as unknown as { _light?: string };
   if (tag._light !== light) { fx.set(GRADES[light]); tag._light = light; }
   fx.amount = GRADE_STRENGTH[light];
