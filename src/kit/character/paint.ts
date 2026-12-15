@@ -409,6 +409,26 @@ export function faceTex(face: Face, dx: number, dy: number, comp: number, skin: 
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+const _faceCache = new Map<string, THREE.Texture>();
+/** Cached variant of faceTex (quantizes dx/dy/comp to avoid 22x512px canvas redraws per frame). */
+export function faceTexCached(face: Face, dx: number, dy: number, comp: number, skin: string, mark?: Mark): THREE.Texture {
+  const qx = Math.round(dx * 50) / 50, qy = Math.round(dy * 50) / 50, qc = Math.round(comp * 40) / 40;
+  const key = JSON.stringify([face, qx, qy, qc, skin, mark ?? null]);
+  let t = _faceCache.get(key);
+  if (!t) {
+    if (_faceCache.size >= 240) {
+      const oldest = _faceCache.keys().next().value;
+      if (oldest !== undefined) {
+        _faceCache.get(oldest)?.dispose();
+        _faceCache.delete(oldest);
+      }
+    }
+    t = faceTex(face, qx, qy, qc, skin, mark);
+    _faceCache.set(key, t);
+  }
+  return t;
+}
+
 /** Site light for the character and its props (the set exposes it per frame, see examples/pirate_ship/lights.ts). No fields = neutral (the approved look).
  *  color: colour of the key light (tints the lit side; e.g. an orange evening sun or a blue moon); ambient: multiplier of the shaded side;
  *  lamps: up to 2 lights {pos, color, strength (0-1.5), reach (D)} that warm the side facing them (amber lantern, match). Values per frame. */
