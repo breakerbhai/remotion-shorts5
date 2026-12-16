@@ -258,17 +258,30 @@ const SceneInner: React.FC = () => {
         trash.push(nGeo, nMat);
       }
 
-      // Carpenter hammer/tool in Raju's hand during Scene 06 & Scene 09a
+      // Carpenter hammer/tool in Raju's hand during Scene 06 & Scene 09a with active strike arc
       if (jt && c.id === "raju" && ((F >= CUT_S06 && F < CUT_S07) || (F >= CUT_S09 && F < CUT_S09_CLOCK))) {
         const h = makeHammer(e.keyDir);
+        const phase = F < CUT_S07 ? (F - CUT_S06) * 0.32 : (F - CUT_S09) * 0.46;
+        const strike = Math.pow(0.5 - 0.5 * Math.cos(phase), 1.6);
         h.position.copy(jt.handR);
-        h.rotation.x = 0.55;
+        h.rotation.x = 0.25 + 1.05 * strike;
         g.add(h);
+      }
+
+      // Small soft towel in Raju's hands during Scene 10b drying hair/face
+      if (jt && c.id === "raju" && F >= CUT_S10_READY && F < CUT_S10_READY + 38) {
+        const tGeo = new THREE.BoxGeometry(0.32, 0.18, 0.08);
+        const tMat = new THREE.MeshBasicMaterial({ color: "#FAF5EC" });
+        const towel = new THREE.Mesh(tGeo, tMat);
+        towel.position.copy(jt.handL).lerp(jt.handR, 0.5);
+        towel.lookAt(camD.x, towel.position.y, camD.z);
+        g.add(towel);
+        trash.push(tGeo, tMat);
       }
 
       // Bike keys in Mistri's hand during Scene 11a
       if (jt && c.id === "mistri" && F >= CUT_S11 && F < CUT_S11_RIDE) {
-        const kGeo = new THREE.TorusGeometry(0.06, 0.014, 8, 14);
+        const kGeo = new THREE.TorusGeometry(0.08, 0.018, 8, 16);
         const kMat = new THREE.MeshBasicMaterial({ color: "#E2E8F0" });
         const keys = new THREE.Mesh(kGeo, kMat);
         keys.position.copy(jt.handR);
@@ -356,10 +369,10 @@ const RajuNarratorCameo: React.FC<{ frame: number }> = ({ frame }) => {
     const blink = periodicBlink(frame, 105, 19);
     const tState = talk(frame, RAJU_WORDS);
     const face: Face = {
-      eyes: "moon",
+      eyes: "O",
       lid: 1.0,
       blink,
-      brows: { ang: 0.14, height: 0.026 },
+      brows: { ang: 0.14, height: 0.028 },
       mouth: tState.talking ? "talk" : "line",
       talk: tState.talking ? tState.mouth : undefined,
     };

@@ -1,10 +1,6 @@
 // Day12Short · CAST: Strict Character Continuity for 12-Scene Storyboard
-//   1. RAJU (Factory Worker, ~26yo): medium brown skin, short black hair, wide-open eyes (lid = 1.0)
-//      - Scenes 01-09: Red-and-black checkered shirt, dark charcoal trousers
-//      - Scenes 10-12: Clean festive kurta/shirt after changing at home
-//   2. MANAGER (Middle-aged Indian man): medium brown skin, short black hair, neat moustache, light blue button-up shirt & dark trousers
-//   3. MISTRI / MECHANIC (Scene 11): Middle-aged Indian man in grey work shirt & dark trousers
-//   4. MOTHER (Scene 10 Home), WEDDING GUESTS (Scene 12 Dawat)
+//   - True Wide-Open Expressive Eyes across all cast (eyes: "O", lid: 1.0 — zero sleepy half-closed eyelids)
+//   - Angled eyebrows used for anger, persuasion, shock, or sadness
 import type { Style3 } from "../../kit/character/build";
 import type { Face } from "../../kit/character/skeleton";
 
@@ -41,10 +37,10 @@ export const RAJU_FACTORY: CastDef = {
     ],
   },
   face: {
-    eyes: "moon",
+    eyes: "O",
     lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.08, height: 0.022 },
+    brows: { ang: 0.08, height: 0.024 },
   },
 };
 
@@ -68,10 +64,10 @@ export const RAJU_FESTIVE: CastDef = {
     ],
   },
   face: {
-    eyes: "moon",
+    eyes: "O",
     lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.06, height: 0.022 },
+    brows: { ang: 0.06, height: 0.024 },
   },
 };
 
@@ -80,31 +76,31 @@ export const RAJU_STUNNED: Face = {
   lid: 1.0,
   mouth: "o",
   mouthOpen: 0.45,
-  brows: { ang: 0.24, height: 0.045 },
+  brows: { ang: 0.24, height: 0.048 },
 };
 
 export const RAJU_REFUSE: Face = {
-  eyes: "moon",
+  eyes: "O",
   lid: 1.0,
   mouth: "line",
   mouthTilt: -0.05,
-  brows: { ang: 0.18, height: 0.028 },
+  brows: { ang: 0.18, height: 0.032 },
 };
 
 export const RAJU_ANGRY: Face = {
-  eyes: "moon",
+  eyes: "O",
   lid: 1.0,
   mouth: "wavy",
   mouthTilt: -0.08,
-  brows: { ang: -0.26, height: 0.015 },
+  brows: { ang: -0.28, height: 0.016 },
 };
 
 export const RAJU_THOUGHTFUL: Face = {
-  eyes: "moon",
+  eyes: "O",
   lid: 1.0,
   mouth: "line",
   mouthTilt: -0.03,
-  brows: { ang: 0.16, height: 0.030 },
+  brows: { ang: 0.16, height: 0.034 },
 };
 
 /** 2. Manager (Middle-aged Indian man): light blue button-up shirt, dark trousers, neat moustache */
@@ -135,27 +131,27 @@ export const MANAGER: CastDef = {
     ],
   },
   face: {
-    eyes: "moon",
+    eyes: "O",
     lid: 1.0,
     mouth: "smile",
-    brows: { ang: 0.08, height: 0.024 },
+    brows: { ang: 0.08, height: 0.026 },
   },
 };
 
 export const MANAGER_SMIRK: Face = {
-  eyes: "moon",
+  eyes: "O",
   lid: 1.0,
   mouth: "smirk",
   mouthTilt: 0.08,
-  brows: { ang: -0.14, height: 0.028 },
+  brows: { ang: -0.14, height: 0.032 },
 };
 
 export const MANAGER_PERSUASIVE: Face = {
-  eyes: "moon",
+  eyes: "O",
   lid: 1.0,
   mouth: "smile",
   mouthScale: 1.08,
-  brows: { ang: 0.16, height: 0.032 },
+  brows: { ang: 0.16, height: 0.034 },
 };
 
 /** 3. Mechanic / Mistri (Scene 11): Middle-aged Indian man in grey work shirt & dark trousers */
@@ -186,10 +182,10 @@ export const MISTRI: CastDef = {
     ],
   },
   face: {
-    eyes: "moon",
+    eyes: "O",
     lid: 1.0,
     mouth: "smile",
-    brows: { ang: 0.08, height: 0.022 },
+    brows: { ang: 0.08, height: 0.024 },
   },
 };
 
@@ -220,10 +216,10 @@ export const MOTHER: CastDef = {
     ],
   },
   face: {
-    eyes: "moon",
+    eyes: "O",
     lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.18, height: 0.03 },
+    brows: { ang: 0.18, height: 0.034 },
   },
 };
 
@@ -245,7 +241,7 @@ export const GUEST_MAROON: CastDef = {
       { t: "band", s0: 0.0, s1: 0.22, color: "#1E293B" },
     ],
   },
-  face: { eyes: "moon", lid: 1.0, mouth: "smile", brows: { ang: 0.08, height: 0.02 } },
+  face: { eyes: "O", lid: 1.0, mouth: "smile", brows: { ang: 0.08, height: 0.024 } },
 };
 
 export const GUEST_BLUE: CastDef = {
@@ -265,5 +261,5 @@ export const GUEST_BLUE: CastDef = {
       { t: "band", s0: 0.0, s1: 0.22, color: "#18181B" },
     ],
   },
-  face: { eyes: "moon", lid: 1.0, mouth: "smile", brows: { ang: 0.06, height: 0.02 } },
+  face: { eyes: "O", lid: 1.0, mouth: "smile", brows: { ang: 0.06, height: 0.024 } },
 };

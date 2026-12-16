@@ -3,9 +3,9 @@
 //   Location 1: Exact Day 9/10/11 Sofa Factory ([0,0], power-cut morning) — Scenes 01–09 + Scene 12 flashback
 //   Location 2: Modest Indian Home ([40,0], room + bathroom doorway) — Scene 10
 //   Location 3: Rural Road & Marigold-lit Wedding Venue / Dawat ([80,0]) — Scenes 11–12
-import { CLOCK_THREE_FRAME, DAY12_ALL_WORDS, SHOCK_HEARTBEAT_FRAME } from "./words";
+import { CLOCK_THREE_FRAME, DAY12_ALL_WORDS, MANAGER_WORDS, MOTHER_WORDS, SHOCK_HEARTBEAT_FRAME } from "./words";
 
-export { CLOCK_THREE_FRAME, SHOCK_HEARTBEAT_FRAME };
+export { CLOCK_THREE_FRAME, MANAGER_WORDS, MOTHER_WORDS, SHOCK_HEARTBEAT_FRAME };
 
 export const FPS = 30;
 export const FRAMES = 3000; // 100.0s exact sync to public/audio/day12_voice.mp3
@@ -28,7 +28,7 @@ export const CUT_S05_BACK = 1380;      // 46.0s - Scene 05c: Return smoothly to 
 export const CUT_S06 = 1440;           // 48.0s - Scene 06: Work begins (hands tearing wrap, foam, fabric, tools)
 export const CUT_S06_MED = 1530;       // 51.0s - Scene 06b: Medium working shot at sofa bench
 export const CUT_S07 = 1611;           // 53.7s - Scene 07: Manager denies payment with mischievous smile
-export const CUT_S07_SHOCK = 1755;     // 58.5s - Scene 07b: Push-in to extreme close-up of Raju's shocked eyes
+export const CUT_S07_SHOCK = 1785;     // 59.5s - Scene 07b: Push-in to extreme close-up of Raju's shocked eyes & stunned face
 export const CUT_S08 = 1860;           // 62.0s - Scene 08: Anger & helplessness (clenched fist, watch, reluctant tools)
 export const CUT_S09 = 2028;           // 67.6s - Scene 09: Racing against time (fast assembly, wipe sweat)
 export const CUT_S09_CLOCK = 2115;     // 70.5s - Scene 09b: Cut to wall clock 3:00 PM & rushing out
@@ -158,9 +158,9 @@ export const HOME_MOTHER_AT: [number, number] = [38.75, -0.45];
 
 // ---------- Location 3: Rural Road & Marigold Wedding Venue ([80, 0]) ----------
 export const ROAD_BOUNDS = { minX: 68, maxX: 98, minZ: -10, maxZ: 10, wallH: 6.0 };
-export const MISTRI_AT: [number, number] = [74.4, 0.55];
-export const RAJU_KEYS_AT: [number, number] = [76.25, 0.65];
-export const BIKE_PARKED_AT: [number, number] = [75.3, -1.05];
+export const MISTRI_AT: [number, number] = [74.95, 0.55];
+export const RAJU_KEYS_AT: [number, number] = [76.10, 0.62];
+export const BIKE_PARKED_AT: [number, number] = [75.5, -1.05];
 
 // Wedding Feast (Dawat) Courtyard centered near [90, 0]
 export const WEDDING_ORIGIN: [number, number] = [90, 0];
@@ -223,12 +223,13 @@ export function day12Cam(F: number): CamShot {
     return { pos, target, fov: mix(62, 50, t), roll: -0.4 * Math.sin(t * Math.PI) };
   }
 
-  // SCENE 02 (405–638): Wide establishing tracking shot of silent power-cut factory as Raju enters gate
+  // SCENE 02 (405–638): Wide establishing tracking shot of silent power-cut factory as Raju walks forward from open shutter
   if (F < CUT_S03) {
     const t = segT(F, CUT_S02, CUT_S03);
-    const rajuX = mix(-5.65, -3.75, t);
-    const pos = addH([mix(2.65, 1.65, t), mix(1.92, 1.72, t), mix(5.15, 4.15, t)], hh);
-    const target = lerp3([-5.1, 1.02, 0.15], [rajuX + 0.25, 0.98, 0.25], t);
+    const rajuX = mix(-6.1, -3.2, t);
+    const rajuZ = mix(-2.2, 0.15, t);
+    const pos = addH([mix(2.65, 1.55, t), mix(1.92, 1.72, t), mix(5.15, 4.15, t)], hh);
+    const target = [rajuX + 0.25, 0.98, rajuZ] as [number, number, number];
     return { pos, target, fov: mix(84, 76, t), roll: 0.4 * Math.sin(t * Math.PI) };
   }
 

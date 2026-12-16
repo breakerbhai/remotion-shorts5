@@ -3929,3 +3929,14 @@ export const DAY12_ALL_WORDS: Word[] = [
     "f1": 2978
   }
 ];
+
+export const MANAGER_WORDS: Word[] = DAY12_ALL_WORDS.filter(
+  (w) =>
+    (w.f0 >= 702 && w.f1 <= 785) ||
+    (w.f0 >= 1119 && w.f1 <= 1235) ||
+    (w.f0 >= 1698 && w.f1 <= 1785)
+);
+
+export const MOTHER_WORDS: Word[] = DAY12_ALL_WORDS.filter(
+  (w) => w.f0 >= 2261 && w.f1 <= 2305
+);

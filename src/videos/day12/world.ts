@@ -536,19 +536,6 @@ export function mountDay12World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
   homeLight.position.set(hx0, 2.6, hz0 + 0.5);
   home.add(homeLight);
 
-  // Water splash droplets for Scene 10b bathroom transition
-  const splashGroup = new THREE.Group();
-  const splashDrops: THREE.Mesh[] = [];
-  const dropMat = new THREE.MeshBasicMaterial({ color: "#BAE6FD", transparent: true, opacity: 0.85 });
-  for (let i = 0; i < 16; i++) {
-    const d = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), dropMat);
-    d.position.set(hx0 + 0.6 + (i % 4) * 0.14 - 0.2, 1.0 + Math.floor(i / 4) * 0.12, hz0 + 0.35);
-    splashGroup.add(d);
-    splashDrops.push(d);
-  }
-  splashGroup.visible = false;
-  home.add(splashGroup);
-
   // =========================================================================
   // LOCATION 3: RURAL ROAD & MARIGOLD-LIT WEDDING VENUE / DAWAT (Scenes 11–12)
   // =========================================================================
@@ -574,14 +561,18 @@ export function mountDay12World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
   villageRoad.receiveShadow = true;
   outdoor.add(villageRoad);
 
-  // Tree-lined rural village road
-  for (const [tx, tz] of [[73.5, -3.2], [77.5, -3.4], [81.5, -3.2], [84.5, -3.5]] as const) {
+  // Tree-lined rural village road + milestone/fence posts for strong speed parallax
+  for (const [tx, tz] of [[71.5, -3.2], [73.5, -3.2], [75.8, -3.4], [77.5, -3.4], [79.8, -3.2], [81.5, -3.2], [83.6, -3.5], [85.5, -3.3]] as const) {
     addOutlinedMesh(outdoor, new THREE.CylinderGeometry(0.16, 0.24, 2.2, 10), barkMat, tx, 1.1, tz);
     for (let k = 0; k < 4; k++) {
       const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 1), leafShades[k % 3]);
       foliage.position.set(tx + (k - 1.5) * 0.35, 2.55 + (k % 2) * 0.3, tz + (k % 2 - 0.5) * 0.3);
       outdoor.add(foliage);
     }
+  }
+  const wtMat = new THREE.MeshStandardMaterial({ color: "#FFFBEB", roughness: 0.65 });
+  for (let px = 72; px <= 85; px += 2.2) {
+    addOutlinedMesh(outdoor, new THREE.BoxGeometry(0.1, 0.72, 0.1), wtMat, px, 0.36, -2.35);
   }
 
   // Mistri's Motorcycle
@@ -620,7 +611,6 @@ export function mountDay12World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
   }
 
   // Dawat Banquet Table + Food Plates (reusing Day 10 plateFoodTex!) + Tumblers
-  const wtMat = new THREE.MeshStandardMaterial({ color: "#FFFBEB", roughness: 0.65 });
   addOutlinedMesh(outdoor, new THREE.BoxGeometry(WEDDING_TABLE.w, 0.08, WEDDING_TABLE.d), wtMat, WEDDING_TABLE.at[0], WEDDING_TABLE.h, WEDDING_TABLE.at[1]);
   for (const lx of [-1.2, 1.2]) {
     for (const lz of [-0.32, 0.32]) {
@@ -671,16 +661,7 @@ export function mountDay12World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
       wallClock.minHand.rotation.z = -(0.25) * Math.PI * 2;
     }
 
-    // Water splash droplets in Scene 10b
-    splashGroup.visible = frame >= CUT_S10_READY && frame < CUT_S11;
-    if (splashGroup.visible) {
-      const t = (frame - CUT_S10_READY) / 15;
-      splashDrops.forEach((d, idx) => {
-        d.position.y = 1.0 + 0.4 * Math.abs(Math.sin(t * 3 + idx * 0.4));
-      });
-    }
-
-    // Motorcycle position & wheel rotation in Scene 11
+    // Motorcycle position, suspension bounce & wheel rotation in Scene 11
     if (loc === "road") {
       if (frame < CUT_S11_RIDE) {
         moto.group.position.set(BIKE_PARKED_AT[0], 0, BIKE_PARKED_AT[1]);
@@ -688,8 +669,9 @@ export function mountDay12World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
       } else {
         const t = Math.min(1, (frame - CUT_S11_RIDE) / Math.max(1, CUT_S12 - CUT_S11_RIDE - 1));
         const bx = 76.8 + (83.2 - 76.8) * t;
-        moto.group.position.set(bx, 0, 0.0);
-        moto.wheels.forEach((w) => { w.rotation.z = -t * Math.PI * 10; });
+        const bounceY = 0.016 * Math.abs(Math.sin(frame * 0.55));
+        moto.group.position.set(bx, bounceY, 0.0);
+        moto.wheels.forEach((w) => { w.rotation.z = -t * Math.PI * 14; });
       }
     }
 
