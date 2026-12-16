@@ -1,6 +1,6 @@
 // Day11Short · MAIN COMPOSITION (72s = 2160 frames @ 30fps, 1080x1920 vertical)
-// Focused 4-Character Storytelling (Hero Raju, Seated->Walking Seth Ji, Senior Mistri, 1 BG Karigar),
-// 4 GPU Particle Systems, Continuous Tracking Camera, and Synced 1-3 Word Captions + CTA.
+// Bright Daytime Sofa Karkhana, 4 Front-Facing Characters, Alternating L<->R Sweeping Orbits,
+// 50 Upper-Window Sun-Dust Motes (y > 2.3m, opacity 0.22), and Synced Word Captions + CTA.
 import React, { useEffect, useLayoutEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -25,87 +25,52 @@ import { DAY11_LINES } from "./words";
 export const DAY11_FRAMES = FRAMES;
 export const DAY11_FPS = FPS;
 
-// ---------- 4 Deterministic GPU Particle Systems (Points) ----------
-interface ParticleLayer {
-  points: THREE.Points;
-  seeds: Float32Array;
-  count: number;
-  kind: "dust" | "sawdust" | "lint" | "firefly";
-}
-
+// ---------- 50 Tiny Translucent Upper-Window Sun-Dust Motes (y > 2.3m, opacity 0.22) ----------
 function seeded(i: number, salt: number) {
   const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
-function createParticleSystems(): ParticleLayer[] {
-  const specs: { count: number; color: string; size: number; opacity: number; kind: ParticleLayer["kind"] }[] = [
-    { count: 120, color: "#FFD580", size: 0.045, opacity: 0.72, kind: "dust" },
-    { count: 60, color: "#D4A359", size: 0.04, opacity: 0.85, kind: "sawdust" },
-    { count: 40, color: "#F5EDE0", size: 0.032, opacity: 0.65, kind: "lint" },
-    { count: 30, color: "#A3E635", size: 0.055, opacity: 0.85, kind: "firefly" },
-  ];
-
-  return specs.map((sp, sIdx) => {
-    const pos = new Float32Array(sp.count * 3);
-    const seeds = new Float32Array(sp.count * 4);
-    for (let i = 0; i < sp.count; i++) {
-      seeds[i * 4 + 0] = seeded(i, sIdx * 10 + 1);
-      seeds[i * 4 + 1] = seeded(i, sIdx * 10 + 2);
-      seeds[i * 4 + 2] = seeded(i, sIdx * 10 + 3);
-      seeds[i * 4 + 3] = seeded(i, sIdx * 10 + 4);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({
-      color: sp.color,
-      size: sp.size,
-      transparent: true,
-      opacity: sp.opacity,
-      depthWrite: false,
-      blending: sp.kind === "lint" ? THREE.NormalBlending : THREE.AdditiveBlending,
-    });
-    const points = new THREE.Points(geo, mat);
-    points.frustumCulled = false;
-    return { points, seeds, count: sp.count, kind: sp.kind };
+function createUpperSunDust() {
+  const count = 50;
+  const pos = new Float32Array(count * 3);
+  const seeds = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    seeds[i * 4 + 0] = seeded(i, 11);
+    seeds[i * 4 + 1] = seeded(i, 22);
+    seeds[i * 4 + 2] = seeded(i, 33);
+    seeds[i * 4 + 3] = seeded(i, 44);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    color: "#FFF7DF",
+    size: 0.025,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
   });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  return { points, seeds, count };
 }
 
-function updateParticleSystems(layers: ParticleLayer[], F: number) {
+function updateUpperSunDust(dust: ReturnType<typeof createUpperSunDust>, F: number) {
   const t = F / FPS;
-  for (const layer of layers) {
-    const attr = layer.points.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const arr = attr.array as Float32Array;
-    for (let i = 0; i < layer.count; i++) {
-      const a = layer.seeds[i * 4 + 0];
-      const b = layer.seeds[i * 4 + 1];
-      const c = layer.seeds[i * 4 + 2];
-      const d = layer.seeds[i * 4 + 3];
-
-      if (layer.kind === "dust") {
-        const inCabin = i < 55;
-        const cx = inCabin ? 4.4 + a * 2.5 : 3.2 + a * 4.1;
-        const cz = inCabin ? -5.3 + b * 2.4 : -2.1 + b * 4.5;
-        arr[i * 3 + 0] = cx + 0.18 * Math.sin(t * 0.45 + d * 6.28);
-        arr[i * 3 + 1] = 0.6 + ((c * 2.8 + t * 0.08) % 2.8);
-        arr[i * 3 + 2] = cz + 0.16 * Math.cos(t * 0.38 + d * 6.28);
-      } else if (layer.kind === "sawdust") {
-        const phase = (t * 0.85 + d) % 1;
-        arr[i * 3 + 0] = -2.35 + (a - 0.5) * 1.1;
-        arr[i * 3 + 1] = 0.72 + Math.sin(phase * Math.PI) * (0.35 + 0.3 * c);
-        arr[i * 3 + 2] = 1.45 + (b - 0.5) * 0.85;
-      } else if (layer.kind === "lint") {
-        arr[i * 3 + 0] = -2.3 + a * 1.8 + 0.12 * Math.sin(t * 0.6 + d * 6.28);
-        arr[i * 3 + 1] = 0.78 + ((c * 1.5 + t * 0.05) % 1.5);
-        arr[i * 3 + 2] = -3.8 + b * 1.4;
-      } else {
-        arr[i * 3 + 0] = 8.4 + a * 3.8 + 0.32 * Math.sin(t * 0.7 + d * 6.28);
-        arr[i * 3 + 1] = 0.7 + c * 2.8 + 0.22 * Math.sin(t * 1.3 + b * 6.28);
-        arr[i * 3 + 2] = -2.4 + b * 3.8 + 0.28 * Math.cos(t * 0.65 + a * 6.28);
-      }
-    }
-    attr.needsUpdate = true;
+  const attr = dust.points.geometry.getAttribute("position") as THREE.BufferAttribute;
+  const arr = attr.array as Float32Array;
+  for (let i = 0; i < dust.count; i++) {
+    const a = dust.seeds[i * 4 + 0];
+    const b = dust.seeds[i * 4 + 1];
+    const c = dust.seeds[i * 4 + 2];
+    const d = dust.seeds[i * 4 + 3];
+    // Strictly upper-window sunbeams (y: 2.35 .. 4.35 m), never crossing faces!
+    arr[i * 3 + 0] = -4.5 + a * 11.2 + 0.14 * Math.sin(t * 0.4 + d * 6.28);
+    arr[i * 3 + 1] = 2.35 + ((c * 2.0 + t * 0.05) % 2.0);
+    arr[i * 3 + 2] = -4.8 + b * 7.6 + 0.12 * Math.cos(t * 0.35 + d * 6.28);
   }
+  attr.needsUpdate = true;
 }
 
 function makeHammer(light: [number, number, number]): THREE.Group {
@@ -138,23 +103,21 @@ const SceneInner: React.FC = () => {
   const { camera, scene, gl, invalidate } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
   const W = useMemo(() => mountDay11World(scene, gl), [scene, gl]);
-  const particles = useMemo(() => {
-    const layers = createParticleSystems();
-    layers.forEach((l) => scene.add(l.points));
-    return layers;
+  const dust = useMemo(() => {
+    const d = createUpperSunDust();
+    scene.add(d.points);
+    return d;
   }, [scene]);
 
   useEffect(() => {
     gl.toneMapping = THREE.NoToneMapping;
     return () => {
-      particles.forEach((l) => {
-        scene.remove(l.points);
-        l.points.geometry.dispose();
-        (l.points.material as THREE.Material).dispose();
-      });
+      scene.remove(dust.points);
+      dust.points.geometry.dispose();
+      (dust.points.material as THREE.Material).dispose();
       W.dispose();
     };
-  }, [gl, W, particles, scene]);
+  }, [gl, W, dust, scene]);
 
   const s = day11Cam(F);
   const cp = new THREE.Vector3(...s.pos);
@@ -171,7 +134,7 @@ const SceneInner: React.FC = () => {
   cam.updateMatrixWorld();
 
   const e = W.update(F, cam);
-  updateParticleSystems(particles, F);
+  updateUpperSunDust(dust, F);
 
   const camD = cp.clone().divideScalar(D_SCALE);
   const env: Env = {
@@ -307,7 +270,7 @@ const CaptionsAndCTA: React.FC = () => {
 
 export const Day11Short: React.FC = () => {
   return (
-    <AbsoluteFill style={{ backgroundColor: "#1D2A3A" }}>
+    <AbsoluteFill style={{ backgroundColor: "#87CEEB" }}>
       <ThreeCanvas
         width={WIDTH}
         height={HEIGHT}
@@ -320,7 +283,7 @@ export const Day11Short: React.FC = () => {
       <AbsoluteFill
         style={{
           background:
-            "radial-gradient(ellipse 84% 74% at 50% 48%, rgba(0,0,0,0) 62%, rgba(16,12,10,0.34) 100%)",
+            "radial-gradient(ellipse 88% 76% at 50% 48%, rgba(0,0,0,0) 66%, rgba(16,12,10,0.22) 100%)",
           pointerEvents: "none",
         }}
       />

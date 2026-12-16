@@ -1,4 +1,8 @@
-// Day11Short · CAST: 4 Distinct High-Detail Characters Only (Raju, Seth Ji, Senior Mistri, 1 Background Karigar).
+// Day11Short · CAST: 4 Distinct Front-Facing Characters:
+//   1. Hero Raju: yellow/orange reflective safety vest over dark work shirt
+//   2. Seth Ji: spectacles, mustache, striped shirt, dark waistcoat
+//   3. Senior Mistri: older mustache artisan in white shirt w/ pocket hisaab diary
+//   4. 1 Background Karigar: quiet upholstery work at far-left table
 import type { Style3 } from "../../kit/character/build";
 import type { Face } from "../../kit/character/skeleton";
 
@@ -7,11 +11,11 @@ export interface CastDef {
   face: Face;
 }
 
-/** 1. Raju (Hero Worker / Narrator): dusty work shirt + utility vest, spiky dark hair */
+/** 1. Hero Raju: dark work shirt + bright yellow/orange reflective safety vest */
 export const RAJU: CastDef = {
   style: {
-    stripeA: "#C98A3B",
-    stripeB: "#F3D39C",
+    stripeA: "#EA580C",
+    stripeB: "#1E293B",
     bandana: "#1E3A5F",
     dots: "#FAF3E8",
     skin: "#FBF4EB",
@@ -28,15 +32,17 @@ export const RAJU: CastDef = {
       fall: { phi: -0.35, width: 0.32, length: 0.22 },
     },
     clothes: [
-      { t: "plain", color: "#D69E54" },
-      { t: "open", s0: 0.16, s1: 1.12, a0: 0.42, a1: 0.28, inner: "#334155" },
-      { t: "band", s0: 0.0, s1: 0.22, color: "#27303F" },
-      { t: "buttons", ang: 0.36, s0: 0.42, s1: 0.88, n: 2, r: 0.03, color: "#EAB308" },
+      { t: "plain", color: "#1E293B" },
+      { t: "panel", s0: 0.08, s1: 1.05, a: 1.18, color: "#EA580C" },
+      { t: "band", s0: 0.32, s1: 0.42, color: "#FACC15" },
+      { t: "band", s0: 0.62, s1: 0.72, color: "#FACC15" },
+      { t: "open", s0: 0.12, s1: 1.12, a0: 0.18, a1: 0.14, inner: "#1E293B" },
+      { t: "band", s0: 0.0, s1: 0.14, color: "#111827" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.78,
+    lid: 0.8,
     mouth: "line",
     brows: { ang: 0.08, height: 0.02 },
   },
@@ -44,15 +50,15 @@ export const RAJU: CastDef = {
 
 export const RAJU_EMPATHY: Face = {
   eyes: "moon",
-  lid: 0.72,
+  lid: 0.76,
   mouth: "wavy",
   brows: { ang: 0.18, height: 0.032 },
 };
 
-/** 2. Seth Ji (Factory Owner): spectacles, mustache, crisp formal shirt + tailored waistcoat */
+/** 2. Seth Ji: spectacles, mustache, striped shirt + dark waistcoat */
 export const SETH: CastDef = {
   style: {
-    stripeA: "#3B2F2A",
+    stripeA: "#3B5978",
     stripeB: "#F8F4EC",
     bandana: "#7C2D12",
     dots: "#FEF3C7",
@@ -70,22 +76,23 @@ export const SETH: CastDef = {
       vol: 0.025,
     },
     clothes: [
-      { t: "plain", color: "#F8F4EC" },
-      { t: "open", s0: 0.16, s1: 1.14, a0: 0.36, a1: 0.22, inner: "#3B2F2A" },
-      { t: "band", s0: 0.0, s1: 0.18, color: "#2D2522" },
-      { t: "buttons", ang: 0.36, s0: 0.36, s1: 0.9, n: 3, r: 0.03, color: "#D4A039" },
+      { t: "stripes", a: "#3B5978", b: "#F8F4EC" },
+      { t: "panel", s0: 0.14, s1: 1.12, a: 1.1, color: "#27272A" },
+      { t: "open", s0: 0.16, s1: 1.14, a0: 0.34, a1: 0.22, inner: "#F8F4EC" },
+      { t: "band", s0: 0.0, s1: 0.16, color: "#18181B" },
+      { t: "buttons", ang: 0.34, s0: 0.34, s1: 0.9, n: 3, r: 0.03, color: "#D4A039" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.78,
+    lid: 0.8,
     mouth: "line",
-    brows: { ang: 0.18, height: 0.028 },
+    brows: { ang: 0.16, height: 0.026 },
     glasses: true,
   },
 };
 
-/** Open worried eyes, inner-tilted-up brows (ang > 0), tense frown, spectacles — NEVER closed/happy eyes */
+/** Open worried eyes, inner-tilted-up brows, tense frown, spectacles */
 export const SETH_WORRIED: Face = {
   eyes: "O",
   mouth: "wavy",
@@ -102,11 +109,11 @@ export const SETH_RESOLUTE: Face = {
   glasses: true,
 };
 
-/** 3. Senior Mistri (Artisan holding pocket hisaab diary near cabin door) */
+/** 3. Senior Mistri: older mustache artisan in crisp white shirt near office corner */
 export const MISTRI: CastDef = {
   style: {
-    stripeA: "#475569",
-    stripeB: "#F1F5F9",
+    stripeA: "#E2E8F0",
+    stripeB: "#FFFFFF",
     bandana: "#1E3A5F",
     dots: "#F8FAFC",
     skin: "#F5EAD9",
@@ -115,28 +122,28 @@ export const MISTRI: CastDef = {
     mark: { t: "mustache" },
     hat: null,
     hair: {
-      color: "#52525B",
+      color: "#6B7280",
       theta: 1.16,
-      amp: 0.07,
-      spikes: 7,
-      tufts: 3,
-      vol: 0.03,
+      amp: 0.06,
+      spikes: 6,
+      tufts: 2,
+      vol: 0.025,
     },
     clothes: [
-      { t: "stripes", a: "#475569", b: "#E2E8F0" },
-      { t: "open", s0: 0.16, s1: 1.1, a0: 0.35, a1: 0.22, inner: "#334155" },
-      { t: "band", s0: 0.0, s1: 0.2, color: "#1E293B" },
+      { t: "plain", color: "#F8FAFC" },
+      { t: "band", s0: 0.0, s1: 0.22, color: "#334155" },
+      { t: "buttons", ang: 0.0, s0: 0.45, s1: 0.92, n: 3, r: 0.026, color: "#475569" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.74,
-    mouth: "line",
-    brows: { ang: 0.14, height: 0.024 },
+    lid: 0.78,
+    mouth: "wavy",
+    brows: { ang: 0.18, height: 0.03 },
   },
 };
 
-/** 4. Background Karigar (working quietly on upholstery in far background) */
+/** 4. Background Karigar: working quietly at far-left upholstery table */
 export const BG_KARIGAR: CastDef = {
   style: {
     stripeA: "#1E40AF",
@@ -154,7 +161,7 @@ export const BG_KARIGAR: CastDef = {
   },
   face: {
     eyes: "moon",
-    lid: 0.72,
+    lid: 0.75,
     mouth: "line",
     brows: { ang: 0.04, height: 0.015 },
   },
