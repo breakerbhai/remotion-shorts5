@@ -86,7 +86,7 @@ export const FOAM_STACK = {
 };
 
 export const UPHOLSTERY_TABLE = {
-  at: [1.35, -3.85] as [number, number],
+  at: [0.55, -3.85] as [number, number],
   w: 1.45,
   d: 0.72,
   h: 0.76,
@@ -98,17 +98,17 @@ export const DISPATCH_SOFAS: [number, number, string][] = [
   [-5.45, 3.65, "#9E472A"],
 ];
 
-/** Background Carpenter Stations (never overlapping behind Seth Ji or Raju) */
+/** Background Carpenter Stations (far-left x=-3.8 & far-right x=+3.9, z=-3.6; never behind Raju or Seth Ji) */
 export const BG1_BENCH = {
-  at: [-4.2, -4.35] as [number, number],
-  w: 1.35,
+  at: [-3.8, -4.35] as [number, number],
+  w: 1.25,
   d: 0.68,
   h: 0.74,
 };
 
 export const BG2_BENCH = {
-  at: [-0.95, -4.35] as [number, number],
-  w: 1.35,
+  at: [3.9, -4.35] as [number, number],
+  w: 1.1,
   d: 0.68,
   h: 0.74,
 };
@@ -116,12 +116,12 @@ export const BG2_BENCH = {
 // ---------- Character World Positions (metres XZ) ----------
 export const SETH_CHAIR_AT: [number, number] = [5.2, -4.32];
 export const SETH_DISPATCH_AT: [number, number] = [-3.95, 2.55];
-export const SETH_ENTRANCE_AT: [number, number] = [-4.45, -0.55];
+export const SETH_ENTRANCE_AT: [number, number] = [-4.55, 0.25];
 export const SETH_FINALE_AT: [number, number] = [-0.25, 1.38];
 
 export const RAJU_AT: [number, number] = [-1.26, 1.45];
-export const BG1_AT: [number, number] = [-4.2, -3.65];
-export const BG2_AT: [number, number] = [-0.95, -3.65];
+export const BG1_AT: [number, number] = [-3.8, -3.6];
+export const BG2_AT: [number, number] = [3.9, -3.6];
 
 // ---------- Environment B: Modest Indian Home Kitchen (Scene 06: frames 750–900) ----------
 export const KITCHEN_ORIGIN: [number, number] = [40, 0];
@@ -247,20 +247,20 @@ export function day11Cam(F: number): CamShot {
     return { pos, target, fov: mix(52, 44, t), roll: -0.35 * Math.sin(t * Math.PI) };
   }
 
-  // SCENE 09 (1170–1319 | 0:39–0:44): Expenses Never Stop — high-angle overhead crane down over desk papers & Owner
+  // SCENE 09 (1170–1319 | 0:39–0:44): Expenses Never Stop — high-angle overhead crane keeping Owner's face & spectacles clearly readable
   if (F < CUT_S10) {
     const t = ease((F - CUT_S09) / (CUT_S10 - CUT_S09 - 1));
-    const pos = addH([mix(5.45, 4.95, t), mix(3.25, 2.35, t), mix(-1.72, -1.92, t)], hh);
-    const target = lerp3([5.2, 0.82, -3.78], [5.2, 0.88, -3.95], t);
+    const pos = addH([mix(5.35, 4.95, t), mix(2.75, 2.15, t), mix(-1.75, -2.05, t)], hh);
+    const target = lerp3([5.2, 0.86, -3.72], [5.2, 0.92, -3.92], t);
     return { pos, target, fov: mix(68, 62, t), roll: 0.3 * Math.sin(t * Math.PI) };
   }
 
-  // SCENE 10 (1320–1499 | 0:44–0:50): Cannot Close The Factory — wide shot backwards dolly revealing full workshop & Owner near left entrance
+  // SCENE 10 (1320–1499 | 0:44–0:50): Cannot Close The Factory — wide shot backwards dolly framing Seth 3/4 front-facing with open shutter & Neem tree behind
   if (F < CUT_S11) {
     const t = ease((F - CUT_S10) / (CUT_S11 - CUT_S10 - 1));
-    const pos = addH([mix(-1.15, 1.45, t), mix(1.72, 2.15, t), mix(2.75, 4.45, t)], hh);
-    const target = lerp3([-4.15, 0.98, -0.65], [-2.05, 0.98, -0.65], t);
-    return { pos, target, fov: mix(78, 86, t), roll: -0.5 * Math.sin(t * Math.PI) };
+    const pos = addH([mix(-0.35, 1.85, t), mix(1.62, 2.02, t), mix(2.15, 4.15, t)], hh);
+    const target = lerp3([-4.45, 1.04, 0.05], [-2.25, 1.0, -0.35], t);
+    return { pos, target, fov: mix(76, 84, t), roll: -0.5 * Math.sin(t * Math.PI) };
   }
 
   // SCENE 11 (1500–1709 | 0:50–0:57): Responsibility — emotional medium close-up of Owner in chair, slow push-in

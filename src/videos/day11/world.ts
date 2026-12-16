@@ -560,11 +560,11 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     }
   }
 
-  // Left wall: open sunlit roll-up shutter bay (z = -2.8 .. 1.6) + closed dispatch bay shutter (z = 1.6 .. 6.2)
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, FACTORY.wallH, 3.4), wallMat, FACTORY.minX, FACTORY.wallH / 2, -4.5, true, true);
+  // Left wall: open sunlit roll-up shutter bay (z = -3.4 .. 1.6) + closed dispatch bay shutter (z = 1.6 .. 6.2)
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, FACTORY.wallH, 2.8), wallMat, FACTORY.minX, FACTORY.wallH / 2, -4.8, true, true);
   addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, FACTORY.wallH, 4.6), wallMat, FACTORY.minX, FACTORY.wallH / 2, 3.9, true, true);
   // Open shutter rolled up at top
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.26, 1.55, 4.4), shutterMat, FACTORY.shutterX, 4.02, -0.6, true, true);
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.26, 1.55, 5.0), shutterMat, FACTORY.shutterX, 4.02, -0.9, true, true);
   // Closed dispatch bay gate panel on front-left wall (z = 2.0 .. 4.3)
   addOutlinedMesh(factory, new THREE.BoxGeometry(0.14, 2.8, 2.3), shutterMat, FACTORY.minX + 0.18, 1.4, 3.15, true, true);
   for (let hy = 0.4; hy <= 2.4; hy += 0.35) {
@@ -722,9 +722,9 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     factory.add(beam);
   }
 
-  // Multi-Cluster Green Neem Tree outside LEFT Shutter
+  // Multi-Cluster Green Neem Tree outside LEFT Shutter (clearly visible through open shutter in Scene 10)
   const neemTree = new THREE.Group();
-  neemTree.position.set(-10.2, 0, -0.6);
+  neemTree.position.set(-9.8, 0, -1.6);
   factory.add(neemTree);
   const barkTex = createWoodTextures("#4B3621");
   const barkMat = new THREE.MeshStandardMaterial({ map: barkTex.map, bumpMap: barkTex.bumpMap, bumpScale: 0.06, roughness: 0.94 });

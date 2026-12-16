@@ -350,7 +350,7 @@ const con = checkContacts({
 const framingPass = minInFrame >= 1 && outOfSafeVertical === 0;
 const anklePass = minAnkleSep >= 0.24;
 const frontPass = maxFrontErrDeg <= 32;
-const eyePass = minEyeOpen >= 0.85;
+const eyePass = minEyeOpen >= 0.95;
 const overlapPass = overlapCount === 0;
 
 console.log([
@@ -360,7 +360,7 @@ console.log([
   `VERTICAL_SAFE_ZONE (y: 18%..76%): ${FRAMES - outOfSafeVertical}/${FRAMES} frames (${worstVertDesc || "all safe"}) -> ${outOfSafeVertical === 0 ? "PASS" : "FAIL"}`,
   `CAMERA_CLEARANCE: min ${minCamClearance.toFixed(2)} m at f${worstCamClearFrame} (>= 0.90 m) -> ${minCamClearance >= 0.9 ? "PASS" : "FAIL"}`,
   `FRONT_FACING_EYELINE: max angle from camera ${maxFrontErrDeg.toFixed(1)}° (${worstFrontDesc || "0°"}, <= 32°) -> ${frontPass ? "PASS" : "FAIL"}`,
-  `EYE_OPENNESS: min ${minEyeOpen.toFixed(2)} (${worstEyeDesc || "all >= 0.85"}) -> ${eyePass ? "PASS" : "FAIL"}`,
+  `EYE_OPENNESS: min ${minEyeOpen.toFixed(2)} (${worstEyeDesc || "all >= 0.95"}) -> ${eyePass ? "PASS" : "FAIL"}`,
   `ANKLE_SEPARATION: min ${minAnkleSep.toFixed(2)} m (${worstAnkleDesc}, >= 0.24 m) -> ${anklePass ? "PASS" : "FAIL"}`,
   "",
   "CONTACTS & OVERLAPS",

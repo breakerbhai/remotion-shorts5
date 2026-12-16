@@ -2,38 +2,47 @@
 // 12-Scene Storyboard ("The Burden of a Factory Owner"):
 //   - Bright Daytime Indian Sofa Factory + Modest Indian Home Kitchen (Scene 06)
 //   - 45 subtle translucent upper-beam sun-dust motes (y > 2.3m)
-//   - Synced Word Captions (y: 80%) + CTA badge (frames 1890–2159)
-import React, { useEffect, useLayoutEffect, useMemo } from "react";
+//   - Raju Narrator Lip-Sync + Off-Screen Bottom-Left Corner Cameo
+//   - Synced Word Captions (y: 80%) + CTA badge (1890–2159 fading cleanly at 72.0s)
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { buildCharacter, disposeCharacter, type Env } from "../../kit/character/build";
-import { paintMat } from "../../kit/character/paint";
-import type { Joints } from "../../kit/character/skeleton";
+import { drawFace, inkMat, paintMat } from "../../kit/character/paint";
+import { talk } from "../../kit/character/motion";
+import type { Face, Joints } from "../../kit/character/skeleton";
 import {
   createBillTexture,
   createEmiPhoneTexture,
   createRegisterTexture,
   mountDay11World,
 } from "./world";
-import { activeCastForFrame } from "./acting";
+import { activeCastForFrame, periodicBlink } from "./acting";
+import { RAJU } from "./cast";
 import {
+  CUT_S02,
   CUT_S04,
   CUT_S05,
   CUT_S07,
   CUT_S08,
   CUT_S09,
+  CUT_S10,
+  CUT_S11,
+  CUT_S12,
   D_SCALE,
   FPS,
+  FRAMES,
   HEIGHT,
+  RAJU_WORDS,
   WIDTH,
   day11Cam,
   isKitchenFrame,
 } from "./layout";
 import { DAY11_LINES } from "./words";
 
-export const DAY11_FRAMES = 2160;
+export const DAY11_FRAMES = FRAMES;
 export const DAY11_FPS = FPS;
 
 // ---------- 45 Subtle Translucent Upper-Beam Sun-Dust Motes (y > 2.3m, circular soft glow) ----------
@@ -96,7 +105,6 @@ function updateUpperSunDust(dust: ReturnType<typeof createUpperSunDust>, F: numb
     const b = dust.seeds[i * 4 + 1];
     const c = dust.seeds[i * 4 + 2];
     const d = dust.seeds[i * 4 + 3];
-    // Strictly upper-beam sun-dust (y > 2.3m), never crossing faces
     arr[i * 3 + 0] = -4.8 + a * 11.4 + 0.12 * Math.sin(t * 0.4 + d * 6.28);
     arr[i * 3 + 1] = 2.38 + ((c * 2.1 + t * 0.045) % 2.1);
     arr[i * 3 + 2] = -4.6 + b * 7.4 + 0.1 * Math.cos(t * 0.35 + d * 6.28);
@@ -112,6 +120,32 @@ function makeSandBlock(light: [number, number, number]): THREE.Group {
   const paper = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.03, 0.15), pad);
   paper.position.y = -0.05;
   g.add(block, paper);
+  return g;
+}
+
+function makeHammer(light: [number, number, number]): THREE.Group {
+  const g = new THREE.Group();
+  const wood = paintMat({ color: "#8B5A2B", shade: [0.7, 0.58, 0.62], light });
+  const steel = paintMat({ color: "#64748B", shade: [0.6, 0.65, 0.75], bright: 0.08, light });
+  const ink = inkMat("#111111", THREE.BackSide);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.5, 8), wood);
+  handle.position.y = 0.21;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.1), steel);
+  head.position.y = 0.46;
+  const headInk = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.13, 0.13), ink);
+  headInk.position.copy(head.position);
+  g.add(handle, headInk, head);
+  return g;
+}
+
+function makeSaw(light: [number, number, number]): THREE.Group {
+  const g = new THREE.Group();
+  const wood = paintMat({ color: "#7C4A2D", shade: [0.7, 0.58, 0.62], light });
+  const steel = paintMat({ color: "#CBD5E1", shade: [0.7, 0.75, 0.85], bright: 0.12, light });
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.14), wood);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.11, 0.64), steel);
+  blade.position.z = 0.34;
+  g.add(handle, blade);
   return g;
 }
 
@@ -192,10 +226,32 @@ const SceneInner: React.FC = () => {
       const jt = g.userData.joints as Joints | undefined;
 
       if (jt && c.id === "raju") {
-        const block = makeSandBlock(e.keyDir);
-        block.position.copy(jt.handR);
-        block.rotation.y = 0.3;
-        g.add(block);
+        if (F >= CUT_S10 && F < CUT_S11) {
+          const h = makeHammer(e.keyDir);
+          h.position.copy(jt.handR);
+          h.rotation.x = 0.6;
+          h.rotation.z = -0.2;
+          g.add(h);
+        } else {
+          const block = makeSandBlock(e.keyDir);
+          block.position.copy(jt.handR);
+          block.rotation.y = 0.3;
+          g.add(block);
+        }
+      }
+
+      if (jt && c.id === "bg1") {
+        const saw = makeSaw(e.keyDir);
+        saw.position.copy(jt.handR);
+        saw.rotation.x = 0.12;
+        g.add(saw);
+      }
+
+      if (jt && c.id === "bg2") {
+        const h = makeHammer(e.keyDir);
+        h.position.copy(jt.handR);
+        h.rotation.x = 0.55;
+        g.add(h);
       }
 
       if (jt && c.id === "mother") {
@@ -261,14 +317,137 @@ const SceneInner: React.FC = () => {
   return null;
 };
 
+/** Compact bottom-left Narrator Cameo showing Raju lip-syncing whenever he is off-screen */
+const RajuNarratorCameo: React.FC<{ frame: number }> = ({ frame }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rajuOffScreen =
+    frame < CUT_S02 ||
+    (frame >= CUT_S04 && frame < CUT_S10) ||
+    (frame >= CUT_S11 && frame < CUT_S12);
+
+  useLayoutEffect(() => {
+    if (!rajuOffScreen || !canvasRef.current) return;
+    const cvs = canvasRef.current;
+    const ctx = cvs.getContext("2d");
+    if (!ctx) return;
+
+    const W = cvs.width;
+    const H = cvs.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Warm workshop vignette background
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#334155");
+    bg.addColorStop(1, "#1E293B");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Brown work shirt shoulders
+    ctx.fillStyle = "#7C4A2D";
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(W * 0.5, H * 1.02, W * 0.42, H * 0.3, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head circle + #111111 ink outline
+    const hx = W * 0.5;
+    const hy = H * 0.48;
+    const hr = W * 0.3;
+    ctx.fillStyle = RAJU.style.skin;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy, hr, hr * 0.94, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Short dark hair cap matching Raju
+    ctx.fillStyle = "#1B171E";
+    ctx.beginPath();
+    ctx.arc(hx, hy - hr * 0.14, hr * 1.04, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.lineTo(hx + hr * 0.85, hy - hr * 0.38);
+    ctx.quadraticCurveTo(hx + hr * 0.25, hy - hr * 0.56, hx - hr * 0.15, hy - hr * 0.34);
+    ctx.quadraticCurveTo(hx - hr * 0.55, hy - hr * 0.54, hx - hr * 0.9, hy - hr * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Live lip-synced face via kit drawFace()
+    const blink = periodicBlink(frame, 105, 19);
+    const tState = talk(frame, RAJU_WORDS);
+    const face: Face = {
+      eyes: "moon",
+      lid: 1.0,
+      blink,
+      brows: { ang: 0.14, height: 0.026 },
+      mouth: tState.talking ? "talk" : "line",
+      talk: tState.talking ? tState.mouth : undefined,
+    };
+    const faceCvs = drawFace(face, 0.03, 0.0, 0.96, RAJU.style.skin);
+    ctx.drawImage(faceCvs, hx - hr * 1.05, hy - hr * 1.05, hr * 2.1, hr * 2.1);
+  }, [frame, rajuOffScreen]);
+
+  if (!rajuOffScreen) return null;
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 44,
+        bottom: "25%",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        pointerEvents: "none",
+      }}
+    >
+      <div
+        style={{
+          width: 156,
+          height: 156,
+          borderRadius: 24,
+          overflow: "hidden",
+          border: "3px solid #F59E0B",
+          boxShadow: "0 10px 26px rgba(0,0,0,0.55)",
+          backgroundColor: "#1E293B",
+        }}
+      >
+        <canvas ref={canvasRef} width={156} height={156} style={{ width: "100%", height: "100%", display: "block" }} />
+      </div>
+      <div
+        style={{
+          marginTop: 6,
+          padding: "3px 10px",
+          borderRadius: 999,
+          backgroundColor: "rgba(17, 17, 17, 0.88)",
+          border: "1px solid #F59E0B",
+          color: "#FFFDF7",
+          fontFamily: "Arial, sans-serif",
+          fontSize: 16,
+          fontWeight: 800,
+          letterSpacing: 1.1,
+        }}
+      >
+        RAJU • NARRATOR
+      </div>
+    </div>
+  );
+};
+
 const CaptionsAndCTA: React.FC = () => {
   const F = useCurrentFrame();
   const line = DAY11_LINES.find((l) => F >= l.f0 - 2 && F < l.f1 + 10);
   const showCTA = F >= 1890;
+  // Fade CTA badge cleanly to 0 at 72.0s (frame 2159)
+  const ctaOpacity = showCTA
+    ? Math.min(1, (F - 1890) / 12) * Math.min(1, Math.max(0, (FRAMES - 1 - F) / 24))
+    : 0;
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      {showCTA && (
+      <RajuNarratorCameo frame={F} />
+
+      {showCTA && ctaOpacity > 0.01 && (
         <div
           style={{
             position: "absolute",
@@ -277,6 +456,7 @@ const CaptionsAndCTA: React.FC = () => {
             right: 0,
             display: "flex",
             justifyContent: "center",
+            opacity: ctaOpacity,
           }}
         >
           <div

@@ -1,8 +1,9 @@
 // Day11Short · CAST: Exact Cast for 12-Scene Storyboard ("The Burden of a Factory Owner")
 //   1. Seth Ji (Factory Owner, 45yo): medium build, short black hair, light moustache, spectacles, light blue formal shirt & dark trousers
 //   2. Raju (Carpenter, 30yo): slim build, short dark hair, brown work shirt & dark trousers
-//   3. 2 Background Carpenters (wide factory shots): quiet carpentry/upholstery work
+//   3. 2 Background Carpenters: distinct hairstyles, plain olive-grey (#5C6B66) & tan (#A68A64) shirts, NO spectacles, NO Seth clones
 //   4. Mother & Young Child (Scene 06 Indian Home Kitchen, frames 750–900 only)
+//   - All characters use EYE_OPENNESS = 1.0 (lid: 1.0, zero sleepy half-closed eyelids)
 import type { Style3 } from "../../kit/character/build";
 import type { Face } from "../../kit/character/skeleton";
 
@@ -33,37 +34,35 @@ export const SETH: CastDef = {
     },
     clothes: [
       { t: "plain", color: "#8EC5F0" },
-      // Subtle formal collar V + placket & buttons
       { t: "open", s0: 0.86, s1: 1.14, a0: 0.08, a1: 0.2, inner: "#CBE4FA" },
       { t: "buttons", ang: 0.0, s0: 0.36, s1: 0.84, n: 4, r: 0.022, color: "#E2E8F0" },
-      // Dark formal trousers
       { t: "band", s0: 0.0, s1: 0.24, color: "#1E293B" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.88,
+    lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.14, height: 0.024 },
+    brows: { ang: 0.14, height: 0.026 },
     glasses: true,
   },
 };
 
 export const SETH_CONCERNED: Face = {
   eyes: "moon",
-  lid: 0.9,
+  lid: 1.0,
   mouth: "line",
   mouthTilt: -0.06,
-  brows: { ang: 0.22, height: 0.036 },
+  brows: { ang: 0.24, height: 0.038 },
   glasses: true,
 };
 
 export const SETH_RESOLUTE: Face = {
   eyes: "moon",
-  lid: 0.88,
+  lid: 1.0,
   mouth: "line",
-  mouthTilt: -0.02,
-  brows: { ang: 0.12, height: 0.022 },
+  mouthTilt: -0.01,
+  brows: { ang: 0.1, height: 0.024 },
   glasses: true,
 };
 
@@ -96,24 +95,24 @@ export const RAJU: CastDef = {
   },
   face: {
     eyes: "moon",
-    lid: 0.88,
+    lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.1, height: 0.02 },
+    brows: { ang: 0.08, height: 0.022 },
   },
 };
 
 export const RAJU_EMPATHY: Face = {
   eyes: "moon",
-  lid: 0.88,
+  lid: 1.0,
   mouth: "line",
   mouthTilt: -0.04,
-  brows: { ang: 0.18, height: 0.03 },
+  brows: { ang: 0.18, height: 0.032 },
 };
 
-/** 3a. Background Carpenter 1: muted olive work shirt & dark trousers */
+/** 3a. Background Carpenter 1: plain olive-grey (#5C6B66) work shirt, NO spectacles, distinct spiky hair */
 export const BG_CARPENTER_1: CastDef = {
   style: {
-    stripeA: "#4B5E4A",
+    stripeA: "#5C6B66",
     stripeB: "#CBD5E1",
     bandana: "#334155",
     dots: "#F1F5F9",
@@ -122,58 +121,56 @@ export const BG_CARPENTER_1: CastDef = {
     width: 0.96,
     hat: null,
     hair: {
-      color: "#252028",
-      theta: 1.16,
-      amp: 0.06,
-      spikes: 6,
-      tufts: 2,
-      vol: 0.028,
+      color: "#221D24",
+      theta: 1.1,
+      amp: 0.14,
+      spikes: 9,
+      tufts: 6,
+      vol: 0.05,
     },
     clothes: [
-      { t: "plain", color: "#4B5E4A" },
-      { t: "buttons", ang: 0.0, s0: 0.45, s1: 0.88, n: 3, r: 0.02, color: "#334155" },
+      { t: "plain", color: "#5C6B66" },
       { t: "band", s0: 0.0, s1: 0.22, color: "#1E293B" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.88,
+    lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.06, height: 0.016 },
+    brows: { ang: 0.05, height: 0.018 },
   },
 };
 
-/** 3b. Background Carpenter 2: muted slate-grey work shirt & dark trousers */
+/** 3b. Background Carpenter 2: plain tan (#A68A64) work shirt, NO spectacles, NO moustache, distinct swept hair */
 export const BG_CARPENTER_2: CastDef = {
   style: {
-    stripeA: "#64748B",
+    stripeA: "#A68A64",
     stripeB: "#E2E8F0",
-    bandana: "#1E293B",
+    bandana: "#4B3B2B",
     dots: "#F8FAFC",
     skin: "#F3E2D0",
     skinShade: [0.89, 0.85, 0.9],
     width: 1.0,
-    mark: { t: "mustache" },
     hat: null,
     hair: {
-      color: "#3F3B45",
-      theta: 1.18,
-      amp: 0.05,
-      spikes: 6,
-      tufts: 2,
-      vol: 0.024,
+      color: "#2E241E",
+      theta: 1.22,
+      amp: 0.08,
+      spikes: 5,
+      tufts: 3,
+      vol: 0.038,
+      fall: { phi: 0.35, width: 0.3, length: 0.2 },
     },
     clothes: [
-      { t: "plain", color: "#64748B" },
-      { t: "buttons", ang: 0.0, s0: 0.45, s1: 0.88, n: 3, r: 0.02, color: "#475569" },
+      { t: "plain", color: "#A68A64" },
       { t: "band", s0: 0.0, s1: 0.22, color: "#18181B" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.88,
+    lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.08, height: 0.018 },
+    brows: { ang: 0.06, height: 0.018 },
   },
 };
 
@@ -199,16 +196,15 @@ export const MOTHER: CastDef = {
     ponytail: { color: "#1B161E", band: "#D97706", az: Math.PI, length: 0.42 },
     clothes: [
       { t: "plain", color: "#9B2C2C" },
-      // Modest saree/dupatta diagonal drape & golden border
       { t: "open", s0: 0.14, s1: 1.1, a0: 0.45, a1: 0.14, inner: "#B45309" },
       { t: "band", s0: 0.0, s1: 0.16, color: "#7F1D1D" },
     ],
   },
   face: {
     eyes: "moon",
-    lid: 0.88,
+    lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.06, height: 0.018 },
+    brows: { ang: 0.06, height: 0.02 },
   },
 };
 
@@ -239,8 +235,8 @@ export const CHILD: CastDef = {
   },
   face: {
     eyes: "moon",
-    lid: 0.9,
+    lid: 1.0,
     mouth: "line",
-    brows: { ang: 0.04, height: 0.016 },
+    brows: { ang: 0.04, height: 0.018 },
   },
 };
