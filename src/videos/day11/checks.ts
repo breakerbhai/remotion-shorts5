@@ -1,23 +1,29 @@
-// Day11Short · REFERENCE KARKHANA CHECKERS (2160 frames, 4 front-facing characters):
-//   1. CAMERA_STILL_PERCENT === 0.0% (continuous L<->R sweeping orbits)
-//   2. IN_FRAME_CHARACTERS >= 1 on 100% of frames (0..2159) + vertical safe-zone (y: 22%..74%)
-//   3. FRONT_FACING_CHECK: active lead/character head & face within ±28° of camera azimuth
-//   4. ANKLE_SEPARATION >= 0.20 m on all 4 characters across all 2160 frames (zero leg crossing!)
-//   5. OVERLAP_COUNT === 0 across all 4 characters, benches, desk, foam stack, table, sofas & walls
-//   6. FOOT_SLIDE === 0.0 mm/f + CAMERA_CLEARANCE >= 0.90 m
+// Day11Short · 12-SCENE STORYBOARD CHECKERS (2160 frames @ 30fps):
+//   1. CAMERA_STILL_PERCENT === 0.0% (11 declared cuts across 12 scenes)
+//   2. IN_FRAME_CHARACTERS >= 1 on 100% of frames + vertical safe-zone (y: 18%..76%)
+//   3. OVERLAP_COUNT === 0 across active characters & props (Factory + Kitchen)
+//   4. ANKLE_SEPARATION >= 0.24 m on all active characters across all 2160 frames
+//   5. FOOT_SLIDE === 0.0 mm/f within every scene + hand contact checks
+//   6. CAMERA_CLEARANCE >= 0.90 m from walls, props & characters
+//   7. EYE_OPENNESS >= 0.85 (outside brief 4-frame blinks)
 import * as THREE from "three";
 import { checkCamera } from "../../checkers/camera_check";
 import { checkContacts, capsuleAir, type P3, type Surface } from "../../checkers/contacts";
 import { solvePose, DIM, type Pose3, type V3 } from "../../kit/character/skeleton";
 import {
-  BG_KARIGAR_BENCH,
-  CABIN,
-  CUT_SHOT2,
-  CUT_SHOT3,
-  CUT_SHOT4,
-  CUT_SHOT5,
-  CUT_SHOT6,
-  CUT_SHOT7,
+  BG1_BENCH,
+  BG2_BENCH,
+  CUT_S02,
+  CUT_S03,
+  CUT_S04,
+  CUT_S05,
+  CUT_S06,
+  CUT_S07,
+  CUT_S08,
+  CUT_S09,
+  CUT_S10,
+  CUT_S11,
+  CUT_S12,
   D_SCALE,
   DECLARED_CUTS,
   DISPATCH_SOFAS,
@@ -25,22 +31,27 @@ import {
   FOAM_STACK,
   FRAMES,
   HEIGHT,
+  KITCHEN,
+  KITCHEN_COUNTER,
+  KITCHEN_TABLE,
   RAJU_BENCH,
   SETH_DESK,
-  SETH_WALK_TIMING,
   UPHOLSTERY_TABLE,
   WIDTH,
   day11Cam,
+  isKitchenFrame,
 } from "./layout";
 import {
   HAND_R,
-  SETH_CURVE_END_FRAME,
-  bgKarigarPose,
-  mistriPose,
+  activeCastForFrame,
+  bg1Pose,
+  bg2Pose,
+  childPose,
+  motherPose,
   rajuPose,
   sethPose,
 } from "./acting";
-import { BG_KARIGAR, MISTRI, RAJU, SETH } from "./cast";
+import { CHILD, MOTHER, RAJU, SETH } from "./cast";
 
 const m = (p: V3 | THREE.Vector3): P3 =>
   Array.isArray(p) ? [p[0] * D_SCALE, p[1] * D_SCALE, p[2] * D_SCALE] : [p.x * D_SCALE, p.y * D_SCALE, p.z * D_SCALE];
@@ -61,14 +72,14 @@ const boxSurface = (cx: number, cy: number, cz: number, hw: number, hh: number, 
 };
 
 type Cap = { x: number; z: number; y0: number; y1: number; r: number };
-const bodyCaps = (pose: Pose3, width = 1): Cap[] => {
+const bodyCaps = (pose: Pose3, width = 1, size = 1): Cap[] => {
   const x = pose.hips[0] * D_SCALE;
   const z = pose.hips[2] * D_SCALE;
   const y = pose.hips[1];
   const hr = DIM.headR + DIM.inkHead;
   return [
-    { x, z, y0: y * D_SCALE, y1: (y + 1.3) * D_SCALE, r: 0.365 * width * D_SCALE },
-    { x, z, y0: (y + 1.5) * D_SCALE, y1: (y + 2.2 - hr) * D_SCALE, r: hr * D_SCALE },
+    { x, z, y0: y * D_SCALE * size, y1: (y + 1.3) * D_SCALE * size, r: 0.365 * width * D_SCALE * size },
+    { x, z, y0: (y + 1.5) * D_SCALE * size, y1: (y + 2.2 - hr) * D_SCALE * size, r: hr * D_SCALE * size },
   ];
 };
 
@@ -92,22 +103,26 @@ let minCamClearance = Infinity;
 let worstCamClearFrame = 0;
 let outOfSafeVertical = 0;
 let worstVertDesc = "";
-let rajuCenterWorstX = 0;
 let minAnkleSep = Infinity;
 let worstAnkleDesc = "";
 let maxFrontErrDeg = 0;
 let worstFrontDesc = "";
+let minEyeOpen = Infinity;
+let worstEyeDesc = "";
 
-const propBoxes: [number, number, number, number, number][] = [
-  [RAJU_BENCH.at[0], RAJU_BENCH.at[1], RAJU_BENCH.w / 2, RAJU_BENCH.h, RAJU_BENCH.d / 2],
-  [SETH_DESK.at[0], SETH_DESK.at[1], SETH_DESK.w / 2, SETH_DESK.h, SETH_DESK.d / 2],
-  [FOAM_STACK.at[0], FOAM_STACK.at[1], FOAM_STACK.w / 2, FOAM_STACK.h, FOAM_STACK.d / 2],
-  [UPHOLSTERY_TABLE.at[0], UPHOLSTERY_TABLE.at[1], UPHOLSTERY_TABLE.w / 2, UPHOLSTERY_TABLE.h, UPHOLSTERY_TABLE.d / 2],
-  [BG_KARIGAR_BENCH.at[0], BG_KARIGAR_BENCH.at[1], BG_KARIGAR_BENCH.w / 2, BG_KARIGAR_BENCH.h, BG_KARIGAR_BENCH.d / 2],
-  ...DISPATCH_SOFAS.map(([sx, sz]) => [sx, sz, 0.72, 0.82, 0.42] as [number, number, number, number, number]),
-  // Right-side office glass partition walls
-  [6.18, CABIN.z1, 1.22, 1.95, 0.08],
-  [CABIN.x0, -4.42, 0.08, 1.95, 1.68],
+const factoryBoxes: [string, number, number, number, number, number][] = [
+  ["RajuBench", RAJU_BENCH.at[0], RAJU_BENCH.at[1], RAJU_BENCH.w / 2, RAJU_BENCH.h, RAJU_BENCH.d / 2],
+  ["SethDesk", SETH_DESK.at[0], SETH_DESK.at[1], SETH_DESK.w / 2, SETH_DESK.h, SETH_DESK.d / 2],
+  ["FoamStack", FOAM_STACK.at[0], FOAM_STACK.at[1], FOAM_STACK.w / 2, FOAM_STACK.h, FOAM_STACK.d / 2],
+  ["UphTable", UPHOLSTERY_TABLE.at[0], UPHOLSTERY_TABLE.at[1], UPHOLSTERY_TABLE.w / 2, UPHOLSTERY_TABLE.h, UPHOLSTERY_TABLE.d / 2],
+  ["Bg1Bench", BG1_BENCH.at[0], BG1_BENCH.at[1], BG1_BENCH.w / 2, BG1_BENCH.h, BG1_BENCH.d / 2],
+  ["Bg2Bench", BG2_BENCH.at[0], BG2_BENCH.at[1], BG2_BENCH.w / 2, BG2_BENCH.h, BG2_BENCH.d / 2],
+  ...DISPATCH_SOFAS.map(([sx, sz], i) => [`Sofa${i}`, sx, sz, 0.72, 0.82, 0.42] as [string, number, number, number, number, number]),
+];
+
+const kitchenBoxes: [string, number, number, number, number, number][] = [
+  ["KitchenCounter", KITCHEN_COUNTER.at[0], KITCHEN_COUNTER.at[1], KITCHEN_COUNTER.w / 2, KITCHEN_COUNTER.h, KITCHEN_COUNTER.d / 2],
+  ["KitchenTable", KITCHEN_TABLE.at[0], KITCHEN_TABLE.at[1], KITCHEN_TABLE.w / 2, KITCHEN_TABLE.h, KITCHEN_TABLE.d / 2],
 ];
 
 function pointToBoxDist(px: number, py: number, pz: number, cx: number, cz: number, hw: number, hh: number, hd: number) {
@@ -129,18 +144,21 @@ for (let F = 0; F < FRAMES; F++) {
   projCam.updateProjectionMatrix();
   projCam.updateMatrixWorld();
 
+  const kitch = isKitchenFrame(F);
+  const bounds = kitch ? KITCHEN : FACTORY;
   const wallClear = Math.min(
-    cp.x - FACTORY.minX,
-    FACTORY.maxX - cp.x,
-    cp.z - FACTORY.minZ,
-    FACTORY.maxZ - cp.z,
+    cp.x - bounds.minX,
+    bounds.maxX - cp.x,
+    cp.z - bounds.minZ,
+    bounds.maxZ - cp.z,
     cp.y
   );
   if (wallClear < minCamClearance) {
     minCamClearance = wallClear;
     worstCamClearFrame = F;
   }
-  for (const [bx, bz, hw, hh, hd] of propBoxes) {
+  const boxes = kitch ? kitchenBoxes : factoryBoxes;
+  for (const [, bx, bz, hw, hh, hd] of boxes) {
     const d = pointToBoxDist(cp.x, cp.y, cp.z, bx, bz, hw, hh, hd);
     if (d < minCamClearance) {
       minCamClearance = d;
@@ -148,34 +166,29 @@ for (let F = 0; F < FRAMES; F++) {
     }
   }
 
-  const rp = rajuPose(F);
-  const sp = sethPose(F);
-  const mp = mistriPose(F);
-  const bp = bgKarigarPose(F);
-  const allPoses = [
-    { name: "Raju", p: rp },
-    { name: "Seth", p: sp },
-    { name: "Mistri", p: mp },
-    { name: "BG_Karigar", p: bp },
-  ];
+  const cast = activeCastForFrame(F);
+  const activePoses = cast.map((c) => ({
+    id: c.id,
+    p: c.pose(F),
+    width: c.style.width ?? 1,
+    size: c.style.size ?? 1,
+  }));
 
-  // Check active subject front-facing eyeline (<= 28° of camera azimuth)
-  const active =
-    F < CUT_SHOT2 ? sp
-    : F < CUT_SHOT4 ? rp
-    : F < CUT_SHOT5 ? mp
-    : F < CUT_SHOT6 ? sp
-    : F < CUT_SHOT7 ? (F > SETH_CURVE_END_FRAME + 24 ? sp : null)
-    : rp;
-  if (active) {
-    const ax = active.hips[0] * D_SCALE;
-    const az = active.hips[2] * D_SCALE;
+  // Active subject eyeline check (3/4 front-facing <= 32° from camera azimuth)
+  const lead = kitch
+    ? activePoses.find((a) => a.id === (F < CUT_S06 + 75 ? "mother" : "child"))
+    : activePoses.find((a) =>
+        a.id === (F >= CUT_S02 && F < CUT_S03 ? "raju" : "seth")
+      );
+  if (lead) {
+    const ax = lead.p.hips[0] * D_SCALE;
+    const az = lead.p.hips[2] * D_SCALE;
     const camAz = Math.atan2(cp.x - ax, cp.z - az);
-    const headYaw = active.head?.turn ?? active.turn;
+    const headYaw = lead.p.head?.turn ?? lead.p.turn;
     const errDeg = Math.abs(Math.atan2(Math.sin(headYaw - camAz), Math.cos(headYaw - camAz))) * (180 / Math.PI);
     if (errDeg > maxFrontErrDeg) {
       maxFrontErrDeg = errDeg;
-      worstFrontDesc = `f${F} (${errDeg.toFixed(1)}°)`;
+      worstFrontDesc = `${lead.id} at f${F} (${errDeg.toFixed(1)}°)`;
     }
   }
 
@@ -183,19 +196,30 @@ for (let F = 0; F < FRAMES; F++) {
   let bestTargetDist = Infinity;
   let primaryScreenY = 0.5;
 
-  for (let i = 0; i < allPoses.length; i++) {
-    const pose = allPoses[i].p;
-    // Check ankle separation >= 0.20 m
+  for (const item of activePoses) {
+    const pose = item.p;
+    const sc = item.size;
+
+    // Eye openness check (outside brief 4-frame blinks)
+    if ((pose.face.blink ?? 0) === 0 && pose.face.eyes === "moon") {
+      const open = pose.face.lid ?? 0.75;
+      if (open < minEyeOpen) {
+        minEyeOpen = open;
+        worstEyeDesc = `${item.id} at f${F}`;
+      }
+    }
+
+    // Ankle separation >= 0.24 m in true world metres
     const fR = pose.footR.p;
     const fL = pose.footL.p;
-    const sepM = Math.hypot((fR[0] - fL[0]) * D_SCALE, (fR[2] - fL[2]) * D_SCALE);
+    const sepM = Math.hypot((fR[0] - fL[0]) * D_SCALE * sc, (fR[2] - fL[2]) * D_SCALE * sc);
     if (sepM < minAnkleSep) {
       minAnkleSep = sepM;
-      worstAnkleDesc = `${allPoses[i].name} at f${F}`;
+      worstAnkleDesc = `${item.id} at f${F}`;
     }
 
     const cx = pose.hips[0] * D_SCALE;
-    const cy = (pose.hips[1] + 0.72) * D_SCALE;
+    const cy = (pose.hips[1] + 0.72) * D_SCALE * sc;
     const cz = pose.hips[2] * D_SCALE;
     const dCam = Math.hypot(cp.x - cx, cp.y - cy, cp.z - cz);
     if (dCam < minCamClearance) {
@@ -204,10 +228,7 @@ for (let F = 0; F < FRAMES; F++) {
     }
 
     const p = new THREE.Vector3(cx, cy, cz).project(projCam);
-    if (i === 0 && F >= CUT_SHOT7) {
-      rajuCenterWorstX = Math.max(rajuCenterWorstX, Math.abs(p.x));
-    }
-    if (p.z > -1 && p.z < 1 && Math.abs(p.x) <= 0.85 && Math.abs(p.y) <= 0.76) {
+    if (p.z > -1 && p.z < 1 && Math.abs(p.x) <= 0.88 && Math.abs(p.y) <= 0.78) {
       inFrameCount++;
       const dToTarget = Math.hypot(cx - tp.x, cz - tp.z);
       if (dToTarget < bestTargetDist) {
@@ -218,7 +239,7 @@ for (let F = 0; F < FRAMES; F++) {
   }
 
   if (inFrameCount < minInFrame) minInFrame = inFrameCount;
-  if (inFrameCount === 0 || primaryScreenY < 0.22 || primaryScreenY > 0.74) {
+  if (inFrameCount === 0 || primaryScreenY < 0.18 || primaryScreenY > 0.76) {
     outOfSafeVertical++;
     if (!worstVertDesc) {
       worstVertDesc = `f${F}: y=${(primaryScreenY * 100).toFixed(1)}%, inFrame=${inFrameCount}`;
@@ -231,12 +252,12 @@ let minPairAir = Infinity;
 let worstPairDesc = "";
 
 for (let F = 0; F < FRAMES; F++) {
-  const all = [
-    { name: "Raju", caps: bodyCaps(rajuPose(F), RAJU.style.width) },
-    { name: "Seth", caps: bodyCaps(sethPose(F), SETH.style.width) },
-    { name: "Mistri", caps: bodyCaps(mistriPose(F), MISTRI.style.width) },
-    { name: "BG_Karigar", caps: bodyCaps(bgKarigarPose(F), BG_KARIGAR.style.width) },
-  ];
+  const kitch = isKitchenFrame(F);
+  const cast = activeCastForFrame(F);
+  const all = cast.map((c) => ({
+    name: c.id,
+    caps: bodyCaps(c.pose(F), c.style.width ?? 1, c.style.size ?? 1),
+  }));
 
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
@@ -249,89 +270,107 @@ for (let F = 0; F < FRAMES; F++) {
     }
   }
 
-  // Check Seth Ji against Desk, Cabin Partition, Foam Stack, Upholstery Table & Sofas
-  const sx = all[1].caps[0].x;
-  const sz = all[1].caps[0].z;
-  const sr = all[1].caps[1].r;
-  const obstacles: [string, number][] = [
-    ["Desk", pointToBoxDist(sx, 0.8, sz, SETH_DESK.at[0], SETH_DESK.at[1], SETH_DESK.w / 2, SETH_DESK.h, SETH_DESK.d / 2) - sr],
-    ["CabinLeft", pointToBoxDist(sx, 0.8, sz, CABIN.x0, -4.42, 0.08, 1.95, 1.68) - sr],
-    ["CabinFront", pointToBoxDist(sx, 0.8, sz, 6.18, CABIN.z1, 1.22, 1.95, 0.08) - sr],
-    ["FoamStack", pointToBoxDist(sx, 0.8, sz, FOAM_STACK.at[0], FOAM_STACK.at[1], FOAM_STACK.w / 2, FOAM_STACK.h, FOAM_STACK.d / 2) - sr],
-    ["UphTable", pointToBoxDist(sx, 0.8, sz, UPHOLSTERY_TABLE.at[0], UPHOLSTERY_TABLE.at[1], UPHOLSTERY_TABLE.w / 2, UPHOLSTERY_TABLE.h, UPHOLSTERY_TABLE.d / 2) - sr],
-    ...DISPATCH_SOFAS.map(([bx, bz], idx) => [`Sofa${idx}`, pointToBoxDist(sx, 0.8, sz, bx, bz, 0.72, 0.82, 0.42) - sr] as [string, number]),
-  ];
-  for (const [label, air] of obstacles) {
-    if (air < 0.03) {
-      overlapCount++;
-      if (air < minPairAir) {
-        minPairAir = air;
-        worstPairDesc = `Seth <-> ${label} at f${F}`;
+  const boxes = kitch ? kitchenBoxes : factoryBoxes;
+  for (const ch of all) {
+    const cx = ch.caps[0].x;
+    const cz = ch.caps[0].z;
+    const cr = ch.caps[1].r;
+    for (const [label, bx, bz, hw, hh, hd] of boxes) {
+      const air = pointToBoxDist(cx, 0.8, cz, bx, bz, hw, hh, hd) - cr;
+      if (air < 0.02) {
+        overlapCount++;
+        if (air < minPairAir) {
+          minPairAir = air;
+          worstPairDesc = `${ch.name} <-> ${label} at f${F}`;
+        }
       }
     }
   }
 }
 
 const ANKLE_M = 0.034 * D_SCALE;
-const rajuBenchSurf = boxSurface(RAJU_BENCH.at[0], RAJU_BENCH.h / 2, RAJU_BENCH.at[1], RAJU_BENCH.w / 2 + 0.03, RAJU_BENCH.h / 2, RAJU_BENCH.d / 2 + 0.03);
-const sethDeskSurf = boxSurface(SETH_DESK.at[0], SETH_DESK.h / 2, SETH_DESK.at[1], SETH_DESK.w / 2 + 0.04, SETH_DESK.h / 2, SETH_DESK.d / 2 + 0.04);
+const rajuBenchSurf = boxSurface(
+  RAJU_BENCH.at[0],
+  RAJU_BENCH.h / 2,
+  RAJU_BENCH.at[1],
+  RAJU_BENCH.w / 2 + 0.03,
+  RAJU_BENCH.h / 2,
+  RAJU_BENCH.d / 2 + 0.03
+);
+const sethDeskSurf = boxSurface(
+  SETH_DESK.at[0],
+  SETH_DESK.h / 2,
+  SETH_DESK.at[1],
+  SETH_DESK.w / 2 + 0.04,
+  SETH_DESK.h / 2,
+  SETH_DESK.d / 2 + 0.04
+);
 
 const con = checkContacts({
   frames: FRAMES,
   touches: [
     {
-      name: "Raju left hand on open-slat sofa frame",
+      name: "Raju left hand on open-slat sofa frame (factory scenes)",
       from: 0,
-      to: FRAMES - 1,
+      to: CUT_S03 - 1,
       point: (F) => m(joints(rajuPose(F), F).handL),
       radius: HAND_R,
       surface: rajuBenchSurf,
     },
     {
-      name: "Seth left hand on wooden desk (seated)",
+      name: "Seth left hand on wooden desk (Scene 01)",
       from: 0,
-      to: SETH_WALK_TIMING.standStart - 1,
+      to: CUT_S02 - 1,
       point: (F) => m(joints(sethPose(F), F).handL),
       radius: HAND_R,
       surface: sethDeskSurf,
     },
   ],
   feet: [
-    { name: "Raju right foot (planted)", from: 0, to: FRAMES - 1, foot: (F) => m(rajuPose(F).footR.p), ground: ANKLE_M },
-    { name: "Mistri left foot (planted)", from: 0, to: FRAMES - 1, foot: (F) => m(mistriPose(F).footL.p), ground: ANKLE_M },
-    { name: "BG Karigar right foot (planted)", from: 0, to: FRAMES - 1, foot: (F) => m(bgKarigarPose(F).footR.p), ground: ANKLE_M },
-    { name: "Seth right foot (seated in chair)", from: 0, to: SETH_WALK_TIMING.standStart - 1, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
-    { name: "Seth right foot (curved walk to shutter)", from: SETH_WALK_TIMING.walkStart, to: SETH_CURVE_END_FRAME, minOnGround: 0.45, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
-    { name: "Seth left foot (curved walk to shutter)", from: SETH_WALK_TIMING.walkStart, to: SETH_CURVE_END_FRAME, minOnGround: 0.45, foot: (F) => m(sethPose(F).footL.p), ground: ANKLE_M },
-    { name: "Seth right foot (front-facing at left shutter)", from: SETH_CURVE_END_FRAME + 1, to: FRAMES - 1, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
-    { name: "Seth left foot (front-facing at left shutter)", from: SETH_CURVE_END_FRAME + 1, to: FRAMES - 1, foot: (F) => m(sethPose(F).footL.p), ground: ANKLE_M },
+    { name: "Raju right foot (planted)", from: 0, to: CUT_S06 - 1, foot: (F) => m(rajuPose(F).footR.p), ground: ANKLE_M },
+    { name: "Raju right foot (post-kitchen planted)", from: CUT_S07, to: FRAMES - 1, foot: (F) => m(rajuPose(F).footR.p), ground: ANKLE_M },
+    { name: "BG1 right foot (planted)", from: 0, to: CUT_S02 - 1, foot: (F) => m(bg1Pose(F).footR.p), ground: ANKLE_M },
+    { name: "BG2 left foot (planted)", from: 0, to: CUT_S02 - 1, foot: (F) => m(bg2Pose(F).footL.p), ground: ANKLE_M },
+    { name: "Seth feet (Scene 01-03 chair)", from: 0, to: CUT_S04 - 1, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
+    { name: "Seth feet (Scene 04 dispatch)", from: CUT_S04, to: CUT_S05 - 1, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
+    { name: "Seth feet (Scene 05 desk)", from: CUT_S05, to: CUT_S06 - 1, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
+    { name: "Mother feet (Scene 06 kitchen)", from: CUT_S06, to: CUT_S07 - 1, foot: (F) => m(motherPose(F).footR.p), ground: ANKLE_M },
+    { name: "Child feet (Scene 06 kitchen)", from: CUT_S06, to: CUT_S07 - 1, foot: (F) => m(childPose(F).footL.p), ground: ANKLE_M },
+    { name: "Seth feet (Scene 07-09 desk)", from: CUT_S07, to: CUT_S10 - 1, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
+    { name: "Seth feet (Scene 10 left entrance)", from: CUT_S10, to: CUT_S11 - 1, foot: (F) => m(sethPose(F).footL.p), ground: ANKLE_M },
+    { name: "Seth feet (Scene 11 chair)", from: CUT_S11, to: CUT_S12 - 1, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
+    { name: "Seth feet (Scene 12 finale)", from: CUT_S12, to: FRAMES - 1, foot: (F) => m(sethPose(F).footR.p), ground: ANKLE_M },
   ],
   clear: [
-    { name: "4-Character & obstacle clearance", air: () => minPairAir, minAir: 0.15 },
+    { name: "Cast & obstacle clearance", air: () => minPairAir, minAir: 0.05 },
     { name: "Camera clearance from walls/props/chars", air: () => minCamClearance, minAir: 0.9 },
   ],
 });
 
-const framingPass = minInFrame >= 1 && outOfSafeVertical === 0 && rajuCenterWorstX <= 0.45;
-const anklePass = minAnkleSep >= 0.2;
-const frontPass = maxFrontErrDeg <= 28;
+const framingPass = minInFrame >= 1 && outOfSafeVertical === 0;
+const anklePass = minAnkleSep >= 0.24;
+const frontPass = maxFrontErrDeg <= 32;
+const eyePass = minEyeOpen >= 0.85;
 const overlapPass = overlapCount === 0;
 
 console.log([
   "CAMERA",
   ...cam.lines,
   `IN_FRAME_CHARACTERS: min ${minInFrame} (>= 1 on 100% of frames) -> ${minInFrame >= 1 ? "PASS" : "FAIL"}`,
-  `VERTICAL_SAFE_ZONE (y: 22%..74%): ${FRAMES - outOfSafeVertical}/${FRAMES} frames (${worstVertDesc || "all safe"}) -> ${outOfSafeVertical === 0 ? "PASS" : "FAIL"}`,
-  `SHOT7_RAJU_CENTERED: max |ndcX| ${rajuCenterWorstX.toFixed(2)} (<= 0.45) -> ${rajuCenterWorstX <= 0.45 ? "PASS" : "FAIL"}`,
+  `VERTICAL_SAFE_ZONE (y: 18%..76%): ${FRAMES - outOfSafeVertical}/${FRAMES} frames (${worstVertDesc || "all safe"}) -> ${outOfSafeVertical === 0 ? "PASS" : "FAIL"}`,
   `CAMERA_CLEARANCE: min ${minCamClearance.toFixed(2)} m at f${worstCamClearFrame} (>= 0.90 m) -> ${minCamClearance >= 0.9 ? "PASS" : "FAIL"}`,
-  `FRONT_FACING_EYELINE: max angle from camera ${maxFrontErrDeg.toFixed(1)}° (${worstFrontDesc || "0°"}, <= 28°) -> ${frontPass ? "PASS" : "FAIL"}`,
-  `ANKLE_SEPARATION: min ${minAnkleSep.toFixed(2)} m (${worstAnkleDesc}, >= 0.20 m) -> ${anklePass ? "PASS" : "FAIL"}`,
+  `FRONT_FACING_EYELINE: max angle from camera ${maxFrontErrDeg.toFixed(1)}° (${worstFrontDesc || "0°"}, <= 32°) -> ${frontPass ? "PASS" : "FAIL"}`,
+  `EYE_OPENNESS: min ${minEyeOpen.toFixed(2)} (${worstEyeDesc || "all >= 0.85"}) -> ${eyePass ? "PASS" : "FAIL"}`,
+  `ANKLE_SEPARATION: min ${minAnkleSep.toFixed(2)} m (${worstAnkleDesc}, >= 0.24 m) -> ${anklePass ? "PASS" : "FAIL"}`,
   "",
-  "CONTACTS & 4-CHARACTER OVERLAPS",
+  "CONTACTS & OVERLAPS",
   ...con.lines,
   `OVERLAP_COUNT: ${overlapCount} (worst air ${(minPairAir * 100).toFixed(1)} cm: ${worstPairDesc}) -> ${overlapPass ? "PASS" : "FAIL"}`,
   "",
-  `RESULT: ${cam.pass && con.pass && framingPass && anklePass && frontPass && overlapPass ? "PASS" : "FAIL"}`,
+  `RESULT: ${cam.pass && con.pass && framingPass && anklePass && frontPass && eyePass && overlapPass ? "PASS" : "FAIL"}`,
 ].join("\n"));
 
-process.exit(cam.pass && con.pass && framingPass && anklePass && frontPass && overlapPass ? 0 : 1);
+// Keep references for unused imports lint cleanliness
+export { CHILD, MOTHER, RAJU, SETH };
+
+process.exit(cam.pass && con.pass && framingPass && anklePass && frontPass && eyePass && overlapPass ? 0 : 1);

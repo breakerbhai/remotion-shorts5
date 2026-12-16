@@ -1,26 +1,29 @@
-// Day11Short · WORLD: Bright Daytime Sofa Karkhana matching reference architecture:
-//   - Slanted steel-truss shed roof (#3E4752) + aged lime-plaster/brick walls + high gridded right windows
-//   - Heavy open roll-up shutter on LEFT wall revealing sunny sky (#87CEEB), brick wall, street & Neem tree
-//   - Right-side open-top wooden-framed glass partition office corner (desk, black chair, lamp, ledger, calculator, bill, phone)
-//   - Foreground-left open-slat wooden sofa skeleton frame, center yellow PU foam stacks, upholstery tables & wrapped bales
+// Day11Short · WORLD: Two Environments
+//   Environment A: Bright Daytime Indian Sofa Manufacturing Factory (Open right-side office corner, NO glass partition)
+//   Environment B: Modest Indian Home Kitchen (Scene 06 only: frames 750–900)
 import * as THREE from "three";
 import { mountLight, paintedSky, palette, fog, type Light } from "../../kit/light";
 import { applySiteLight, type SiteLight } from "../../kit/character/paint";
 import {
-  BG_KARIGAR_BENCH,
-  CABIN,
+  BG1_BENCH,
+  BG2_BENCH,
   D_SCALE,
   DISPATCH_SOFAS,
   EMI_CHIME_FRAME,
   FACTORY,
   FOAM_STACK,
+  KITCHEN,
+  KITCHEN_COUNTER,
+  KITCHEN_ORIGIN,
+  KITCHEN_TABLE,
   RAJU_BENCH,
   SETH_CHAIR,
   SETH_DESK,
   UPHOLSTERY_TABLE,
+  isKitchenFrame,
 } from "./layout";
 
-const INK_LINE = "#1A1614";
+const INK_LINE = "#111111";
 
 function makeCanvas(w: number, h: number) {
   const c = document.createElement("canvas");
@@ -46,19 +49,19 @@ function createFactoryWallTextures() {
   const r = rough.getContext("2d")!;
   const rng = seededRand(1011);
 
-  c.fillStyle = "#D6CFC2";
+  c.fillStyle = "#D8D1C4";
   c.fillRect(0, 0, 512, 512);
   b.fillStyle = "#888888";
   b.fillRect(0, 0, 512, 512);
-  r.fillStyle = "#E0E0E0";
+  r.fillStyle = "#DFDFDF";
   r.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 40; i++) {
     const x = rng() * 512;
     const y = rng() * 300;
     const rad = 18 + rng() * 52;
     const g = c.createRadialGradient(x, y, 2, x, y, rad);
-    g.addColorStop(0, "rgba(128,118,104,0.15)");
+    g.addColorStop(0, "rgba(128,118,104,0.14)");
     g.addColorStop(1, "rgba(128,118,104,0)");
     c.fillStyle = g;
     c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
@@ -84,23 +87,12 @@ function createFactoryWallTextures() {
     }
   }
 
-  c.fillStyle = "#4A5D5E";
+  c.fillStyle = "#526566";
   c.fillRect(0, 300, 512, 212);
   c.fillStyle = "#2C3839";
   c.fillRect(0, 296, 512, 6);
   r.fillStyle = "#9A9A9A";
   r.fillRect(0, 300, 512, 212);
-
-  for (let i = 0; i < 35; i++) {
-    const x = rng() * 512;
-    const y = 305 + rng() * 200;
-    const rad = 10 + rng() * 34;
-    const g = c.createRadialGradient(x, y, 1, x, y, rad);
-    g.addColorStop(0, "rgba(28,32,32,0.25)");
-    g.addColorStop(1, "rgba(28,32,32,0)");
-    c.fillStyle = g;
-    c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-  }
 
   const map = new THREE.CanvasTexture(col);
   map.wrapS = THREE.RepeatWrapping;
@@ -125,14 +117,14 @@ function createConcreteFloorTextures() {
   const b = bump.getContext("2d")!;
   const rng = seededRand(2022);
 
-  c.fillStyle = "#6E7175";
+  c.fillStyle = "#767A7E";
   c.fillRect(0, 0, 512, 512);
-  r.fillStyle = "#C8C8C8";
+  r.fillStyle = "#C6C6C6";
   r.fillRect(0, 0, 512, 512);
   b.fillStyle = "#808080";
   b.fillRect(0, 0, 512, 512);
 
-  c.strokeStyle = "rgba(38,40,44,0.38)";
+  c.strokeStyle = "rgba(38,40,44,0.34)";
   c.lineWidth = 3;
   for (let i = 0; i <= 512; i += 128) {
     c.beginPath();
@@ -145,22 +137,11 @@ function createConcreteFloorTextures() {
     c.stroke();
   }
 
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 380; i++) {
     const x = rng() * 512;
     const y = rng() * 512;
-    const rad = 14 + rng() * 34;
-    const g = c.createRadialGradient(x, y, 2, x, y, rad);
-    g.addColorStop(0, "rgba(46,48,51,0.42)");
-    g.addColorStop(1, "rgba(46,48,51,0)");
-    c.fillStyle = g;
-    c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-  }
-
-  for (let i = 0; i < 420; i++) {
-    const x = rng() * 512;
-    const y = rng() * 512;
-    c.fillStyle = rng() > 0.35 ? "rgba(200,162,110,0.46)" : "rgba(222,190,140,0.34)";
-    c.fillRect(x, y, 2 + rng() * 4, 1.5 + rng() * 2.5);
+    c.fillStyle = rng() > 0.35 ? "rgba(206,168,116,0.44)" : "rgba(222,190,140,0.3)";
+    c.fillRect(x, y, 2 + rng() * 3.5, 1.5 + rng() * 2.5);
     b.fillStyle = "#A2A2A2";
     b.fillRect(x, y, 3, 3);
   }
@@ -268,39 +249,39 @@ function createSignTexture(title: string, subtitle: string, bg: string, titleCol
   ctx.lineWidth = 10;
   ctx.strokeRect(8, 8, 496, 144);
   ctx.fillStyle = titleCol;
-  ctx.font = "900 34px Arial, sans-serif";
+  ctx.font = "900 32px Arial, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(title, 256, 68);
+  ctx.fillText(title, 256, 66);
   ctx.fillStyle = subCol;
-  ctx.font = "800 28px Arial, sans-serif";
-  ctx.fillText(subtitle, 256, 120);
+  ctx.font = "800 26px Arial, sans-serif";
+  ctx.fillText(subtitle, 256, 118);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
-function createBillTexture() {
+export function createBillTexture() {
   const c = makeCanvas(256, 320);
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#F7F3E9";
+  ctx.fillStyle = "#FAF6EC";
   ctx.fillRect(0, 0, 256, 320);
   ctx.strokeStyle = INK_LINE;
   ctx.lineWidth = 6;
   ctx.strokeRect(6, 6, 244, 308);
-  ctx.fillStyle = "#222";
-  ctx.font = "bold 20px Arial, sans-serif";
-  ctx.fillText("ELECTRICITY BILL", 28, 46);
-  for (let y = 78; y <= 174; y += 24) {
-    ctx.fillStyle = "#555";
+  ctx.fillStyle = "#1E293B";
+  ctx.font = "900 20px Arial, sans-serif";
+  ctx.fillText("ELECTRICITY BILL", 28, 44);
+  for (let y = 74; y <= 170; y += 24) {
+    ctx.fillStyle = "#64748B";
     ctx.fillRect(28, y, 192, 6);
   }
   ctx.save();
-  ctx.translate(134, 232);
-  ctx.rotate(-0.22);
-  ctx.strokeStyle = "#C92A2A";
+  ctx.translate(132, 232);
+  ctx.rotate(-0.2);
+  ctx.strokeStyle = "#DC2626";
   ctx.lineWidth = 6;
-  ctx.strokeRect(-72, -26, 144, 52);
-  ctx.fillStyle = "#C92A2A";
+  ctx.strokeRect(-74, -26, 148, 52);
+  ctx.fillStyle = "#DC2626";
   ctx.font = "900 24px Arial, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("DUE NOW", 0, 8);
@@ -308,6 +289,96 @@ function createBillTexture() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+export function createRegisterTexture(title: string, empty: boolean) {
+  const c = makeCanvas(256, 200);
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#FAF5E8";
+  ctx.fillRect(0, 0, 256, 200);
+  ctx.strokeStyle = INK_LINE;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(4, 4, 248, 192);
+  ctx.beginPath();
+  ctx.moveTo(128, 4);
+  ctx.lineTo(128, 196);
+  ctx.stroke();
+  ctx.fillStyle = "#1E293B";
+  ctx.font = "900 15px Arial, sans-serif";
+  ctx.fillText(title, 14, 28);
+  if (!empty) {
+    for (let y = 48; y <= 170; y += 22) {
+      ctx.fillStyle = "#64748B";
+      ctx.fillRect(14, y, 98, 4);
+      ctx.fillRect(142, y, 98, 4);
+    }
+  } else {
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "700 14px Arial, sans-serif";
+    ctx.fillText("0 ORDERS", 150, 56);
+    for (let y = 52; y <= 170; y += 28) {
+      ctx.fillStyle = "#CBD5E1";
+      ctx.fillRect(14, y, 98, 2);
+      ctx.fillRect(142, y, 98, 2);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function createEmiPhoneTexture() {
+  const c = makeCanvas(256, 440);
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#0F172A";
+  ctx.fillRect(0, 0, 256, 440);
+  ctx.fillStyle = "#1E293B";
+  ctx.fillRect(16, 56, 224, 220);
+  ctx.strokeStyle = "#F59E0B";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(16, 56, 224, 220);
+  ctx.fillStyle = "#F59E0B";
+  ctx.font = "900 22px Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("ALERT", 128, 102);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 20px Arial, sans-serif";
+  ctx.fillText("LOAN EMI", 128, 148);
+  ctx.fillText("PAYMENT", 128, 178);
+  ctx.fillText("REMINDER", 128, 208);
+  ctx.fillStyle = "#EF4444";
+  ctx.fillRect(48, 232, 160, 24);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 14px Arial, sans-serif";
+  ctx.fillText("DUE TODAY", 128, 249);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function createKitchenTileTexture() {
+  const col = makeCanvas(256, 256);
+  const c = col.getContext("2d")!;
+  c.fillStyle = "#E8D5C0";
+  c.fillRect(0, 0, 256, 256);
+  c.strokeStyle = "#C9B29A";
+  c.lineWidth = 3;
+  for (let i = 0; i <= 256; i += 64) {
+    c.beginPath();
+    c.moveTo(i, 0);
+    c.lineTo(i, 256);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(0, i);
+    c.lineTo(256, i);
+    c.stroke();
+  }
+  const map = new THREE.CanvasTexture(col);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3, 1);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return map;
 }
 
 const edgeLineMat = new THREE.LineBasicMaterial({ color: INK_LINE });
@@ -331,6 +402,27 @@ function addOutlinedMesh(
   return mesh;
 }
 
+function buildSofaFrameStation(
+  parent: THREE.Object3D,
+  bench: { at: [number, number]; w: number; d: number; h: number },
+  darkWoodMat: THREE.Material,
+  teakMat: THREE.Material
+) {
+  const [rx, rz] = bench.at;
+  const rh = bench.h;
+  addOutlinedMesh(parent, new THREE.BoxGeometry(bench.w, rh - 0.08, bench.d), darkWoodMat, rx, (rh - 0.08) / 2, rz);
+  addOutlinedMesh(parent, new THREE.BoxGeometry(bench.w + 0.06, 0.08, bench.d + 0.06), teakMat, rx, rh - 0.04, rz);
+  // Open-slat wooden sofa skeleton frame on bench
+  addOutlinedMesh(parent, new THREE.BoxGeometry(1.12, 0.08, 0.52), teakMat, rx, rh + 0.08, rz);
+  for (const lx of [-0.52, 0.52]) {
+    addOutlinedMesh(parent, new THREE.BoxGeometry(0.08, 0.36, 0.52), teakMat, rx + lx, rh + 0.2, rz);
+  }
+  addOutlinedMesh(parent, new THREE.BoxGeometry(1.12, 0.07, 0.08), teakMat, rx, rh + 0.42, rz - 0.22);
+  for (let sx = -0.4; sx <= 0.4; sx += 0.2) {
+    addOutlinedMesh(parent, new THREE.BoxGeometry(0.055, 0.34, 0.055), teakMat, rx + sx, rh + 0.25, rz - 0.22);
+  }
+}
+
 export interface Day11World {
   chars: THREE.Group;
   update: (frame: number, cam: THREE.PerspectiveCamera) => {
@@ -347,16 +439,16 @@ export interface Day11World {
 export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Day11World {
   // Bright Sunny Afternoon Palette
   const PAL = palette("#FFFDF7", "#4A5D5E", "#F59E0B");
-  PAL.skyTop.set("#52A8E8");
+  PAL.skyTop.set("#58ACE8");
   PAL.horizon.set("#CBE7F8");
   const sunDirVec: [number, number, number] = [0.62, 0.58, 0.52];
   const light: Light = mountLight(scene, gl, PAL, {
     sun: sunDirVec,
-    strength: 3.1,
-    fill: 0.72,
-    warm: "#FFF2D6",
-    skyCol: "#87CEEB",
-    groundCol: "#B8A99A",
+    strength: 3.2,
+    fill: 1.35,
+    warm: "#FFF6E0",
+    skyCol: "#E8EEF5",
+    groundCol: "#C4B4A2",
   });
   const sky = paintedSky(scene, PAL, light.sunDir, { halo: 0.9 });
   fog(scene, PAL, 24, 125);
@@ -410,7 +502,7 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
   const polyWrapMat = new THREE.MeshStandardMaterial({
     color: "#E8F4FC",
     transparent: true,
-    opacity: 0.35,
+    opacity: 0.32,
     roughness: 0.14,
     metalness: 0.1,
   });
@@ -418,41 +510,43 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
   const shutterMat = new THREE.MeshStandardMaterial({ color: "#525D6B", roughness: 0.52, metalness: 0.45 });
   const chairLeatherMat = new THREE.MeshStandardMaterial({ color: "#222428", roughness: 0.52 });
 
+  // =========================================================================
+  // ENVIRONMENT A: BRIGHT DAYTIME SOFA FACTORY (NO GLASS PARTITION WALL)
+  // =========================================================================
   const factory = new THREE.Group();
   scene.add(factory);
 
-  // 1. Concrete Factory Floor + Bright Daytime Exterior Street & Courtyard on LEFT (-X)
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 14), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   factory.add(floor);
 
+  // Sunny exterior courtyard & distant buildings outside LEFT (-X) roll-up shutter (NO delivery truck)
   const extStreet = new THREE.Mesh(
     new THREE.PlaneGeometry(70, 70),
-    new THREE.MeshStandardMaterial({ color: "#8B8882", roughness: 0.92 })
+    new THREE.MeshStandardMaterial({ color: "#9C968D", roughness: 0.92 })
   );
   extStreet.rotation.x = -Math.PI / 2;
   extStreet.position.set(-28, -0.02, 0);
   extStreet.receiveShadow = true;
   factory.add(extStreet);
 
-  // Exterior sunlit brick compound wall + distant daytime buildings on LEFT (-X)
   const extWallMat = new THREE.MeshStandardMaterial({ color: "#9A5B44", roughness: 0.88 });
   addOutlinedMesh(factory, new THREE.BoxGeometry(0.38, 2.35, 30), extWallMat, -14.2, 1.18, 0, true, true);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(6, 5.8, 9), new THREE.MeshStandardMaterial({ color: "#B8B0A4", roughness: 0.88 }), -21.0, 2.9, -5.5, false, false);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(6, 4.8, 9), new THREE.MeshStandardMaterial({ color: "#C4B4A2", roughness: 0.88 }), -21.5, 2.4, 5.5, false, false);
+  addOutlinedMesh(factory, new THREE.BoxGeometry(6, 5.8, 9), new THREE.MeshStandardMaterial({ color: "#C5BDB1", roughness: 0.88 }), -21.0, 2.9, -5.5, false, false);
+  addOutlinedMesh(factory, new THREE.BoxGeometry(6, 4.8, 9), new THREE.MeshStandardMaterial({ color: "#CEBEB0", roughness: 0.88 }), -21.5, 2.4, 5.5, false, false);
 
-  // 2. Aged Factory Walls (back, right w/ 2 high gridded windows, left w/ tall open roll-up shutter)
+  // Back wall
   addOutlinedMesh(factory, new THREE.BoxGeometry(15.2, FACTORY.wallH, 0.25), wallMat, 0, FACTORY.wallH / 2, FACTORY.minZ - 0.12, false, true);
 
-  // Right wall split around two HIGH gridded factory windows (y = 3.1..4.45m, z = -3.8 & z = +1.4)
+  // Right wall with two HIGH gridded factory windows
   addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, 3.1, 12.8), wallMat, FACTORY.maxX, 1.55, 0, true, true);
   addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, 0.55, 12.8), wallMat, FACTORY.maxX, 4.68, 0, true, true);
   for (const wz of [-5.5, -1.2, 4.2]) {
     const wLen = wz === -5.5 ? 2.2 : wz === -1.2 ? 3.2 : 4.2;
     addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, 1.35, wLen), wallMat, FACTORY.maxX, 3.77, wz, true, true);
   }
-  const winGlowMat = new THREE.MeshBasicMaterial({ color: "#E6F4FF", transparent: true, opacity: 0.72 });
+  const winGlowMat = new THREE.MeshBasicMaterial({ color: "#E6F4FF", transparent: true, opacity: 0.78 });
   for (const winZ of [-3.6, 1.25]) {
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.3), winGlowMat);
     pane.rotation.y = -Math.PI / 2;
@@ -466,38 +560,28 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     }
   }
 
-  // Left wall split around heavy open roll-up shutter bay (z = -3.0..+1.8)
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, FACTORY.wallH, 3.3), wallMat, FACTORY.minX, FACTORY.wallH / 2, -4.65, true, true);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, FACTORY.wallH, 4.6), wallMat, FACTORY.minX, FACTORY.wallH / 2, 4.1, true, true);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.24, 1.65, 4.8), shutterMat, FACTORY.shutterX, 3.98, -0.6, true, true);
-  for (let rz = -2.8; rz <= 1.6; rz += 0.35) {
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.6, 0.06), shutterMat);
-    rib.position.set(FACTORY.shutterX, 3.98, rz);
-    factory.add(rib);
+  // Left wall: open sunlit roll-up shutter bay (z = -2.8 .. 1.6) + closed dispatch bay shutter (z = 1.6 .. 6.2)
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, FACTORY.wallH, 3.4), wallMat, FACTORY.minX, FACTORY.wallH / 2, -4.5, true, true);
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.25, FACTORY.wallH, 4.6), wallMat, FACTORY.minX, FACTORY.wallH / 2, 3.9, true, true);
+  // Open shutter rolled up at top
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.26, 1.55, 4.4), shutterMat, FACTORY.shutterX, 4.02, -0.6, true, true);
+  // Closed dispatch bay gate panel on front-left wall (z = 2.0 .. 4.3)
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.14, 2.8, 2.3), shutterMat, FACTORY.minX + 0.18, 1.4, 3.15, true, true);
+  for (let hy = 0.4; hy <= 2.4; hy += 0.35) {
+    addOutlinedMesh(factory, new THREE.BoxGeometry(0.18, 0.05, 2.28), trussMat, FACTORY.minX + 0.2, hy, 3.15, false, false);
   }
 
-  // Raw wooden planks leaned against left wall just inside shutter
-  for (let i = 0; i < 4; i++) {
-    const plank = addOutlinedMesh(factory, new THREE.BoxGeometry(0.08, 1.85, 0.24), teakMat, -7.12, 0.9, 2.25 + i * 0.28);
-    plank.rotation.z = -0.18;
-  }
-
-  // Slanted Steel-Truss Shed Roof (#3E4752 rafters & corrugated panels)
+  // Pitched steel roof trusses (#3E4752)
   const roofGroup = new THREE.Group();
   roofGroup.position.set(0, 4.95, 0);
-  roofGroup.rotation.z = 0.055; // slanted shed roof slope
+  roofGroup.rotation.z = 0.055;
   factory.add(roofGroup);
   addOutlinedMesh(roofGroup, new THREE.BoxGeometry(15.6, 0.14, 12.8), trussMat, 0, 0.22, 0, false, false);
   for (const tz of [-4.2, -1.4, 1.4, 4.2]) {
     addOutlinedMesh(roofGroup, new THREE.BoxGeometry(15.2, 0.22, 0.18), trussMat, 0, 0.04, tz, false, false);
   }
 
-  // Electrical Conduit Pipes along back wall
-  const conduitH = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 14.5, 10).rotateZ(Math.PI / 2), trussMat);
-  conduitH.position.set(0, 3.15, FACTORY.minZ + 0.05);
-  factory.add(conduitH);
-
-  // 3. Crisp Latin Factory Signage
+  // Signage
   const makeSign = (title: string, sub: string, bg: string, tCol: string, sCol: string, w: number, h: number) =>
     new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
@@ -505,34 +589,17 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     );
 
   const mainSign = makeSign("SOFA MANUFACTURING UNIT", "HANDCRAFTED FRAMES & UPHOLSTERY", "#1E3A5F", "#FFFDF7", "#F59E0B", 3.6, 1.05);
-  mainSign.position.set(-0.5, 3.65, FACTORY.minZ + 0.04);
+  mainSign.position.set(-0.8, 3.65, FACTORY.minZ + 0.04);
   factory.add(mainSign);
 
-  // Dispatch Board inside Left Shutter beside wrapped sofa bales
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.1, 2.1, 0.1), trussMat, -6.5, 1.05, -1.6);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.1, 2.1, 0.1), trussMat, -4.9, 1.05, -1.6);
-  const boardPanel = addOutlinedMesh(factory, new THREE.BoxGeometry(2.1, 0.78, 0.08), trussMat, -5.7, 1.85, -1.6);
-  const dispatchSign = makeSign("DISPATCH & ORDERS", "ORDERS: 0 PENDING", "#2B2D42", "#FFFDF7", "#EF4444", 2.0, 0.7);
-  dispatchSign.position.set(0, 0, 0.05);
+  // Dispatch Board near closed dispatch bay & finished sofas
+  const boardPanel = addOutlinedMesh(factory, new THREE.BoxGeometry(0.08, 0.78, 2.05), trussMat, FACTORY.minX + 0.26, 3.18, 3.15);
+  const dispatchSign = makeSign("DISPATCH & ORDERS", "ORDERS: 0 PENDING", "#2B2D42", "#FFFDF7", "#EF4444", 1.95, 0.7);
+  dispatchSign.rotation.y = Math.PI / 2;
+  dispatchSign.position.set(0.05, 0, 0);
   boardPanel.add(dispatchSign);
 
-  // 4. RIGHT SIDE: Seth Ji's Open-Top Wooden-Framed Glass Partition Office Corner
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: "#DFF1FC",
-    transparent: true,
-    opacity: 0.22,
-    roughness: 0.1,
-  });
-  // Left waist-to-shoulder glass partition (x = 3.3, z = -6.1..-2.75, height 1.95m open top)
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.12, 0.85, 3.35), darkWoodMat, CABIN.x0, 0.425, -4.42, true, true);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.05, 1.05, 3.35), glassMat, CABIN.x0, 1.38, -4.42, false, false);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.12, 0.08, 3.35), teakMat, CABIN.x0, 1.93, -4.42, true, true);
-  // Front right partition with wide open entrance (x = 4.95..7.4, z = -2.75)
-  addOutlinedMesh(factory, new THREE.BoxGeometry(2.45, 0.85, 0.12), darkWoodMat, 6.18, 0.425, CABIN.z1, true, true);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(2.45, 1.05, 0.05), glassMat, 6.18, 1.38, CABIN.z1, false, false);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(2.45, 0.08, 0.12), teakMat, 6.18, 1.93, CABIN.z1, true, true);
-
-  // Ergonomic Black Office Chair at SETH_CHAIR.at
+  // OPEN RIGHT-SIDE OFFICE CORNER (NO GLASS PARTITION WALL!)
   const cx = SETH_CHAIR.at[0], cz = SETH_CHAIR.at[1];
   addOutlinedMesh(factory, new THREE.CylinderGeometry(0.045, 0.045, 0.4, 10), trussMat, cx, 0.2, cz);
   addOutlinedMesh(factory, new THREE.CylinderGeometry(0.28, 0.3, 0.05, 12), trussMat, cx, 0.03, cz);
@@ -542,65 +609,73 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     addOutlinedMesh(factory, new THREE.BoxGeometry(0.06, 0.22, 0.36), chairLeatherMat, cx + ax, SETH_CHAIR.seatH + 0.12, cz - 0.02);
   }
 
-  // Seth Ji's Warm Wooden Desk + Open Ledger + Calculator + Red-Stamped Bill + Smartphone + Banker Lamp
-  addOutlinedMesh(factory, new THREE.BoxGeometry(SETH_DESK.w, SETH_DESK.h - 0.08, SETH_DESK.d), darkWoodMat, SETH_DESK.at[0], (SETH_DESK.h - 0.08) / 2, SETH_DESK.at[1]);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(SETH_DESK.w + 0.08, 0.08, SETH_DESK.d + 0.08), teakMat, SETH_DESK.at[0], SETH_DESK.h - 0.04, SETH_DESK.at[1]);
+  // Wooden Desk + Empty Order Register (left side) + Salary Register + Calculator + Red-Stamped Bill + Loan Papers + Phone
+  const dx = SETH_DESK.at[0], dz = SETH_DESK.at[1], dh = SETH_DESK.h;
+  addOutlinedMesh(factory, new THREE.BoxGeometry(SETH_DESK.w, dh - 0.08, SETH_DESK.d), darkWoodMat, dx, (dh - 0.08) / 2, dz);
+  addOutlinedMesh(factory, new THREE.BoxGeometry(SETH_DESK.w + 0.08, 0.08, SETH_DESK.d + 0.08), teakMat, dx, dh - 0.04, dz);
 
-  // Open hisaab ledger + calculator
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.36, 0.04, 0.28), new THREE.MeshStandardMaterial({ color: "#8B1E24", roughness: 0.7 }), SETH_DESK.at[0] - 0.36, SETH_DESK.h + 0.02, SETH_DESK.at[1] - 0.04);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.32, 0.02, 0.24), new THREE.MeshStandardMaterial({ color: "#FAF5E8", roughness: 0.9 }), SETH_DESK.at[0] - 0.36, SETH_DESK.h + 0.045, SETH_DESK.at[1] - 0.04);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.14, 0.025, 0.18), trussMat, SETH_DESK.at[0] - 0.12, SETH_DESK.h + 0.016, SETH_DESK.at[1] + 0.16);
-
-  // Red-stamped Electricity Bill
-  const billMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.26, 0.32),
-    new THREE.MeshBasicMaterial({ map: createBillTexture() })
+  // Empty Order Register (left side of desk)
+  const orderRegMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.36, 0.26),
+    new THREE.MeshBasicMaterial({ map: createRegisterTexture("ORDER REGISTER", true) })
   );
-  billMesh.rotation.x = -Math.PI / 2;
-  billMesh.rotation.z = 0.14;
-  billMesh.position.set(SETH_DESK.at[0] + 0.08, SETH_DESK.h + 0.015, SETH_DESK.at[1] + 0.04);
-  factory.add(billMesh);
+  orderRegMesh.rotation.x = -Math.PI / 2;
+  orderRegMesh.position.set(dx - 0.44, dh + 0.016, dz - 0.06);
+  factory.add(orderRegMesh);
 
-  // Smartphone
+  // Salary Register (red bound ledger, center-left)
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.38, 0.025, 0.28), new THREE.MeshStandardMaterial({ color: "#8B1E24", roughness: 0.7 }), dx - 0.06, dh + 0.012, dz - 0.12);
+  const salRegMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.34, 0.24),
+    new THREE.MeshBasicMaterial({ map: createRegisterTexture("SALARY REGISTER", false) })
+  );
+  salRegMesh.rotation.x = -Math.PI / 2;
+  salRegMesh.position.set(dx - 0.06, dh + 0.028, dz - 0.12);
+  factory.add(salRegMesh);
+
+  // Calculator with keys
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.16, 0.024, 0.22), trussMat, dx - 0.12, dh + 0.014, dz + 0.16);
+  addOutlinedMesh(factory, new THREE.BoxGeometry(0.12, 0.008, 0.05), new THREE.MeshStandardMaterial({ color: "#94A3B8" }), dx - 0.12, dh + 0.028, dz + 0.09);
+
+  // Red-stamped Electricity Bill + Loan Papers (right side of desk)
+  const billMat = new THREE.MeshBasicMaterial({ map: createBillTexture() });
+  const deskBillMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.34), billMat);
+  deskBillMesh.rotation.x = -Math.PI / 2;
+  deskBillMesh.rotation.z = 0.12;
+  deskBillMesh.position.set(dx + 0.28, dh + 0.016, dz - 0.04);
+  factory.add(deskBillMesh);
+
+  const loanPaperMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.24, 0.3),
+    new THREE.MeshBasicMaterial({ map: createRegisterTexture("LOAN / EMI", false) })
+  );
+  loanPaperMesh.rotation.x = -Math.PI / 2;
+  loanPaperMesh.rotation.z = -0.14;
+  loanPaperMesh.position.set(dx + 0.46, dh + 0.02, dz + 0.1);
+  factory.add(loanPaperMesh);
+
+  // Smartphone on desk (hidden while held in Scene 08)
   const phoneScreenMat = new THREE.MeshStandardMaterial({
     color: "#0F172A",
     emissive: "#38BDF8",
     emissiveIntensity: 0.9,
     roughness: 0.2,
   });
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.12, 0.02, 0.22), phoneScreenMat, SETH_DESK.at[0] + 0.42, SETH_DESK.h + 0.015, SETH_DESK.at[1] + 0.04);
+  const deskPhone = addOutlinedMesh(factory, new THREE.BoxGeometry(0.12, 0.02, 0.22), phoneScreenMat, dx + 0.56, dh + 0.015, dz - 0.14);
 
-  // Brass Banker/Desk Lamp (#FFB74D)
-  const brassMat = new THREE.MeshStandardMaterial({ color: "#D4A039", roughness: 0.35, metalness: 0.65 });
-  const lampShadeMat = new THREE.MeshStandardMaterial({ color: "#1F513D", emissive: "#FFB74D", emissiveIntensity: 0.45, roughness: 0.5 });
-  addOutlinedMesh(factory, new THREE.CylinderGeometry(0.03, 0.08, 0.36, 12), brassMat, SETH_DESK.at[0] + 0.52, SETH_DESK.h + 0.18, SETH_DESK.at[1] - 0.22);
-  addOutlinedMesh(factory, new THREE.ConeGeometry(0.14, 0.14, 16), lampShadeMat, SETH_DESK.at[0] + 0.48, SETH_DESK.h + 0.38, SETH_DESK.at[1] - 0.18);
-  const deskLamp = new THREE.PointLight("#FFB74D", 2.4, 5.5, 1.4);
-  deskLamp.position.set(SETH_DESK.at[0] + 0.42, SETH_DESK.h + 0.34, SETH_DESK.at[1] - 0.14);
-  factory.add(deskLamp);
-
-  // Bright Daytime Interior Skylight/Window Fill
-  const dayFill1 = new THREE.PointLight("#FFF8E8", 1.85, 15, 1.0);
+  // Interior daytime window bounce lights
+  const dayFill1 = new THREE.PointLight("#FFF8E8", 1.75, 16, 1.0);
   dayFill1.position.set(-2.0, 4.2, 0.5);
-  const dayFill2 = new THREE.PointLight("#EBF5FF", 1.65, 14, 1.0);
+  const dayFill2 = new THREE.PointLight("#E8EEF5", 1.55, 15, 1.0);
   dayFill2.position.set(3.2, 4.2, -1.5);
   factory.add(dayFill1, dayFill2);
 
-  // 5. FOREGROUND-LEFT WORKBENCH (Station A): Detailed Open-Slat Wooden Sofa Skeleton Frame
-  const rx = RAJU_BENCH.at[0], rz = RAJU_BENCH.at[1], rh = RAJU_BENCH.h;
-  addOutlinedMesh(factory, new THREE.BoxGeometry(RAJU_BENCH.w, rh - 0.08, RAJU_BENCH.d), darkWoodMat, rx, (rh - 0.08) / 2, rz);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(RAJU_BENCH.w + 0.06, 0.08, RAJU_BENCH.d + 0.06), teakMat, rx, rh - 0.04, rz);
-  // Open-slat wooden sofa skeleton frame sitting on bench (seat rails, corner legs, armrests, vertical backrest slats)
-  addOutlinedMesh(factory, new THREE.BoxGeometry(1.16, 0.08, 0.54), teakMat, rx, rh + 0.08, rz);
-  for (const lx of [-0.54, 0.54]) {
-    addOutlinedMesh(factory, new THREE.BoxGeometry(0.08, 0.38, 0.54), teakMat, rx + lx, rh + 0.2, rz); // armrests
-  }
-  addOutlinedMesh(factory, new THREE.BoxGeometry(1.16, 0.07, 0.08), teakMat, rx, rh + 0.44, rz - 0.23); // top backrest rail
-  for (let sx = -0.42; sx <= 0.42; sx += 0.21) {
-    addOutlinedMesh(factory, new THREE.BoxGeometry(0.06, 0.36, 0.06), teakMat, rx + sx, rh + 0.26, rz - 0.23); // visible backrest slats
-  }
+  // Wooden sofa skeleton stations (Foreground Raju + 2 Background Carpenters)
+  buildSofaFrameStation(factory, RAJU_BENCH, darkWoodMat, teakMat);
+  buildSofaFrameStation(factory, BG1_BENCH, darkWoodMat, teakMat);
+  buildSofaFrameStation(factory, BG2_BENCH, darkWoodMat, teakMat);
 
-  // 6. CENTER & MIDGROUND: Stacked Thick Yellow PU Foam Sheets + Carpentry/Upholstery Table w/ Fabric Bolts
+  // Center Yellow PU Foam Rolls/Sheets Stack
   for (let i = 0; i < 4; i++) {
     addOutlinedMesh(
       factory,
@@ -611,8 +686,9 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
       FOAM_STACK.at[1]
     );
   }
+  addOutlinedMesh(factory, new THREE.CylinderGeometry(0.22, 0.22, 0.95, 14).rotateZ(Math.PI / 2), foamMat, FOAM_STACK.at[0], 0.88, FOAM_STACK.at[1]);
 
-  // Midground upholstery worktable with rolled navy, terracotta & ochre fabric bolts
+  // Midground Upholstery Worktable w/ Fabric Bolts
   const ux = UPHOLSTERY_TABLE.at[0], uz = UPHOLSTERY_TABLE.at[1], uh = UPHOLSTERY_TABLE.h;
   addOutlinedMesh(factory, new THREE.BoxGeometry(UPHOLSTERY_TABLE.w, uh - 0.08, UPHOLSTERY_TABLE.d), darkWoodMat, ux, (uh - 0.08) / 2, uz);
   addOutlinedMesh(factory, new THREE.BoxGeometry(UPHOLSTERY_TABLE.w + 0.06, 0.08, UPHOLSTERY_TABLE.d + 0.06), teakMat, ux, uh - 0.04, uz);
@@ -620,7 +696,7 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     addOutlinedMesh(factory, new THREE.CylinderGeometry(0.11, 0.11, 0.52, 12).rotateX(Math.PI / 2), fabricMats[col], ux + bx, uh + 0.11, uz);
   }
 
-  // 7. LEFT SHUTTER AREA: 2 Poly-Wrapped Finished Sofa Bales + 1 Background Karigar Upholstery Bench
+  // Finished Upholstered Sofas lined up near closed dispatch bay
   for (const [sx, sz, col] of DISPATCH_SOFAS) {
     const fMat = fabricMats[col] ?? fabricMats["#1E3A5F"];
     addOutlinedMesh(factory, new THREE.BoxGeometry(1.38, 0.36, 0.78), fMat, sx, 0.18, sz);
@@ -630,11 +706,7 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     factory.add(wrap);
   }
 
-  addOutlinedMesh(factory, new THREE.BoxGeometry(BG_KARIGAR_BENCH.w, BG_KARIGAR_BENCH.h - 0.08, BG_KARIGAR_BENCH.d), trussMat, BG_KARIGAR_BENCH.at[0], (BG_KARIGAR_BENCH.h - 0.08) / 2, BG_KARIGAR_BENCH.at[1]);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(BG_KARIGAR_BENCH.w, 0.08, BG_KARIGAR_BENCH.d), teakMat, BG_KARIGAR_BENCH.at[0], BG_KARIGAR_BENCH.h - 0.04, BG_KARIGAR_BENCH.at[1]);
-  addOutlinedMesh(factory, new THREE.BoxGeometry(0.95, 0.24, 0.52), fabricMats["#1E3A5F"], BG_KARIGAR_BENCH.at[0], BG_KARIGAR_BENCH.h + 0.12, BG_KARIGAR_BENCH.at[1]);
-
-  // 8. Bright Afternoon Sunbeams streaming from high right windows & left open shutter
+  // Bright Afternoon Sunbeams streaming from high right windows
   const sunBeamMat = new THREE.MeshBasicMaterial({
     color: "#FFF6D6",
     transparent: true,
@@ -650,30 +722,13 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     factory.add(beam);
   }
 
-  // 9. Multi-Cluster Green Neem Tree outside LEFT Shutter ([-10.2, 0, -0.6])
+  // Multi-Cluster Green Neem Tree outside LEFT Shutter
   const neemTree = new THREE.Group();
   neemTree.position.set(-10.2, 0, -0.6);
   factory.add(neemTree);
-
   const barkTex = createWoodTextures("#4B3621");
   const barkMat = new THREE.MeshStandardMaterial({ map: barkTex.map, bumpMap: barkTex.bumpMap, bumpScale: 0.06, roughness: 0.94 });
   addOutlinedMesh(neemTree, new THREE.CylinderGeometry(0.18, 0.3, 2.6, 12), barkMat, 0, 1.3, 0);
-
-  for (const [bx, by, bz, rx, rz, len] of [
-    [0.0, 2.2, 0.0, 0.35, 0.25, 1.3],
-    [0.0, 2.35, 0.0, -0.42, -0.22, 1.25],
-    [0.0, 2.45, 0.0, 0.18, -0.45, 1.2],
-    [0.15, 2.7, 0.25, 0.55, 0.35, 0.95],
-    [-0.2, 2.8, -0.15, -0.5, -0.3, 0.95],
-    [0.05, 2.9, -0.25, 0.25, -0.6, 0.9],
-  ] as const) {
-    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, len, 8), barkMat);
-    br.position.set(bx, by + len * 0.35, bz);
-    br.rotation.set(rx, 0, rz);
-    br.castShadow = true;
-    neemTree.add(br);
-  }
-
   const leafShades = ["#2D5A27", "#4A7C32", "#6B9E44"].map(
     (col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.84 })
   );
@@ -694,47 +749,117 @@ export function mountDay11World(scene: THREE.Scene, gl: THREE.WebGLRenderer): Da
     leafClusters.push({ mesh, basePos: [cx2, cy2, cz2], idx: i });
   }
 
+  // =========================================================================
+  // ENVIRONMENT B: MODEST INDIAN HOME KITCHEN (Scene 06: frames 750–900 only)
+  // =========================================================================
+  const kitchen = new THREE.Group();
+  kitchen.visible = false;
+  scene.add(kitchen);
+
+  const [kx0, kz0] = KITCHEN_ORIGIN;
+  const kWallMat = new THREE.MeshStandardMaterial({ color: "#F5E6D3", roughness: 0.88 });
+  const kFloorMat = new THREE.MeshStandardMaterial({ color: "#C9B9A6", roughness: 0.85 });
+  const kTileMat = new THREE.MeshStandardMaterial({ map: createKitchenTileTexture(), roughness: 0.65 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: "#CBD5E1", roughness: 0.28, metalness: 0.75 });
+
+  // Kitchen floor & #F5E6D3 plaster walls
+  const kFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), kFloorMat);
+  kFloor.rotation.x = -Math.PI / 2;
+  kFloor.position.set(kx0, 0, kz0);
+  kFloor.receiveShadow = true;
+  kitchen.add(kFloor);
+
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(6.8, KITCHEN.wallH, 0.22), kWallMat, kx0, KITCHEN.wallH / 2, KITCHEN.minZ, false, true);
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(0.22, KITCHEN.wallH, 6.8), kWallMat, KITCHEN.minX, KITCHEN.wallH / 2, kz0, false, true);
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(0.22, KITCHEN.wallH, 6.8), kWallMat, KITCHEN.maxX, KITCHEN.wallH / 2, kz0, false, true);
+  // Tiled backsplash behind counter
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(2.6, 1.15, 0.04), kTileMat, KITCHEN_COUNTER.at[0], 1.42, KITCHEN.minZ + 0.14, false, true);
+
+  // Kitchen Counter + Gas Stove + Steel Cooking Pot & Tawa + Wall Utensil Shelf
+  const [cxK, czK] = KITCHEN_COUNTER.at;
+  const chK = KITCHEN_COUNTER.h;
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(KITCHEN_COUNTER.w, chK - 0.06, KITCHEN_COUNTER.d), darkWoodMat, cxK, (chK - 0.06) / 2, czK);
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(KITCHEN_COUNTER.w + 0.06, 0.06, KITCHEN_COUNTER.d + 0.06), new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.45 }), cxK, chK - 0.03, czK);
+  // 2-burner gas stove & cooking vessel
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(0.68, 0.06, 0.36), steelMat, cxK - 0.18, chK + 0.03, czK);
+  addOutlinedMesh(kitchen, new THREE.CylinderGeometry(0.14, 0.12, 0.14, 14), steelMat, cxK - 0.32, chK + 0.13, czK);
+  addOutlinedMesh(kitchen, new THREE.CylinderGeometry(0.14, 0.14, 0.025, 14), trussMat, cxK - 0.02, chK + 0.08, czK);
+  // Wall shelf with steel dabbas & plates
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(1.4, 0.05, 0.24), teakMat, cxK, 1.88, KITCHEN.minZ + 0.24);
+  for (let i = 0; i < 4; i++) {
+    addOutlinedMesh(kitchen, new THREE.CylinderGeometry(0.065, 0.065, 0.18, 12), steelMat, cxK - 0.45 + i * 0.28, 1.99, KITCHEN.minZ + 0.24);
+  }
+
+  // Wooden Dining Table + 2 Simple Chairs + Steel Plates & Tumblers
+  const [txK, tzK] = KITCHEN_TABLE.at;
+  const thK = KITCHEN_TABLE.h;
+  addOutlinedMesh(kitchen, new THREE.BoxGeometry(KITCHEN_TABLE.w, 0.06, KITCHEN_TABLE.d), teakMat, txK, thK - 0.03, tzK);
+  for (const lx of [-KITCHEN_TABLE.w / 2 + 0.08, KITCHEN_TABLE.w / 2 - 0.08]) {
+    for (const lz of [-KITCHEN_TABLE.d / 2 + 0.08, KITCHEN_TABLE.d / 2 - 0.08]) {
+      addOutlinedMesh(kitchen, new THREE.BoxGeometry(0.07, thK - 0.06, 0.07), darkWoodMat, txK + lx, (thK - 0.06) / 2, tzK + lz);
+    }
+  }
+  // Steel plates & tumblers on dining table
+  addOutlinedMesh(kitchen, new THREE.CylinderGeometry(0.14, 0.12, 0.02, 16), steelMat, txK, thK + 0.01, tzK + 0.14);
+  addOutlinedMesh(kitchen, new THREE.CylinderGeometry(0.04, 0.032, 0.11, 12), steelMat, txK + 0.2, thK + 0.055, tzK + 0.1);
+
+  // Warm Golden Kitchen Light (#FFB74D)
+  const kitchenLight = new THREE.PointLight("#FFB74D", 2.8, 10, 1.1);
+  kitchenLight.position.set(kx0 + 0.3, 2.55, kz0 + 0.2);
+  kitchen.add(kitchenLight);
+
   const chars = new THREE.Group();
   chars.scale.setScalar(D_SCALE);
   scene.add(chars);
 
   const update = (frame: number, cam: THREE.PerspectiveCamera) => {
-    for (const c of leafClusters) {
-      c.mesh.position.x = c.basePos[0] + 0.045 * Math.sin(frame * 0.035 + c.idx);
-      c.mesh.position.y = c.basePos[1] + 0.02 * Math.cos(frame * 0.042 + c.idx * 0.7);
-      c.mesh.rotation.z = 0.05 * Math.sin(frame * 0.035 + c.idx);
-    }
+    const kitchenOn = isKitchenFrame(frame);
+    factory.visible = !kitchenOn;
+    kitchen.visible = kitchenOn;
+    sky.visible = !kitchenOn;
 
-    const emiGlow = Math.exp(-Math.pow((frame - EMI_CHIME_FRAME) / 28, 2));
-    phoneScreenMat.emissiveIntensity = 0.85 + 2.2 * emiGlow;
+    if (kitchenOn) {
+      light.sun.intensity = 1.45;
+      light.sky.intensity = 1.15;
+    } else {
+      light.sun.intensity = 3.2;
+      light.sky.intensity = 1.35;
+      for (const c of leafClusters) {
+        c.mesh.position.x = c.basePos[0] + 0.045 * Math.sin(frame * 0.035 + c.idx);
+        c.mesh.position.y = c.basePos[1] + 0.02 * Math.cos(frame * 0.042 + c.idx * 0.7);
+        c.mesh.rotation.z = 0.05 * Math.sin(frame * 0.035 + c.idx);
+      }
+      const inEmiScene = frame >= 1050 && frame < 1170;
+      deskPhone.visible = !inEmiScene;
+      const emiGlow = Math.exp(-Math.pow((frame - EMI_CHIME_FRAME) / 28, 2));
+      phoneScreenMat.emissiveIntensity = 0.85 + 2.0 * emiGlow;
+    }
 
     light.fit(cam, 34, 8);
 
     const keyDir: [number, number, number] = [0.58, 0.64, 0.5];
-    const site: SiteLight = {
-      color: "#FFFBF2",
-      ambient: "#B8CCE0",
-      lamps: [
-        {
-          pos: [SETH_DESK.at[0] + 0.42, SETH_DESK.h + 0.34, SETH_DESK.at[1] - 0.14],
-          color: "#FFB74D",
-          strength: 1.0,
-          reach: 3.6,
-        },
-        {
-          pos: [FACTORY.shutterX + 0.5, 2.2, -0.6],
-          color: "#CBE7F8",
-          strength: 0.75,
-          reach: 5.5,
-        },
-      ],
-    };
+    const site: SiteLight = kitchenOn
+      ? {
+          color: "#FFF4E0",
+          ambient: "#E8C9A0",
+          lamps: [
+            { pos: [kx0 + 0.3, 2.5, kz0 + 0.2], color: "#FFB74D", strength: 1.1, reach: 6.5 },
+          ],
+        }
+      : {
+          color: "#FFFBF2",
+          ambient: "#C6D7E8",
+          lamps: [
+            { pos: [SETH_DESK.at[0] + 0.42, SETH_DESK.h + 0.34, SETH_DESK.at[1] - 0.14], color: "#FFB74D", strength: 0.8, reach: 3.6 },
+            { pos: [FACTORY.shutterX + 0.5, 2.2, -0.6], color: "#CBE7F8", strength: 0.75, reach: 5.5 },
+          ],
+        };
 
     return {
       keyDir,
       site,
       shadow: "#364050",
-      shadowStrength: 0.36,
+      shadowStrength: 0.34,
       shadowLength: 1.05,
     };
   };

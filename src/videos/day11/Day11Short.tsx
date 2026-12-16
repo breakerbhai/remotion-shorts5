@@ -1,38 +1,65 @@
 // Day11Short · MAIN COMPOSITION (72s = 2160 frames @ 30fps, 1080x1920 vertical)
-// Bright Daytime Sofa Karkhana, 4 Front-Facing Characters, Alternating L<->R Sweeping Orbits,
-// 50 Upper-Window Sun-Dust Motes (y > 2.3m, opacity 0.22), and Synced Word Captions + CTA.
+// 12-Scene Storyboard ("The Burden of a Factory Owner"):
+//   - Bright Daytime Indian Sofa Factory + Modest Indian Home Kitchen (Scene 06)
+//   - 45 subtle translucent upper-beam sun-dust motes (y > 2.3m)
+//   - Synced Word Captions (y: 80%) + CTA badge (frames 1890–2159)
 import React, { useEffect, useLayoutEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { buildCharacter, disposeCharacter, type Env } from "../../kit/character/build";
-import { inkMat, paintMat } from "../../kit/character/paint";
+import { paintMat } from "../../kit/character/paint";
 import type { Joints } from "../../kit/character/skeleton";
-import { mountDay11World } from "./world";
-import { CAST_POSES } from "./acting";
 import {
+  createBillTexture,
+  createEmiPhoneTexture,
+  createRegisterTexture,
+  mountDay11World,
+} from "./world";
+import { activeCastForFrame } from "./acting";
+import {
+  CUT_S04,
+  CUT_S05,
+  CUT_S07,
+  CUT_S08,
+  CUT_S09,
   D_SCALE,
-  EMI_CHIME_FRAME,
   FPS,
-  FRAMES,
   HEIGHT,
   WIDTH,
   day11Cam,
+  isKitchenFrame,
 } from "./layout";
 import { DAY11_LINES } from "./words";
 
-export const DAY11_FRAMES = FRAMES;
+export const DAY11_FRAMES = 2160;
 export const DAY11_FPS = FPS;
 
-// ---------- 50 Tiny Translucent Upper-Window Sun-Dust Motes (y > 2.3m, opacity 0.22) ----------
+// ---------- 45 Subtle Translucent Upper-Beam Sun-Dust Motes (y > 2.3m, circular soft glow) ----------
 function seeded(i: number, salt: number) {
   const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
+function makeSoftCircleTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, "rgba(255,248,225,1)");
+  g.addColorStop(0.45, "rgba(255,246,214,0.55)");
+  g.addColorStop(1, "rgba(255,246,214,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function createUpperSunDust() {
-  const count = 50;
+  const count = 45;
   const pos = new Float32Array(count * 3);
   const seeds = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
@@ -43,20 +70,24 @@ function createUpperSunDust() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const map = makeSoftCircleTexture();
   const mat = new THREE.PointsMaterial({
+    map,
     color: "#FFF7DF",
-    size: 0.025,
+    size: 0.035,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.24,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
   const points = new THREE.Points(geo, mat);
   points.frustumCulled = false;
-  return { points, seeds, count };
+  return { points, seeds, count, map };
 }
 
 function updateUpperSunDust(dust: ReturnType<typeof createUpperSunDust>, F: number) {
+  dust.points.visible = !isKitchenFrame(F);
+  if (!dust.points.visible) return;
   const t = F / FPS;
   const attr = dust.points.geometry.getAttribute("position") as THREE.BufferAttribute;
   const arr = attr.array as Float32Array;
@@ -65,36 +96,33 @@ function updateUpperSunDust(dust: ReturnType<typeof createUpperSunDust>, F: numb
     const b = dust.seeds[i * 4 + 1];
     const c = dust.seeds[i * 4 + 2];
     const d = dust.seeds[i * 4 + 3];
-    // Strictly upper-window sunbeams (y: 2.35 .. 4.35 m), never crossing faces!
-    arr[i * 3 + 0] = -4.5 + a * 11.2 + 0.14 * Math.sin(t * 0.4 + d * 6.28);
-    arr[i * 3 + 1] = 2.35 + ((c * 2.0 + t * 0.05) % 2.0);
-    arr[i * 3 + 2] = -4.8 + b * 7.6 + 0.12 * Math.cos(t * 0.35 + d * 6.28);
+    // Strictly upper-beam sun-dust (y > 2.3m), never crossing faces
+    arr[i * 3 + 0] = -4.8 + a * 11.4 + 0.12 * Math.sin(t * 0.4 + d * 6.28);
+    arr[i * 3 + 1] = 2.38 + ((c * 2.1 + t * 0.045) % 2.1);
+    arr[i * 3 + 2] = -4.6 + b * 7.4 + 0.1 * Math.cos(t * 0.35 + d * 6.28);
   }
   attr.needsUpdate = true;
 }
 
-function makeHammer(light: [number, number, number]): THREE.Group {
+function makeSandBlock(light: [number, number, number]): THREE.Group {
   const g = new THREE.Group();
-  const wood = paintMat({ color: "#8B5A2B", shade: [0.7, 0.58, 0.62], light });
-  const steel = paintMat({ color: "#64748B", shade: [0.6, 0.65, 0.75], bright: 0.08, light });
-  const ink = inkMat("#1A1614", THREE.BackSide);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.52, 8), wood);
-  handle.position.y = 0.22;
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.11), steel);
-  head.position.y = 0.48;
-  const headInk = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.14, 0.14), ink);
-  headInk.position.copy(head.position);
-  g.add(handle, headInk, head);
+  const wood = paintMat({ color: "#9E6B3B", shade: [0.75, 0.62, 0.65], light });
+  const pad = paintMat({ color: "#334155", shade: [0.6, 0.6, 0.65], light });
+  const block = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.14), wood);
+  const paper = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.03, 0.15), pad);
+  paper.position.y = -0.05;
+  g.add(block, paper);
   return g;
 }
 
-function makeDiary(light: [number, number, number]): THREE.Group {
+function makeLadle(light: [number, number, number]): THREE.Group {
   const g = new THREE.Group();
-  const cover = paintMat({ color: "#8B1E24", shade: [0.65, 0.5, 0.6], light });
-  const pages = paintMat({ color: "#FAF5E8", shade: [0.85, 0.85, 0.85], light });
-  const book = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.05), cover);
-  const inner = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.06), pages);
-  g.add(book, inner);
+  const steel = paintMat({ color: "#CBD5E1", shade: [0.65, 0.7, 0.8], bright: 0.12, light });
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.52, 8), steel);
+  handle.position.y = 0.22;
+  const cup = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), steel);
+  cup.position.y = -0.02;
+  g.add(handle, cup);
   return g;
 }
 
@@ -109,15 +137,23 @@ const SceneInner: React.FC = () => {
     return d;
   }, [scene]);
 
+  const billTex = useMemo(() => createBillTexture(), []);
+  const orderTex = useMemo(() => createRegisterTexture("ORDER REGISTER", true), []);
+  const emiTex = useMemo(() => createEmiPhoneTexture(), []);
+
   useEffect(() => {
     gl.toneMapping = THREE.NoToneMapping;
     return () => {
       scene.remove(dust.points);
       dust.points.geometry.dispose();
       (dust.points.material as THREE.Material).dispose();
+      dust.map.dispose();
+      billTex.dispose();
+      orderTex.dispose();
+      emiTex.dispose();
       W.dispose();
     };
-  }, [gl, W, dust, scene]);
+  }, [gl, W, dust, scene, billTex, orderTex, emiTex]);
 
   const s = day11Cam(F);
   const cp = new THREE.Vector3(...s.pos);
@@ -148,31 +184,66 @@ const SceneInner: React.FC = () => {
 
   useLayoutEffect(() => {
     const built: THREE.Object3D[] = [];
-    for (const c of CAST_POSES) {
+    const trash: { dispose: () => void }[] = [];
+    const cast = activeCastForFrame(F);
+
+    for (const c of cast) {
       const g = buildCharacter(c.pose(F), c.style, env);
       const jt = g.userData.joints as Joints | undefined;
+
       if (jt && c.id === "raju") {
-        const h = makeHammer(e.keyDir);
-        h.position.copy(jt.handR);
-        h.rotation.x = 0.65;
-        h.rotation.z = -0.25;
-        g.add(h);
+        const block = makeSandBlock(e.keyDir);
+        block.position.copy(jt.handR);
+        block.rotation.y = 0.3;
+        g.add(block);
       }
-      if (jt && c.id === "seth" && F >= EMI_CHIME_FRAME - 25 && F <= EMI_CHIME_FRAME + 100) {
-        const phone = new THREE.Mesh(
-          new THREE.BoxGeometry(0.16, 0.26, 0.03),
-          new THREE.MeshBasicMaterial({ color: "#38BDF8" })
-        );
+
+      if (jt && c.id === "mother") {
+        const ladle = makeLadle(e.keyDir);
+        ladle.position.copy(jt.handR);
+        ladle.rotation.x = 0.7;
+        g.add(ladle);
+      }
+
+      // Scene 04 (450–599): Seth Ji checks almost empty Order Register beside unsold sofas
+      if (jt && c.id === "seth" && F >= CUT_S04 && F < CUT_S05) {
+        const geo = new THREE.BoxGeometry(0.54, 0.38, 0.04);
+        const mat = new THREE.MeshBasicMaterial({ map: orderTex });
+        const reg = new THREE.Mesh(geo, mat);
+        reg.position.copy(jt.handL).lerp(jt.handR, 0.5);
+        reg.lookAt(camD.x, reg.position.y + 0.4, camD.z);
+        g.add(reg);
+        trash.push(geo, mat);
+      }
+
+      // Scene 07 (900–1049): Seth Ji holds open large red-stamped Electricity Bill
+      if (jt && c.id === "seth" && F >= CUT_S07 && F < CUT_S08) {
+        const geo = new THREE.PlaneGeometry(0.56, 0.68);
+        const mat = new THREE.MeshBasicMaterial({ map: billTex, side: THREE.DoubleSide });
+        const bill = new THREE.Mesh(geo, mat);
+        bill.position.copy(jt.handL).lerp(jt.handR, 0.5);
+        bill.lookAt(camD.x, bill.position.y + 0.1, camD.z);
+        g.add(bill);
+        trash.push(geo, mat);
+      }
+
+      // Scene 08 (1050–1169): Close-up of Seth Ji's hand holding smartphone w/ LOAN EMI PAYMENT REMINDER
+      if (jt && c.id === "seth" && F >= CUT_S08 && F < CUT_S09) {
+        const bodyGeo = new THREE.BoxGeometry(0.24, 0.42, 0.04);
+        const bodyMat = new THREE.MeshBasicMaterial({ color: "#111827" });
+        const scrGeo = new THREE.PlaneGeometry(0.21, 0.37);
+        const scrMat = new THREE.MeshBasicMaterial({ map: emiTex });
+        const phone = new THREE.Group();
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        const scr = new THREE.Mesh(scrGeo, scrMat);
+        scr.position.z = 0.022;
+        phone.add(body, scr);
         phone.position.copy(jt.handR);
-        phone.rotation.x = -0.4;
+        phone.lookAt(camD.x, phone.position.y, camD.z);
         g.add(phone);
+        trash.push(bodyGeo, bodyMat, scrGeo, scrMat);
       }
-      if (jt && c.id === "mistri") {
-        const d = makeDiary(e.keyDir);
-        d.position.copy(jt.handL);
-        d.rotation.x = -0.45;
-        g.add(d);
-      }
+
       W.siteLight(g, e.site);
       W.chars.add(g);
       built.push(g);
@@ -183,6 +254,7 @@ const SceneInner: React.FC = () => {
         W.chars.remove(g);
         disposeCharacter(g);
       }
+      for (const t of trash) t.dispose();
     };
   });
 
