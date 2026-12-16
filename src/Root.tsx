@@ -12,6 +12,7 @@ import { TankSnowmanShort, TANK_SNOWMAN_FRAMES, TANK_SNOWMAN_FPS } from "./video
 import { RainyCrossingShort, RAINY_CROSSING_FRAMES, RAINY_CROSSING_FPS } from "./videos/rainycrossing/RainyCrossingShort";
 import { BridgeJumpShort, BRIDGE_JUMP_FRAMES, BRIDGE_JUMP_FPS } from "./videos/bridgejump/BridgeJumpShort";
 import { Day11Short, DAY11_FRAMES, DAY11_FPS } from "./videos/day11/Day11Short";
+import { Day12Short, DAY12_FRAMES, DAY12_FPS } from "./videos/day12/Day12Short";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -109,6 +110,14 @@ export const RemotionRoot: React.FC = () => {
         component={Day11Short}
         durationInFrames={DAY11_FRAMES}
         fps={DAY11_FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day12Short"
+        component={Day12Short}
+        durationInFrames={DAY12_FRAMES}
+        fps={DAY12_FPS}
         width={1080}
         height={1920}
       />

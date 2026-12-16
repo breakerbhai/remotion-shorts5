@@ -142,6 +142,7 @@ export function bandanaTex(color: string, dotColor: string, radius: number, thet
 export type Layer =
   | { t: "plain"; color: string }
   | { t: "stripes"; a: string; b: string }
+  | { t: "check"; a: string; b: string }
   | { t: "band"; s0: number; s1: number; color: string }
   | { t: "open"; s0: number; s1: number; a0: number; a1: number; inner: string }   // garment open at the front: gap of half-width a0 at the bottom and a1 at the top
   | { t: "panel"; s0: number; s1: number; a: number; color: string }                   // cloth panel at the front (apron)
@@ -157,6 +158,14 @@ export function clothesTex(layers: Layer[], len: number): THREE.Texture {
     else if (k.t === "stripes") {
       x.fillStyle = k.b; x.fillRect(0, 0, W, H); x.fillStyle = k.a;
       for (let s = -0.045; s < len; s += 0.215) x.fillRect(0, Y(s + 0.116), W, Y(s) - Y(s + 0.116));
+    } else if (k.t === "check") {
+      x.fillStyle = k.a; x.fillRect(0, 0, W, H);
+      x.fillStyle = k.b;
+      for (let py = 0; py < H; py += 64) x.fillRect(0, py, W, 22);
+      for (let px = 0; px < W; px += 64) x.fillRect(px, 0, 22, H);
+      x.fillStyle = "rgba(0,0,0,0.22)";
+      for (let py = 32; py < H; py += 64) x.fillRect(0, py, W, 6);
+      for (let px = 32; px < W; px += 64) x.fillRect(px, 0, 6, H);
     } else if (k.t === "band") {
       x.fillStyle = k.color; x.fillRect(0, Y(k.s1), W, Y(k.s0) - Y(k.s1));
       for (const s of [k.s0, k.s1]) if (s > 0.02 && s < len - 0.02) { x.beginPath(); x.moveTo(-9, Y(s)); x.lineTo(W + 9, Y(s)); x.stroke(); }
