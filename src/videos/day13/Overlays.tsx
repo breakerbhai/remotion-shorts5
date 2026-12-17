@@ -18,7 +18,6 @@ const ThoughtBubbleScene: React.FC<{ frame: number }> = ({ frame }) => {
     const H = cvs.height;
     ctx.clearRect(0, 0, W, H);
 
-    // Mini teal-and-pink Office Cabin interior backdrop
     ctx.fillStyle = "#688294";
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "#D69BB8";
@@ -26,7 +25,6 @@ const ThoughtBubbleScene: React.FC<{ frame: number }> = ({ frame }) => {
     ctx.fillStyle = "#ECEFF1";
     ctx.fillRect(0, H * 0.78, W, H * 0.22);
 
-    // Manager behind desk (right)
     ctx.fillStyle = "#4B3222";
     ctx.fillRect(W * 0.52, H * 0.68, W * 0.4, H * 0.22);
     ctx.fillStyle = "#93C5FD";
@@ -51,7 +49,6 @@ const ThoughtBubbleScene: React.FC<{ frame: number }> = ({ frame }) => {
     );
     ctx.drawImage(mgrFace, W * 0.72 - 38, H * 0.42 - 38, 76, 76);
 
-    // Hero asking for leave (left)
     ctx.fillStyle = "#C8232C";
     ctx.beginPath();
     ctx.ellipse(W * 0.28, H * 0.78, 44, 42, 0, Math.PI, 0);
@@ -77,7 +74,6 @@ const ThoughtBubbleScene: React.FC<{ frame: number }> = ({ frame }) => {
     );
     ctx.drawImage(heroFace, W * 0.28 - 40, H * 0.46 - 40, 80, 80);
 
-    // Speech tag
     ctx.fillStyle = "#FFFFFF";
     ctx.strokeStyle = "#111111";
     ctx.lineWidth = 3;
@@ -96,8 +92,8 @@ const ThoughtBubbleScene: React.FC<{ frame: number }> = ({ frame }) => {
     <div
       style={{
         position: "absolute",
-        top: 150 + floatY,
-        right: 48,
+        top: 110 + floatY,
+        right: 42,
         transform: `scale(${pop})`,
         transformOrigin: "bottom left",
         display: "flex",
@@ -107,8 +103,8 @@ const ThoughtBubbleScene: React.FC<{ frame: number }> = ({ frame }) => {
     >
       <div
         style={{
-          width: 340,
-          height: 230,
+          width: 330,
+          height: 220,
           borderRadius: 42,
           border: "6px solid #111111",
           backgroundColor: "#FFFFFF",
@@ -119,16 +115,15 @@ const ThoughtBubbleScene: React.FC<{ frame: number }> = ({ frame }) => {
       >
         <canvas
           ref={canvasRef}
-          width={324}
-          height={214}
+          width={314}
+          height={204}
           style={{ width: "100%", height: "100%", borderRadius: 32, display: "block" }}
         />
       </div>
-      {/* Trailing cloud thought bubbles */}
       <div
         style={{
-          width: 38,
-          height: 38,
+          width: 36,
+          height: 36,
           borderRadius: 999,
           background: "#FFFFFF",
           border: "5px solid #111111",
@@ -138,8 +133,8 @@ const ThoughtBubbleScene: React.FC<{ frame: number }> = ({ frame }) => {
       />
       <div
         style={{
-          width: 22,
-          height: 22,
+          width: 20,
+          height: 20,
           borderRadius: 999,
           background: "#FFFFFF",
           border: "4px solid #111111",
@@ -170,7 +165,7 @@ export const Overlays: React.FC = () => {
 
   const s6Vignette =
     frame >= CUTS.S6_START && frame < CUTS.S7_START
-      ? interpolate(frame, [CUTS.S6_START, CUTS.S6_FREEZE, CUTS.S7_START], [0.22, 0.58, 0.65], {
+      ? interpolate(frame, [CUTS.S6_START, CUTS.S6_FREEZE, CUTS.S7_START], [0.22, 0.56, 0.62], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         })
@@ -192,7 +187,6 @@ export const Overlays: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      {/* Warm flashback tint in Scene 2 */}
       {isFlashback && (
         <AbsoluteFill
           style={{
@@ -201,14 +195,12 @@ export const Overlays: React.FC = () => {
         />
       )}
 
-      {/* Subtle / Scene 6 dramatic vignette */}
       <AbsoluteFill
         style={{
           background: `radial-gradient(ellipse 88% 76% at 50% 48%, rgba(0,0,0,0) 58%, rgba(8,10,16,${s6Vignette}) 100%)`,
         }}
       />
 
-      {/* Crisp white vertical divider line for Scene 3 & Scene 7 split-screens */}
       {split && (
         <div
           style={{
@@ -223,12 +215,12 @@ export const Overlays: React.FC = () => {
         />
       )}
 
-      {/* Scene 1: Top Badge DAY 13 ⚠️ */}
+      {/* Scene 1: Top Safe-Area Badge DAY 13 ⚠️ */}
       {showS1 && (
         <div
           style={{
             position: "absolute",
-            top: 118,
+            top: 64,
             left: 0,
             right: 0,
             display: "flex",
@@ -260,12 +252,12 @@ export const Overlays: React.FC = () => {
         </div>
       )}
 
-      {/* Scene 4: Animated Badge 🤝 PAKKA WADA */}
+      {/* Scene 4: Top Safe-Area Badge 🤝 PAKKA WADA (high above character head/hair) */}
       {showS4Badge && (
         <div
           style={{
             position: "absolute",
-            top: 130,
+            top: 64,
             left: 0,
             right: 0,
             display: "flex",
@@ -298,15 +290,14 @@ export const Overlays: React.FC = () => {
         </div>
       )}
 
-      {/* Scene 5: Floating Thought Bubble */}
       <ThoughtBubbleScene frame={frame} />
 
-      {/* Scene 9: Bold Animated Overlay DOUBLE VERIFY FIRST! ✅ */}
+      {/* Scene 9: Lower Safe-Area Banner DOUBLE VERIFY FIRST! ✅ */}
       {showS9 && (
         <div
           style={{
             position: "absolute",
-            bottom: 240,
+            bottom: 135,
             left: 44,
             right: 44,
             display: "flex",
@@ -319,7 +310,7 @@ export const Overlays: React.FC = () => {
               background: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
               border: "5px solid #111111",
               borderRadius: 26,
-              padding: "20px 34px",
+              padding: "18px 32px",
               boxShadow: "0 16px 34px rgba(0,0,0,0.6)",
               textAlign: "center",
             }}
@@ -327,7 +318,7 @@ export const Overlays: React.FC = () => {
             <span
               style={{
                 fontFamily: "Arial Black, Impact, sans-serif",
-                fontSize: 44,
+                fontSize: 42,
                 fontWeight: 900,
                 color: "#FFFFFF",
                 letterSpacing: 1.2,
@@ -340,18 +331,18 @@ export const Overlays: React.FC = () => {
         </div>
       )}
 
-      {/* Scene 10: Animated CTA Pills */}
+      {/* Scene 10: Lower Safe-Area CTA Pills (clear floor below centered Hero) */}
       {showS10 && (
         <div
           style={{
             position: "absolute",
-            bottom: 165,
+            bottom: 120,
             left: 48,
             right: 48,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 16,
+            gap: 14,
             transform: `scale(${s10Pop})`,
           }}
         >
@@ -360,10 +351,10 @@ export const Overlays: React.FC = () => {
               background: "#F59E0B",
               border: "4px solid #111111",
               borderRadius: 999,
-              padding: "12px 34px",
+              padding: "11px 32px",
               boxShadow: "0 10px 24px rgba(0,0,0,0.5)",
               fontFamily: "Arial Black, Impact, sans-serif",
-              fontSize: 34,
+              fontSize: 32,
               fontWeight: 900,
               color: "#111111",
             }}
@@ -375,10 +366,10 @@ export const Overlays: React.FC = () => {
               background: "#DC2626",
               border: "4px solid #111111",
               borderRadius: 999,
-              padding: "12px 34px",
+              padding: "11px 32px",
               boxShadow: "0 10px 24px rgba(0,0,0,0.5)",
               fontFamily: "Arial Black, Impact, sans-serif",
-              fontSize: 32,
+              fontSize: 30,
               fontWeight: 900,
               color: "#FFFFFF",
               textShadow: "0 3px 0 #111111",
@@ -391,10 +382,10 @@ export const Overlays: React.FC = () => {
               background: "#10B981",
               border: "4px solid #111111",
               borderRadius: 999,
-              padding: "12px 34px",
+              padding: "11px 32px",
               boxShadow: "0 10px 24px rgba(0,0,0,0.5)",
               fontFamily: "Arial Black, Impact, sans-serif",
-              fontSize: 32,
+              fontSize: 30,
               fontWeight: 900,
               color: "#FFFFFF",
               textShadow: "0 3px 0 #111111",

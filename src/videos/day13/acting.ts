@@ -1,5 +1,5 @@
 // Scene-by-scene character acting & poses (in D-units relative to each character's world root)
-import { local, DIM, type Face, type Pose3, type V3 } from "../../kit/character/skeleton";
+import { local, type Face, type Pose3, type V3 } from "../../kit/character/skeleton";
 import { FACE_PRESETS, FRIEND_CASUAL, HERO_CAST, MANAGER_CAST, periodicBlink, talk, type CastDef } from "./cast";
 import { AT, CUTS } from "./timeline";
 import { VO_RMS } from "./voRms";
@@ -14,6 +14,10 @@ export interface CharacterActor {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+// Ear position in D-units (head center = ~2.74D, headR = 0.50D)
+const EAR_HAND_R: V3 = [-0.54, 2.66, 0.14];
+const EAR_HAND_L: V3 = [0.54, 2.66, 0.14];
 
 function baseStance(
   turn: number,
@@ -69,26 +73,26 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
     return [{ id: "hero", cast: HERO_CAST, at: AT.HERO_WORKSHOP, pose }];
   }
 
-  // Scene 2 (120-330): Flashback outside teal/pink Office Cabin (Hero talks to Manager -> pulls phone to ear)
+  // Scene 2 (120-330): Flashback outside teal/pink Office Cabin (Hero & Manager well-spaced; phone raised to ear!)
   if (frame < CUTS.S3_START) {
     const onPhone = frame >= CUTS.S2_PHONE;
     const phoneLerp = clamp((frame - CUTS.S2_PHONE) / 14, 0, 1);
-    const heroTurn = onPhone ? 0.25 * (1 - phoneLerp) : 0.72;
+    const heroTurn = onPhone ? 0.22 * (1 - phoneLerp) : 0.78;
     const handR: V3 = onPhone
-      ? [-0.36, 1.85 + phoneLerp * 0.42, 0.22]
+      ? [-0.45 - 0.09 * phoneLerp, 1.65 + phoneLerp * 1.01, 0.22]
       : [-0.45, 1.52 + Math.sin(frame * 0.2) * 0.1, 0.42];
     const heroPose = baseStance(
       heroTurn,
       lipFace(FACE_PRESETS.neutral, frame, frame < CUTS.S2_PHONE + 40, 17),
       handR,
-      [0.44, 1.18 + breath, 0.12],
-      { turn: onPhone ? -0.1 : 0.15, tilt: onPhone ? -0.08 : 0 }
+      [0.44, 1.32 + breath, 0.18],
+      { turn: onPhone ? -0.08 : 0.18, tilt: onPhone ? -0.06 : 0 }
     );
     const mgrPose = baseStance(
-      -0.85,
+      -0.88,
       { ...FACE_PRESETS.neutral, blink: periodicBlink(frame, 115, 41) },
-      [-0.38, 1.25 + breath, 0.18],
-      [0.42, 1.48 + nod * 0.4, 0.32],
+      [-0.38, 1.35 + breath, 0.22],
+      [0.44, 1.56 + nod * 0.4, 0.34],
       { tilt: nod * 0.35 }
     );
     return [
@@ -97,23 +101,23 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
     ];
   }
 
-  // Scene 3 (330-510): Split-Screen Phone Call (Left: Hero questioning, Right: Friend making excuse)
+  // Scene 3 (330-510): Split-Screen Phone Call (phones cleanly at EAR height!)
   if (frame < CUTS.S4_START) {
     const heroSpeaking = frame < 415;
     const heroPose = baseStance(
       0.06,
       lipFace(FACE_PRESETS.worried, frame, heroSpeaking, 23),
-      [-0.38, 2.24, 0.18],
-      [0.52, 1.55 + Math.sin(frame * 0.16) * 0.1, 0.36],
+      EAR_HAND_R,
+      [0.54, 1.65 + Math.sin(frame * 0.16) * 0.1, 0.36],
       { tilt: 0.06 }
     );
     const shrug = Math.sin(frame * 0.18) * 0.12;
     const friendPose = baseStance(
       -0.08,
       lipFace(FACE_PRESETS.neutral, frame, !heroSpeaking, 37),
-      [-0.38, 2.24, 0.18],
-      [0.64, 1.62 + shrug, 0.24],
-      { tilt: -0.09 }
+      EAR_HAND_R,
+      [0.64, 1.72 + shrug, 0.24],
+      { tilt: -0.08 }
     );
     return [
       { id: "hero", cast: HERO_CAST, at: AT.HERO_WORKSHOP, pose: heroPose, phoneHand: "R" },
@@ -128,8 +132,8 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
       const friendPose = baseStance(
         0.0,
         lipFace(FACE_PRESETS.grin, frame, frame > 580, 19),
-        [-0.38, 2.24, 0.18],
-        [0.48, 1.78 + Math.sin(frame * 0.2) * 0.06, 0.48], // raised thumbs-up/assurance hand
+        EAR_HAND_R,
+        [0.52, 1.88 + Math.sin(frame * 0.2) * 0.06, 0.48],
         { tilt: 0.05, dy: nodConf * 0.2 }
       );
       return [{ id: "friend", cast: FRIEND_CASUAL, at: AT.FRIEND_YARD, pose: friendPose, phoneHand: "R" }];
@@ -137,8 +141,8 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
     const heroPose = baseStance(
       0.0,
       lipFace(FACE_PRESETS.smile, frame, false, 7),
-      [-0.38, 2.24, 0.18],
-      [0.42, 1.24 + breath, 0.18],
+      EAR_HAND_R,
+      [0.44, 1.38 + breath, 0.2],
       { tilt: -0.06, dy: nod * 0.15 }
     );
     return [{ id: "hero", cast: HERO_CAST, at: AT.HERO_WORKSHOP, pose: heroPose, phoneHand: "R" }];
@@ -149,43 +153,49 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
     const heroPose = baseStance(
       -0.18,
       lipFace(FACE_PRESETS.thoughtful, frame, true, 29),
-      [-0.18, 1.98 + breath * 0.5, 0.28], // hand resting thoughtfully under chin
-      [0.42, 1.18, 0.14],
+      [-0.18, 2.18 + breath * 0.5, 0.3],
+      [0.44, 1.32, 0.16],
       { tilt: 0.12, turn: -0.15 }
     );
     return [{ id: "hero", cast: HERO_CAST, at: AT.HERO_YARD, pose: heroPose }];
   }
 
-  // Scene 6 (990-1260): Outside Office Cabin door — reaches handle (990-1080), freezes worried (1080-1260)
+  // Scene 6 (990-1260): Outside Office Cabin door — reaches high toward cabin door handle, then worried hand to chin
   if (frame < CUTS.S7_START) {
-    const reach = clamp((frame - CUTS.S6_START) / 45, 0, 1);
+    const reach = clamp((frame - CUTS.S6_START) / 40, 0, 1);
     const frozen = frame >= CUTS.S6_FREEZE;
+    const reachHand: V3 = [
+      local([0, 0, 0], -0.82, -0.14, 1.92, 0.54 * reach)[0],
+      1.92,
+      local([0, 0, 0], -0.82, -0.14, 1.92, 0.54 * reach)[2],
+    ];
+    const chinWorryHand: V3 = [-0.18, 2.26 + breath * 0.4, 0.36];
     const heroPose = baseStance(
-      frozen ? -0.45 : -0.78,
+      frozen ? -0.35 : -0.82,
       lipFace(frozen ? FACE_PRESETS.worried : FACE_PRESETS.thoughtful, frame, frozen, 31),
-      [local([0, 0, 0], -0.78, -0.12, 1.48, 0.42 * reach)[0], 1.48, local([0, 0, 0], -0.78, -0.12, 1.48, 0.42 * reach)[2]],
-      [0.36, 1.2 + breath, 0.16],
-      { turn: frozen ? 0.32 : 0.0, tilt: frozen ? 0.1 : 0 }
+      frozen ? chinWorryHand : reachHand,
+      [0.42, 1.42 + breath, 0.22],
+      { turn: frozen ? 0.28 : 0.0, tilt: frozen ? 0.1 : 0 }
     );
     return [{ id: "hero", cast: HERO_CAST, at: AT.HERO_CABIN, pose: heroPose }];
   }
 
-  // Scene 7 (1260-1530): Whip-pan Reveal Split-Screen (Left: Shocked Hero on phone, Right: Friend smiling at other site holding tools)
+  // Scene 7 (1260-1530): Split-Screen (Left: Shocked Hero on phone, Right: Friend smiling at other workshop holding tools)
   if (frame < CUTS.S8_START) {
     const heroSpeak = frame < 1345 || (frame >= 1410 && frame < 1455);
     const heroPose = baseStance(
-      0.15,
+      0.12,
       lipFace(FACE_PRESETS.shocked, frame, heroSpeak, 13),
-      [-0.38, 2.24, 0.18],
-      [0.54, 1.56, 0.34],
+      EAR_HAND_R,
+      [0.54, 1.66, 0.34],
       { tilt: 0.08 }
     );
     const swing = Math.sin(frame * 0.22) * 0.12;
     const friendPose = baseStance(
       -0.06,
       lipFace(FACE_PRESETS.grin, frame, !heroSpeak, 43),
-      [-0.52, 1.56 + swing, 0.42], // tool in handR
-      [0.38, 2.22, 0.18], // phone in handL
+      [-0.54, 1.68 + swing, 0.44], // hammer tool in handR
+      EAR_HAND_L, // phone raised cleanly to left ear
       { tilt: -0.06 }
     );
     return [
@@ -200,8 +210,8 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
     const heroPose = baseStance(
       0.08,
       lipFace(FACE_PRESETS.angry, frame, true, 19),
-      [-0.58, 1.62 + gesture, 0.38],
-      [0.58, 1.62 - gesture, 0.38],
+      [-0.58, 1.68 + gesture, 0.38],
+      [0.58, 1.68 - gesture, 0.38],
       { tilt: -0.06 },
       [0, 0.06]
     );
@@ -214,20 +224,20 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
     const heroPose = baseStance(
       0.0,
       lipFace(FACE_PRESETS.neutral, frame, true, 7),
-      [-0.42, 1.68 + pointBob, 0.68], // firm forward point
-      [0.48, 1.38 + breath, 0.26],
+      [-0.42, 1.72 + pointBob, 0.68],
+      [0.48, 1.44 + breath, 0.26],
       { tilt: 0 }
     );
     return [{ id: "hero", cast: HERO_CAST, at: AT.HERO_FRONT, pose: heroPose }];
   }
 
-  // Scene 10 (2040-2340): Final 360° wide hero hold — Hero smiles & gestures warmly to viewer
+  // Scene 10 (2040-2340): Centered Hero smiles & gestures warmly to viewer
   const wave = Math.sin(frame * 0.16) * 0.14;
   const heroPose = baseStance(
     0.0,
     lipFace(FACE_PRESETS.smile, frame, true, 23),
-    [-0.56, 1.72 + wave, 0.42],
-    [0.56, 1.56 - wave * 0.5, 0.36],
+    [-0.56, 1.78 + wave, 0.42],
+    [0.56, 1.62 - wave * 0.5, 0.36],
     { tilt: -0.04 }
   );
   return [{ id: "hero", cast: HERO_CAST, at: AT.HERO_FRONT, pose: heroPose }];
