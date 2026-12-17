@@ -13,6 +13,7 @@ import { RainyCrossingShort, RAINY_CROSSING_FRAMES, RAINY_CROSSING_FPS } from ".
 import { BridgeJumpShort, BRIDGE_JUMP_FRAMES, BRIDGE_JUMP_FPS } from "./videos/bridgejump/BridgeJumpShort";
 import { Day11Short, DAY11_FRAMES, DAY11_FPS } from "./videos/day11/Day11Short";
 import { Day12Short, DAY12_FRAMES, DAY12_FPS } from "./videos/day12/Day12Short";
+import { Day1IndiaKiFauj, DAY1_INDIA_FRAMES, DAY1_INDIA_FPS } from "./videos/day1india/Day1IndiaKiFauj";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -118,6 +119,14 @@ export const RemotionRoot: React.FC = () => {
         component={Day12Short}
         durationInFrames={DAY12_FRAMES}
         fps={DAY12_FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="Day1IndiaKiFauj"
+        component={Day1IndiaKiFauj}
+        durationInFrames={DAY1_INDIA_FRAMES}
+        fps={DAY1_INDIA_FPS}
         width={1080}
         height={1920}
       />
