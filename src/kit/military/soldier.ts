@@ -381,7 +381,8 @@ function drawWavingFlag(
   handX: number,
   handY: number,
   windPhase: number,
-  ink: string
+  ink: string,
+  faction: SoldierFaction = "india"
 ): void {
   ctx.save();
   ctx.translate(handX, handY);
@@ -406,33 +407,103 @@ function drawWavingFlag(
   ctx.fill();
   ctx.stroke();
 
-  // Waving Indian Tiranga Cloth
   const fw = 118;
   const fh = 74;
-  const stripeH = fh / 3;
-  const cols = ["#FF9933", "#FFFFFF", "#138808"];
   const wy = (t: number) => Math.sin(t * 5.2 - windPhase * 4.0) * 8 * t;
 
-  for (let s = 0; s < 3; s++) {
-    const y0 = -200 + s * stripeH;
-    const y1 = y0 + stripeH;
-    ctx.fillStyle = cols[s];
+  const fillWaveRect = (t0: number, t1: number, yOff0: number, yOff1: number, color: string) => {
+    ctx.fillStyle = color;
     ctx.beginPath();
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12;
+    const steps = 10;
+    for (let i = 0; i <= steps; i++) {
+      const t = t0 + (t1 - t0) * (i / steps);
       const px = 5 + t * fw;
-      const py = y0 + wy(t);
+      const py = -200 + yOff0 + wy(t);
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
-    for (let i = 12; i >= 0; i--) {
-      const t = i / 12;
+    for (let i = steps; i >= 0; i--) {
+      const t = t0 + (t1 - t0) * (i / steps);
       const px = 5 + t * fw;
-      const py = y1 + wy(t);
+      const py = -200 + yOff1 + wy(t);
       ctx.lineTo(px, py);
     }
     ctx.closePath();
     ctx.fill();
+  };
+
+  const drawStar = (sx: number, sy: number, r: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const rad = k % 2 === 0 ? r : r * 0.42;
+      const a = -Math.PI / 2 + (k * Math.PI) / 5;
+      const px = sx + Math.cos(a) * rad;
+      const py = sy + Math.sin(a) * rad;
+      if (k === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  if (faction === "pakistan") {
+    // White hoist stripe (26%) + Dark green field (74%) + white crescent & star
+    fillWaveRect(0, 0.26, 0, fh, "#FFFFFF");
+    fillWaveRect(0.26, 1.0, 0, fh, "#0E6B38");
+    const cx = 5 + fw * 0.63;
+    const cy = -200 + fh * 0.5 + wy(0.63);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0E6B38";
+    ctx.beginPath();
+    ctx.arc(cx + 5, cy - 3, 13.5, 0, Math.PI * 2);
+    ctx.fill();
+    drawStar(cx + 10, cy - 6, 6.5, "#FFFFFF");
+  } else if (faction === "china") {
+    // Crimson red field + large gold star + 4 small gold stars
+    fillWaveRect(0, 1.0, 0, fh, "#DE2910");
+    const y0 = -200 + wy(0.18);
+    drawStar(5 + fw * 0.18, y0 + fh * 0.28, 11.5, "#FFDE00");
+    for (const [tx, ty] of [
+      [0.33, 0.14],
+      [0.38, 0.26],
+      [0.38, 0.40],
+      [0.32, 0.51],
+    ] as const) {
+      drawStar(5 + fw * tx, -200 + fh * ty + wy(tx), 4.4, "#FFDE00");
+    }
+  } else if (faction === "india") {
+    // Indian Tiranga + Ashoka Chakra
+    const stripeH = fh / 3;
+    const cols = ["#FF9933", "#FFFFFF", "#138808"];
+    for (let s = 0; s < 3; s++) {
+      fillWaveRect(0, 1.0, s * stripeH, (s + 1) * stripeH, cols[s]);
+    }
+    const cx = 5 + fw * 0.5;
+    const cy = -200 + fh * 0.5 + wy(0.5);
+    const cr = stripeH * 0.42;
+    ctx.strokeStyle = "#000080";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.1;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.cos(a) * cr, cy - Math.sin(a) * cr);
+      ctx.lineTo(cx + Math.cos(a) * cr, cy + Math.sin(a) * cr);
+      ctx.stroke();
+    }
+  } else {
+    const preset = SOLDIER_FACTIONS[faction];
+    const stripeH = fh / 3;
+    for (let s = 0; s < 3; s++) {
+      fillWaveRect(0, 1.0, s * stripeH, (s + 1) * stripeH, preset.patchColors[s]);
+    }
   }
 
   // Outer flag border
@@ -454,24 +525,6 @@ function drawWavingFlag(
   }
   ctx.closePath();
   ctx.stroke();
-
-  // Ashoka Chakra in center white band
-  const cx = 5 + fw * 0.5;
-  const cy = -200 + fh * 0.5 + wy(0.5);
-  const cr = stripeH * 0.42;
-  ctx.strokeStyle = "#000080";
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineWidth = 1.1;
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * Math.PI;
-    ctx.beginPath();
-    ctx.moveTo(cx - Math.cos(a) * cr, cy - Math.sin(a) * cr);
-    ctx.lineTo(cx + Math.cos(a) * cr, cy + Math.sin(a) * cr);
-    ctx.stroke();
-  }
 
   ctx.restore();
 }
@@ -962,20 +1015,67 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
     ctx.fillRect((shR[0] + elbowR[0]) * 0.5 - 5, (shR[1] + elbowR[1]) * 0.5 + 4, 10, 8);
   }
 
-  // Faction Shoulder Flag Patch (on left upper sleeve)
+  // Faction Shoulder Flag Patch (on left upper sleeve) + Chest Tag Badge for clear faction ID
   ctx.save();
   ctx.translate(shL[0] - 8, shL[1] + 12);
   ctx.rotate(0.24);
-  const pw = 22;
-  const ph = 15;
-  for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = preset.patchColors[i];
-    ctx.fillRect(-pw * 0.5, -ph * 0.5 + i * (ph / 3), pw, ph / 3);
+  const pw = 24;
+  const ph = 16;
+  if (faction === "pakistan") {
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(-pw * 0.5, -ph * 0.5, pw * 0.28, ph);
+    ctx.fillStyle = "#0E6B38";
+    ctx.fillRect(-pw * 0.5 + pw * 0.28, -ph * 0.5, pw * 0.72, ph);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(3, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0E6B38";
+    ctx.beginPath();
+    ctx.arc(4.4, -0.8, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (faction === "china") {
+    ctx.fillStyle = "#DE2910";
+    ctx.fillRect(-pw * 0.5, -ph * 0.5, pw, ph);
+    ctx.fillStyle = "#FFDE00";
+    ctx.beginPath();
+    ctx.arc(-pw * 0.25, -ph * 0.16, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = preset.patchColors[i];
+      ctx.fillRect(-pw * 0.5, -ph * 0.5 + i * (ph / 3), pw, ph / 3);
+    }
+    if (faction === "india") {
+      ctx.fillStyle = "#000080";
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2.2;
   ctx.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
   ctx.restore();
+
+  // Distinct Chest Faction Badge (IND / PAK / PLA)
+  if (faction === "india" || faction === "pakistan" || faction === "china") {
+    ctx.save();
+    const badgeColor = faction === "india" ? "#FF9933" : faction === "pakistan" ? "#0E6B38" : "#DE2910";
+    const badgeText = faction === "india" ? "IND" : faction === "pakistan" ? "PAK" : "CHN";
+    ctx.fillStyle = badgeColor;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, -26, torsoTop + 22, 52, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = faction === "india" ? "#111111" : "#FFFFFF";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(badgeText, 0, torsoTop + 30);
+    ctx.restore();
+  }
 
   // Hand mittens
   for (const [hx, hy] of [handL, handR]) {
@@ -1204,7 +1304,7 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
       ctx.stroke();
     }
   } else if (loadout === "flag") {
-    drawWavingFlag(ctx, handR[0], handR[1], windPhase, ink);
+    drawWavingFlag(ctx, handR[0], handR[1], windPhase, ink, faction);
     ctx.fillStyle = skin;
     ctx.strokeStyle = ink;
     ctx.lineWidth = 4;

@@ -25,43 +25,78 @@ assert(DAY1_INDIA_FRAMES === 1590, "Frames must be 1590");
 assert(VO_RMS.length === 1590, `VO_RMS length ${VO_RMS.length} !== 1590`);
 assert(CUTS.S8_END === 1590, "Scene 8 must end at 1590");
 
-// Check Scene 2 Hero + Tiranga mast framing
-const s2Cam = day1Camera(260);
-const heroNdc = projectNDC(s2Cam, [HERO_POS[0], 1.2, HERO_POS[1]]);
-const flagNdc = projectNDC(s2Cam, [-7.8, 5.5, -9.4]);
-assert(Math.abs(heroNdc.x) < 0.7 && Math.abs(heroNdc.y) < 0.7, `Hero out of frame in S2: ${JSON.stringify(heroNdc)}`);
-assert(flagNdc.z > -1 && flagNdc.z < 1 && Math.abs(flagNdc.x) < 0.95, `Tiranga flag out of frame in S2: ${JSON.stringify(flagNdc)}`);
-
-// Check Scene 3 Pakistan close-up framing
-const s3Cam = day1Camera(420);
-const pak1 = projectNDC(s3Cam, [-0.58, 1.3, -15.4]);
-const pak2 = projectNDC(s3Cam, [0.62, 1.3, -15.9]);
-assert(Math.abs(pak1.x) < 0.85 && Math.abs(pak2.x) < 0.85, `Pakistan duo out of frame in S3: ${JSON.stringify({ pak1, pak2 })}`);
-
-// Check Scene 4 Impact framing (hero + impact point both visible)
-const s4Cam = day1Camera(635);
-const s4Hero = projectNDC(s4Cam, [HERO_POS[0], 1.2, HERO_POS[1]]);
-const s4Imp = projectNDC(s4Cam, [IMPACT_POS[0], 0.5, IMPACT_POS[1]]);
-assert(Math.abs(s4Hero.x) < 0.9 && Math.abs(s4Imp.x) < 0.9, `Impact framing off in S4: ${JSON.stringify({ s4Hero, s4Imp })}`);
-
-// Check Scene 5 Hero push-in + burning crater behind shoulder
-const s5Cam = day1Camera(860);
-const s5Hero = projectNDC(s5Cam, [HERO_POS[0], 1.5, HERO_POS[1]]);
-const s5Fire = projectNDC(s5Cam, [IMPACT_POS[0], 1.5, IMPACT_POS[1]]);
-assert(Math.abs(s5Hero.x) < 0.7 && Math.abs(s5Fire.x) < 0.8 && s5Fire.z > -1 && s5Fire.z < 1, `S5 framing off: ${JSON.stringify({ s5Hero, s5Fire })}`);
-
-// Check Scene 6 CTA framing
-const s6Cam = day1Camera(1050);
-const s6Hero = projectNDC(s6Cam, [HERO_POS[0], 1.3, HERO_POS[1]]);
-assert(Math.abs(s6Hero.x) < 0.4, `S6 hero off-center: ${JSON.stringify(s6Hero)}`);
-
-// Check Scene 7 Squad + Tank framing
-const s7Cam = day1Camera(1360);
-const s7Tank = projectNDC(s7Cam, [2.85, 1.1, 0.35]);
-assert(Math.abs(s7Tank.x) < 0.9 && Math.abs(s7Tank.y) < 0.8, `S7 tank out of frame: ${JSON.stringify(s7Tank)}`);
-for (const sp of SQUAD_SPAWNS) {
-  const ndc = projectNDC(s7Cam, [sp.x, 1.2, sp.z]);
-  assert(Math.abs(ndc.x) < 1.0 && ndc.z > -1 && ndc.z < 1, `Squad spawn ${sp.username} out of frame: ${JSON.stringify(ndc)}`);
+// Verify continuous L-to-R lateral camera drift across scenes
+for (const [label, f0, f1] of [
+  ["S1", 0, 179],
+  ["S2", 195, 329],
+  ["S3", 330, 539],
+  ["S5", 750, 959],
+  ["S6", 960, 1169],
+  ["S7", 1170, 1409],
+  ["S8", 1410, 1589],
+] as const) {
+  const c0 = day1Camera(f0);
+  const c1 = day1Camera(f1);
+  assert(c1.pos[0] > c0.pos[0], `${label} camera must pan left-to-right (${c0.pos[0]} -> ${c1.pos[0]})`);
 }
 
-console.log("ALL DAY1_INDIA_KI_FAUJ CHECKS PASSED!", { heroNdc, flagNdc, pak1, pak2, s4Hero, s4Imp, s5Hero, s5Fire, s7Tank });
+// Scene 2 Hero + @indiakifauj headroom + Tiranga mast framing
+const s2Cam = day1Camera(260);
+const heroNdc = projectNDC(s2Cam, [HERO_POS[0], 1.5, HERO_POS[1]]);
+const badgeNdc = projectNDC(s2Cam, [HERO_POS[0], 2.25, HERO_POS[1]]);
+const flagNdc = projectNDC(s2Cam, [-7.8, 5.5, -9.4]);
+assert(Math.abs(heroNdc.x) < 0.5 && Math.abs(badgeNdc.y) < 0.85, `S2 hero/badge off: ${JSON.stringify({ heroNdc, badgeNdc })}`);
+assert(flagNdc.z > -1 && flagNdc.z < 1 && Math.abs(flagNdc.x) < 0.95, `S2 Tiranga off: ${JSON.stringify(flagNdc)}`);
+
+// Scene 3 Unobstructed Pakistan close-up framing (no shake!)
+const s3Cam = day1Camera(420);
+assert(s3Cam.roll === 0 && s3Cam.pos[2] < -12.6, "S3 camera must be past fence (-12.5) with zero shake roll");
+const pak1 = projectNDC(s3Cam, [-0.55, 1.4, -16.2]);
+const pak2 = projectNDC(s3Cam, [0.68, 1.4, -16.5]);
+assert(Math.abs(pak1.x) < 0.8 && Math.abs(pak2.x) < 0.8, `S3 duo out of frame: ${JSON.stringify({ pak1, pak2 })}`);
+
+// Scene 4 Impact framing (hero + impact behind him both visible)
+const s4Cam = day1Camera(635);
+const s4Hero = projectNDC(s4Cam, [HERO_POS[0], 1.4, HERO_POS[1]]);
+const s4Imp = projectNDC(s4Cam, [IMPACT_POS[0], 0.8, IMPACT_POS[1]]);
+assert(Math.abs(s4Hero.x) < 0.8 && Math.abs(s4Imp.x) < 0.8, `S4 framing off: ${JSON.stringify({ s4Hero, s4Imp })}`);
+
+// Scene 5 Hero push-in + @indiakifauj generous headroom + fire behind him
+const s5Cam = day1Camera(860);
+const s5Hero = projectNDC(s5Cam, [HERO_POS[0], 1.5, HERO_POS[1]]);
+const s5Badge = projectNDC(s5Cam, [HERO_POS[0], 2.25, HERO_POS[1]]);
+const s5Fire = projectNDC(s5Cam, [IMPACT_POS[0], 1.5, IMPACT_POS[1]]);
+assert(Math.abs(s5Hero.x) < 0.5 && s5Badge.y < 0.8 && Math.abs(s5Fire.x) < 0.85, `S5 framing off: ${JSON.stringify({ s5Hero, s5Badge, s5Fire })}`);
+
+// Scene 7 & 8 Elevated wide framing: FULL Tank + ALL spawned squadmates + Fighter Jet in sky!
+const s7Cam = day1Camera(1380);
+const s7TankRear = projectNDC(s7Cam, [3.6, 1.0, 2.2]);
+const s7TankFront = projectNDC(s7Cam, [1.2, 1.0, -0.4]);
+assert(Math.abs(s7TankRear.x) < 0.9 && Math.abs(s7TankFront.x) < 0.9, `S7 tank clipped: ${JSON.stringify({ s7TankRear, s7TankFront })}`);
+for (const sp of SQUAD_SPAWNS) {
+  const ndc = projectNDC(s7Cam, [sp.x, 1.2, sp.z]);
+  assert(Math.abs(ndc.x) < 0.92 && Math.abs(ndc.y) < 0.85, `S7 spawn ${sp.username} off: ${JSON.stringify(ndc)}`);
+  // Must stand cleanly on clear ground in front of burning crater
+  assert(sp.z > IMPACT_POS[1] + 2.5, `${sp.username} too close to fire!`);
+}
+
+const s8Cam = day1Camera(1520);
+const s8Tank = projectNDC(s8Cam, [2.25, 1.1, 0.95]);
+const s8Jet = projectNDC(s8Cam, [2.5, 8.2, -12.5]);
+assert(Math.abs(s8Tank.x) < 0.85 && Math.abs(s8Jet.x) < 0.85 && s8Jet.y < 0.9 && s8Jet.y > -0.2, `S8 Tank+Jet framing off: ${JSON.stringify({ s8Tank, s8Jet })}`);
+
+console.log("ALL DAY1_INDIA_KI_FAUJ UPGRADE CHECKS PASSED!", {
+  heroNdc,
+  badgeNdc,
+  pak1,
+  pak2,
+  s4Hero,
+  s4Imp,
+  s5Hero,
+  s5Badge,
+  s5Fire,
+  s7TankRear,
+  s7TankFront,
+  s8Tank,
+  s8Jet,
+});
