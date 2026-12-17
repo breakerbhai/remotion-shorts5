@@ -56,7 +56,7 @@ jobs:
           elif [ "$COMP" = "RainyCrossingShort" ]; then
             node scripts/gen-rainy-crossing-audio.mjs
           fi
-          xvfb-run -a npx remotion render src/index.ts "$COMP" out/video_only.mp4 --gl=swangle --image-format=jpeg --jpeg-quality=85 --concurrency=4 --timeout=180000
+          xvfb-run -a npx remotion render src/index.ts "$COMP" out/video_only.mp4 --gl=swangle --image-format=jpeg --jpeg-quality=85 --concurrency=2 --timeout=180000
 
           AUDIO_FILE=""
           case "$COMP" in
