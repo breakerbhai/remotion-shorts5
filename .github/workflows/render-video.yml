@@ -6,7 +6,7 @@ on:
       composition:
         description: "Remotion composition ID to render"
         required: true
-        default: "Day13KarkhanaShort"
+        default: "Day2IndiaKiFauj"
         type: string
   push:
     paths:
@@ -42,7 +42,7 @@ jobs:
 
       - name: Render Full HD 1080x1920 Video
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day13KarkhanaShort' }}
+          COMP: ${{ github.event.inputs.composition || 'Day2IndiaKiFauj' }}
         run: |
           mkdir -p out
           if [ "$COMP" = "Day13KarkhanaShort" ]; then
