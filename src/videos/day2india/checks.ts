@@ -1,15 +1,16 @@
-// Smoke & framing checks for Day2IndiaKiFauj (runs in Node via esbuild, zero Chromium)
+// Verification, zero-overlap crowd checks & camera framing assertions for Day2IndiaKiFauj
+// Runs in Node via esbuild (zero Chromium).
 import * as THREE from "three";
-import followersData from "../../data/followers.json";
+import npcsData from "../../data/npcs.json";
+import { CHARACTER_RADIUS, computeCrowdLayout, type NpcEntry } from "./crowdLayout";
 import {
-  CHINA_TAUNT_POS,
   CUTS,
   DAY2_INDIA_FPS,
   DAY2_INDIA_FRAMES,
+  ENEMY_CHINA_TANK_POS,
+  ENEMY_PAK_TANK_POS,
   HERO_POS,
-  PAK_TAUNT_POS,
-  SQUAD_SPAWNS,
-  TANK_REST_POS,
+  LAUNCHPAD_POS,
   day2Camera,
 } from "./timeline";
 import { VO_RMS } from "./voRms";
@@ -18,7 +19,7 @@ function projectNDC(
   camState: ReturnType<typeof day2Camera>,
   worldPt: [number, number, number]
 ): { x: number; y: number; z: number } {
-  const cam = new THREE.PerspectiveCamera(camState.fov, 1080 / 1920, 0.1, 300);
+  const cam = new THREE.PerspectiveCamera(camState.fov, 1080 / 1920, 0.1, 450);
   cam.position.set(...camState.pos);
   cam.lookAt(...camState.target);
   cam.updateMatrixWorld();
@@ -31,82 +32,74 @@ function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(`CHECK FAILED: ${msg}`);
 }
 
+// 1. Timeline & Audio Lock Verification
 assert(DAY2_INDIA_FPS === 30, "FPS must be 30");
-assert(DAY2_INDIA_FRAMES === 1800, "Frames must be 1800");
-assert(VO_RMS.length === 1800, `VO_RMS length ${VO_RMS.length} !== 1800`);
-assert(CUTS.S5_END === 1800, "Scene 5 must end at 1800");
-assert(Array.isArray(followersData) && followersData.length === 93, `followers.json must have 93 entries, got ${followersData.length}`);
-assert(followersData.includes("jeet_rider_"), "followers.json must include jeet_rider_");
-assert(SQUAD_SPAWNS.length === 11, "Must have 11 named squadmates in Scene 4 Phase A");
+assert(DAY2_INDIA_FRAMES === 1696, `Frames must be 1696, got ${DAY2_INDIA_FRAMES}`);
+assert(VO_RMS.length === DAY2_INDIA_FRAMES, `VO_RMS length ${VO_RMS.length} !== ${DAY2_INDIA_FRAMES}`);
+assert(CUTS.S7_END === DAY2_INDIA_FRAMES, "Scene 7 must end at 1696");
 
-// Verify zero camera shake anywhere and continuous L-to-R drift within every scene
-for (let f = 0; f < DAY2_INDIA_FRAMES; f += 3) {
-  assert(day2Camera(f).roll === 0, `Unexpected roll shake at frame ${f}`);
-}
+// 2. Crowd Layout, Zero-Overlap & Dynamic Expansion Verification
+const npcs = npcsData as NpcEntry[];
+const plan = computeCrowdLayout(npcs);
 
-for (const [label, f0, f1] of [
-  ["S1", 0, 317],
-  ["S2", 355, 581],
-  ["S3_hero", 610, 734],
-  ["S3_tank", 735, 923],
-  ["S4_A", 924, 1199],
-  ["S5", 1392, 1799],
-] as const) {
-  const c0 = day2Camera(f0);
-  const c1 = day2Camera(f1);
-  assert(c1.pos[0] > c0.pos[0], `${label} camera must drift left-to-right (${c0.pos[0]} -> ${c1.pos[0]})`);
-}
+assert(plan.totalCount === 342, `Expected 342 NPCs from npcs.json, got ${plan.totalCount}`);
+assert(plan.spacingX >= 2.2 * CHARACTER_RADIUS, `SPACING_X ${plan.spacingX} < 2.2 * CHARACTER_RADIUS`);
+assert(plan.spacingZ >= 2.8 * CHARACTER_RADIUS, `SPACING_Z ${plan.spacingZ} < 2.8 * CHARACTER_RADIUS`);
+assert(
+  plan.minDistance >= plan.requiredClearance,
+  `Overlap detected! minDistance=${plan.minDistance.toFixed(3)} < requiredClearance=${plan.requiredClearance.toFixed(3)}`
+);
+assert(plan.campGroundWidth > plan.layoutWidth + 80, "Camp ground width must expand beyond crowd width");
+assert(plan.campGroundDepth > plan.layoutDepth + 80, "Camp ground depth must expand beyond crowd depth");
 
-// Scene 1: Unobstructed Pakistan Taunt past fence + headroom
-const s1Cam = day2Camera(160);
-assert(s1Cam.pos[2] < -12.8 && s1Cam.pos[1] > 1.8, "S1 camera must be past fence and elevated");
-const s1Pak = projectNDC(s1Cam, [PAK_TAUNT_POS[0], 1.5, PAK_TAUNT_POS[1]]);
-const s1PakHead = projectNDC(s1Cam, [PAK_TAUNT_POS[0], 2.1, PAK_TAUNT_POS[1]]);
-assert(Math.abs(s1Pak.x) < 0.4 && s1PakHead.y < 0.65, `S1 Pak framing off: ${JSON.stringify({ s1Pak, s1PakHead })}`);
+// Verify alternating row nameplate Y offsets prevent 2D label collisions
+const row0 = plan.slots.find((s) => s.row === 0 && s.col === 0)!;
+const row1 = plan.slots.find((s) => s.row === 1 && s.col === 0)!;
+assert(
+  Math.abs(row0.nameplateYOffset - row1.nameplateYOffset) >= 0.3,
+  "Adjacent rows must have alternating nameplate vertical offsets"
+);
 
-// Scene 2: Unobstructed China Taunt past fence + headroom
-const s2Cam = day2Camera(460);
-assert(s2Cam.pos[2] < -12.8 && s2Cam.pos[1] > 1.8, "S2 camera must be past fence and elevated");
-const s2China = projectNDC(s2Cam, [CHINA_TAUNT_POS[0], 1.5, CHINA_TAUNT_POS[1]]);
-const s2ChinaHead = projectNDC(s2Cam, [CHINA_TAUNT_POS[0], 2.1, CHINA_TAUNT_POS[1]]);
-assert(Math.abs(s2China.x) < 0.4 && s2ChinaHead.y < 0.65, `S2 China framing off: ${JSON.stringify({ s2China, s2ChinaHead })}`);
+// 3. Camera Framing Checks across all 7 Scenes
+const s2PakCam = day2Camera(290);
+const pakTankNdc = projectNDC(s2PakCam, [ENEMY_PAK_TANK_POS[0], 1.2, ENEMY_PAK_TANK_POS[1]]);
+const s2ChinaCam = day2Camera(400);
+const chinaTankNdc = projectNDC(s2ChinaCam, [ENEMY_CHINA_TANK_POS[0], 1.2, ENEMY_CHINA_TANK_POS[1]]);
+assert(
+  Math.abs(pakTankNdc.x) < 0.75 && Math.abs(chinaTankNdc.x) < 0.75,
+  `S2 must frame enemy tanks cleanly: ${JSON.stringify({ pakTankNdc, chinaTankNdc })}`
+);
 
-// Scene 3: Hero emotional -> proud + @indiakifauj headroom + Tiranga + Tank arrival
-const s3CamHero = day2Camera(650);
-const s3Hero = projectNDC(s3CamHero, [HERO_POS[0], 1.5, HERO_POS[1]]);
-const s3Badge = projectNDC(s3CamHero, [HERO_POS[0], 2.25, HERO_POS[1]]);
-assert(Math.abs(s3Hero.x) < 0.45 && s3Badge.y < 0.72, `S3 Hero/badge off: ${JSON.stringify({ s3Hero, s3Badge })}`);
+const s3Cam = day2Camera(550);
+const frontRowCenter = projectNDC(s3Cam, [0, 1.5, plan.minZ]);
+assert(Math.abs(frontRowCenter.x) < 0.8 && Math.abs(frontRowCenter.y) < 0.9, `S3 crowd framing off: ${JSON.stringify(frontRowCenter)}`);
 
-const s3CamTank = day2Camera(910);
-const s3HeroEnd = projectNDC(s3CamTank, [HERO_POS[0], 1.5, HERO_POS[1]]);
-const s3TankEnd = projectNDC(s3CamTank, [TANK_REST_POS[0], 1.1, TANK_REST_POS[1]]);
-assert(Math.abs(s3HeroEnd.x) < 0.85 && Math.abs(s3TankEnd.x) < 0.85, `S3 Hero+Tank off: ${JSON.stringify({ s3HeroEnd, s3TankEnd })}`);
+const s5Cam = day2Camera(1080);
+const padNdc = projectNDC(s5Cam, [LAUNCHPAD_POS[0], 2.1, LAUNCHPAD_POS[1]]);
+assert(Math.abs(padNdc.x) < 0.5 && Math.abs(padNdc.y) < 0.5, `S5 launchpad off-center: ${JSON.stringify(padNdc)}`);
 
-// Scene 4 Phase A: All 11 named squadmates framed cleanly on both sides of Hero
-const s4ACam = day2Camera(1185);
-for (const sp of SQUAD_SPAWNS) {
-  const ndc = projectNDC(s4ACam, [sp.x, 1.4, sp.z]);
-  assert(Math.abs(ndc.x) < 0.94 && Math.abs(ndc.y) < 0.88, `S4A spawn ${sp.username} off: ${JSON.stringify(ndc)}`);
-}
+const s6Cam = day2Camera(1410);
+const heroNdc = projectNDC(s6Cam, [HERO_POS[0], 1.5, HERO_POS[1]]);
+assert(Math.abs(heroNdc.x) < 0.7 && Math.abs(heroNdc.y) < 0.7, `S6 hero framing off: ${JSON.stringify(heroNdc)}`);
 
-// Scene 4 Phase B: Bird's-eye rise
-const s4BCam = day2Camera(1385);
-assert(s4BCam.pos[1] > 7.5, `S4B camera must elevate high (${s4BCam.pos[1]})`);
+// Verify loop continuity (Scene 7 ending matches frame 0 angle)
+const startCam = day2Camera(0);
+const endCam = day2Camera(DAY2_INDIA_FRAMES - 1);
+const loopPosDelta = Math.hypot(
+  startCam.pos[0] - endCam.pos[0],
+  startCam.pos[1] - endCam.pos[1],
+  startCam.pos[2] - endCam.pos[2]
+);
+assert(loopPosDelta < 0.8, `Loop end delta too large: ${loopPosDelta.toFixed(3)}`);
 
-// Scene 5 Finale: FULL Tank silhouette + Hero/Squad + Fighter Jet in sky inside 9:16 frame
-const s5Cam = day2Camera(1600);
-const s5TankLeft = projectNDC(s5Cam, [TANK_REST_POS[0] - 1.5, 1.0, TANK_REST_POS[1]]);
-const s5TankRight = projectNDC(s5Cam, [TANK_REST_POS[0] + 1.5, 1.0, TANK_REST_POS[1]]);
-const s5Jet = projectNDC(s5Cam, [0.5, 8.9, -10.4]);
-assert(Math.abs(s5TankLeft.x) < 0.88 && Math.abs(s5TankRight.x) < 0.88, `S5 Tank clipped: ${JSON.stringify({ s5TankLeft, s5TankRight })}`);
-assert(Math.abs(s5Jet.x) < 0.85 && s5Jet.y < 0.92 && s5Jet.y > 0.05, `S5 Jet off: ${JSON.stringify(s5Jet)}`);
-
-console.log("ALL DAY2_INDIA_KI_FAUJ CHECKS PASSED!", {
-  s1Pak,
-  s2China,
-  s3Hero,
-  s3TankEnd,
-  s5TankLeft,
-  s5TankRight,
-  s5Jet,
+console.log("VERIFICATION PASSED — Day2IndiaKiFauj (Red Alert at the Border):", {
+  totalNpcCount: plan.totalCount,
+  formationGrid: `${plan.rows} rows x ${plan.cols} cols`,
+  minDistanceMeters: Number(plan.minDistance.toFixed(3)),
+  requiredClearanceMeters: Number(plan.requiredClearance.toFixed(3)),
+  zeroOverlap: plan.minDistance >= plan.requiredClearance,
+  expandedLayoutDimensionsMeters: `${plan.layoutWidth.toFixed(2)}m x ${plan.layoutDepth.toFixed(2)}m`,
+  expandedCampGroundMeters: `${plan.campGroundWidth}m x ${plan.campGroundDepth}m`,
+  fogRangeMeters: `${plan.fogNear}m..${plan.fogFar}m`,
+  loopPosDeltaMeters: Number(loopPosDelta.toFixed(3)),
 });

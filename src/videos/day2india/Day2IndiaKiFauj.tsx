@@ -1,4 +1,4 @@
-// Day2IndiaKiFauj · Main Remotion Composition (1080x1920, 30fps, 1800 frames = 60.0s)
+// Day2IndiaKiFauj · "Day 2: Red Alert at the Border" (1080x1920, 30fps, 1696 frames = 56.53s)
 import React, { useEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -42,7 +42,7 @@ const SceneInner: React.FC = () => {
   cam.lookAt(tp);
   cam.fov = camState.fov;
   cam.near = 0.1;
-  cam.far = 300;
+  cam.far = Math.max(420, world.plan.skyRadius + 120);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
 
@@ -65,12 +65,14 @@ export const Day2IndiaKiFauj: React.FC = () => {
           preserveDrawingBuffer: true,
           powerPreference: "high-performance",
         }}
-        camera={{ fov: 54, near: 0.1, far: 300 }}
+        camera={{ fov: 54, near: 0.1, far: 450 }}
       >
         <SceneInner />
       </ThreeCanvas>
       <Overlays />
+      {/* Voiceover at 100% foreground; Red Alert SFX & war drums capped at 24% */}
       <Audio src={staticFile("audio/day2_india_ki_fauj.mp3")} volume={1.0} />
+      <Audio src={staticFile("audio/day2_india_ki_fauj_sfx.wav")} volume={0.24} />
     </AbsoluteFill>
   );
 };
