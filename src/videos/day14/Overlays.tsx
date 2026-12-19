@@ -19,6 +19,31 @@ function getTimeBadge(frame: number): { label: string; accent: string; start: nu
   return null;
 }
 
+interface BeatPop {
+  label: string;
+  accent: string;
+  start: number;
+  end: number;
+}
+
+function getBeatPop(frame: number): BeatPop | null {
+  const beats: BeatPop[] = [
+    { label: "🚀 VIEWS SPIKE!", accent: "#22C55E", start: CUTS.S1_ZOOM, end: CUTS.S2_START - 6 },
+    { label: "↻ REFRESHING...", accent: "#38BDF8", start: 540, end: 580 },
+    { label: "↻ +800 VIEWS", accent: "#38BDF8", start: 594, end: 634 },
+    { label: "↻ +2.4K VIEWS", accent: "#5CC8FF", start: 645, end: 686 },
+    { label: "☀️ STILL GROWING!", accent: "#F59E0B", start: 726, end: 774 },
+    { label: "👀 SNEAK CHECK", accent: "#FACC15", start: 834, end: 876 },
+    { label: "📱 +1.5K MORE!", accent: "#4ADE80", start: 891, end: 932 },
+    { label: "🔥 VIRAL PUSH", accent: "#FB923C", start: 945, end: 984 },
+    { label: "🛋️ SOFA DONE ✓", accent: "#22C55E", start: 1038, end: 1155 },
+  ];
+  for (const b of beats) {
+    if (frame >= b.start && frame < b.end) return b;
+  }
+  return null;
+}
+
 export const Overlays: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -30,6 +55,16 @@ export const Overlays: React.FC = () => {
         frame: Math.max(0, frame - timeBadge.start),
         fps,
         config: { damping: 13, stiffness: 200 },
+      })
+    : 0;
+
+  // Beat-synced pop-in pill badge (top-right / top-center clear of time badge)
+  const beatPop = getBeatPop(frame);
+  const beatSpring = beatPop
+    ? spring({
+        frame: Math.max(0, frame - beatPop.start),
+        fps,
+        config: { damping: 11, stiffness: 240 },
       })
     : 0;
 
@@ -123,6 +158,41 @@ export const Overlays: React.FC = () => {
               }}
             >
               {timeBadge.label}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Beat-Synced Top-Right Pop-In Pill Badges */}
+      {beatPop && (
+        <div
+          style={{
+            position: "absolute",
+            top: 158,
+            right: 44,
+            transform: `scale(${beatSpring}) translateY(${(1 - beatSpring) * -18}px)`,
+            transformOrigin: "top right",
+          }}
+        >
+          <div
+            style={{
+              background: "rgba(15, 23, 42, 0.9)",
+              border: `4px solid ${beatPop.accent}`,
+              borderRadius: 20,
+              padding: "10px 22px",
+              boxShadow: "0 10px 24px rgba(0,0,0,0.45)",
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "Arial Black, Impact, sans-serif",
+                fontSize: 30,
+                fontWeight: 900,
+                color: beatPop.accent,
+                letterSpacing: 0.8,
+              }}
+            >
+              {beatPop.label}
             </span>
           </div>
         </div>

@@ -361,6 +361,33 @@ function makeSweatTexture(): THREE.CanvasTexture {
   return t;
 }
 
+function makeMoteTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.45, "rgba(255,255,255,0.45)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeHeldCushionProp(): THREE.Group {
+  const g = new THREE.Group();
+  const cushion = new THREE.Mesh(
+    new THREE.BoxGeometry(1.42 / D_SCALE, 0.44 / D_SCALE, 0.18 / D_SCALE),
+    new THREE.MeshStandardMaterial({ color: "#E6C97A", roughness: 0.88 })
+  );
+  addInkOutline(cushion, 0.03);
+  g.add(cushion);
+  return g;
+}
+
 export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
   const root = new THREE.Group();
   root.name = "Day14ViewsWorld";
@@ -397,13 +424,21 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
     new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.75 })
   );
   stageFloor.position.set(0, -0.1, 0);
+  const stageRimMat = new THREE.MeshBasicMaterial({ color: "#38BDF8" });
   const stageRim = new THREE.Mesh(
     new THREE.TorusGeometry(3.82, 0.05, 8, 48),
-    new THREE.MeshBasicMaterial({ color: "#38BDF8" })
+    stageRimMat
   );
   stageRim.rotation.x = Math.PI / 2;
   stageRim.position.y = 0.01;
-  setA.add(stageFloor, stageRim);
+
+  // Rotating subtle studio light halo rings behind hero
+  const studioHalo = new THREE.Mesh(
+    new THREE.RingGeometry(1.65, 1.82, 40),
+    new THREE.MeshBasicMaterial({ color: "#38BDF8", transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+  );
+  studioHalo.position.set(0, 1.85, -3.1);
+  setA.add(stageFloor, stageRim, studioHalo);
 
   // Floating Instagram & YouTube 2D canvas icon badges behind character at z = -2.2
   const igTex = makeSocialBadgeTexture("ig");
@@ -562,7 +597,19 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
   bedroomRoomLight.target.position.set(SET_ORIGIN.BEDROOM[0], 1.0, -0.3);
   root.add(bedroomRoomLight, bedroomRoomLight.target);
 
-  setB.add(bedFloor, bedBackWall, bedLeftWall, baseboard, windowFrame, windowPane, bedGroup, nightstand, bedroomClock.group);
+  // Morning diagonal sunbeam shaft from left bedroom window
+  const bedSunbeamMat = new THREE.MeshBasicMaterial({
+    color: "#FDE68A",
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const bedSunbeam = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.45), bedSunbeamMat);
+  bedSunbeam.position.set(-0.75, 1.45, -0.35);
+  bedSunbeam.rotation.set(0.18, 0.28, -0.52);
+
+  setB.add(bedFloor, bedBackWall, bedLeftWall, baseboard, windowFrame, windowPane, bedGroup, nightstand, bedroomClock.group, bedSunbeam);
 
   // =========================================================
   // SET C: SOFA FACTORY / KARKHANA (x = -28)
@@ -633,13 +680,28 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
   // Stacked foam rolls & shelf props in workshop background
   const rollGeo = new THREE.CylinderGeometry(0.24, 0.24, 1.35, 16);
   disposables.push(rollGeo);
+  const foamRolls: THREE.Mesh[] = [];
   for (let r = 0; r < 3; r++) {
     const roll = new THREE.Mesh(rollGeo, foamMat);
     roll.rotation.z = Math.PI / 2;
     roll.position.set(-1.85, 0.24 + r * 0.44, -1.75);
     addInkOutline(roll, 0.035);
     setC.add(roll);
+    foamRolls.push(roll);
   }
+
+  // Shifting factory window sunbeam shaft across back wall & sofa
+  const karkhanaBeamMat = new THREE.MeshBasicMaterial({
+    color: "#FFF0D6",
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const karkhanaBeam = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.2), karkhanaBeamMat);
+  karkhanaBeam.position.set(-0.8, 1.9, -1.3);
+  karkhanaBeam.rotation.set(0.1, 0.22, -0.42);
+  setC.add(karkhanaBeam);
 
   // Karkhana Wall Clock (10:00 AM -> 3:00 PM..7:00 PM spin)
   const karkhanaClock = makeWallClock(0.45);
@@ -654,11 +716,49 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
   setC.add(kFloor, kBackWall, kRightWall, sofaGroup, karkhanaClock.group);
 
   // =========================================================
-  // SHARED PROP TEXTURES + DYNAMIC CHARACTER LAYER
+  // SHARED PROP TEXTURES + DRIFTING MOTES + DYNAMIC CHARACTER LAYER
   // =========================================================
   const phoneTex = makePhoneScreenTexture();
   const sweatTex = makeSweatTexture();
-  disposables.push(phoneTex, sweatTex);
+  const moteTex = makeMoteTexture();
+  disposables.push(phoneTex, sweatTex, moteTex);
+
+  // Drifting ambient dust / light motes pool (re-centered on active set)
+  interface MoteSpec {
+    sprite: THREE.Sprite;
+    mat: THREE.SpriteMaterial;
+    bx: number;
+    by: number;
+    bz: number;
+    speed: number;
+    phase: number;
+    baseScale: number;
+  }
+  const motes: MoteSpec[] = [];
+  for (let i = 0; i < 26; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: moteTex,
+      color: "#FFFFFF",
+      transparent: true,
+      opacity: 0.4,
+      depthWrite: false,
+    });
+    disposables.push(mat);
+    const sprite = new THREE.Sprite(mat);
+    const s = 0.045 + (i % 5) * 0.018;
+    sprite.scale.set(s, s, 1);
+    root.add(sprite);
+    motes.push({
+      sprite,
+      mat,
+      bx: ((i * 73) % 100) / 100 * 4.4 - 2.2,
+      by: 0.4 + ((i * 41) % 100) / 100 * 2.4,
+      bz: ((i * 29) % 100) / 100 * 3.0 - 1.5,
+      speed: 0.55 + (i % 4) * 0.22,
+      phase: i * 1.17,
+      baseScale: s,
+    });
+  }
 
   const sweatSprite = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: sweatTex, transparent: true, depthWrite: false })
@@ -688,14 +788,28 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
   const update = (frame: number, camPos: [number, number, number]) => {
     clearChars();
 
-    // 1. Floating social icon badges in Studio Stage (Scene 1 & Scene 6)
+    const tSec = frame / 30;
+
+    // 1. Floating social icon badges & studio halo in Studio Stage (Scene 1 & Scene 6)
     const showBadges = frame < CUTS.S2_START || frame >= CUTS.S6_START;
     igBadge.visible = showBadges;
     ytBadge.visible = showBadges;
-    igBadge.position.y = 2.05 + Math.sin(frame * 0.08) * 0.14;
-    igBadge.rotation.z = Math.sin(frame * 0.05) * 0.08;
-    ytBadge.position.y = 2.15 + Math.cos(frame * 0.075) * 0.14;
-    ytBadge.rotation.z = Math.cos(frame * 0.05) * -0.07;
+    igBadge.position.set(
+      -1.15 + Math.sin(tSec * 1.1) * 0.1,
+      2.05 + Math.sin(frame * 0.09) * 0.16,
+      -2.2 + Math.cos(tSec * 0.9) * 0.15
+    );
+    igBadge.rotation.z = Math.sin(frame * 0.06) * 0.12;
+    ytBadge.position.set(
+      1.15 + Math.cos(tSec * 1.05) * 0.1,
+      2.15 + Math.cos(frame * 0.085) * 0.16,
+      -2.2 + Math.sin(tSec * 0.95) * 0.15
+    );
+    ytBadge.rotation.z = Math.cos(frame * 0.06) * -0.11;
+
+    studioHalo.scale.setScalar(1 + Math.sin(tSec * 2.4) * 0.08);
+    studioHalo.rotation.z = tSec * 0.25;
+    stageRim.scale.setScalar(1 + Math.sin(tSec * 3.0) * 0.015);
 
     // 2. Confetti burst particles in Scene 2 jump
     if (frame >= CUTS.S2_JUMP && frame < CUTS.S3_START) {
@@ -713,64 +827,94 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
       confettiGroup.visible = false;
     }
 
-    // 3. Per-Scene Lighting & Clock Control
+    // 3. Per-Scene Lighting, Shifting Sunlight & Clock Control
     phoneCyanLight.intensity = 0;
     bedroomRoomLight.intensity = 0;
+    bedSunbeamMat.opacity = 0;
     karkhanaSun.intensity = 0;
+    karkhanaBeamMat.opacity = 0;
+    backCushion.visible = true;
+    cushion1.position.y = 0.55;
+    cushion2.position.y = 0.55;
+
+    let activeOrigin: readonly [number, number, number] = SET_ORIGIN.STUDIO;
+    let moteColor = "#7DD3FC";
+    let moteOpacity = 0.35;
+    let shadowLen = 1.0;
 
     if (frame < CUTS.S3_START || frame >= CUTS.S6_START) {
       // Set A: Studio Stage
+      activeOrigin = SET_ORIGIN.STUDIO;
       ambientLight.color.set("#FFFFFF");
       ambientLight.intensity = 0.8;
       keyLight.color.set("#FFF8ED");
       keyLight.intensity = 1.35;
-      keyLight.position.set(3.2, 5.5, 4.8);
+      keyLight.position.set(3.2 + Math.sin(tSec * 0.7) * 0.4, 5.5, 4.8);
       rimLight.intensity = 0.55;
+      moteColor = frame >= CUTS.S2_JUMP && frame < CUTS.S3_START ? "#FACC15" : "#38BDF8";
+      moteOpacity = 0.42;
     } else if (frame < CUTS.S4_START) {
       // Set B: Bedroom
+      activeOrigin = SET_ORIGIN.BEDROOM;
       const isMorning = frame >= CUTS.S3_MORNING;
       if (!isMorning) {
-        // Night: dim cool ambient + bright cyan phone light (#5cc8ff)
         ambientLight.color.set("#334155");
         ambientLight.intensity = 0.38;
         keyLight.color.set("#64748B");
         keyLight.intensity = 0.35;
         keyLight.position.set(SET_ORIGIN.BEDROOM[0] + 2.5, 4.5, 3.0);
         rimLight.intensity = 0.25;
-        phoneCyanLight.intensity = 5.4 + Math.sin(frame * 0.25) * 0.5;
+        phoneCyanLight.intensity = 5.4 + Math.sin(frame * 0.28) * 0.7;
         windowPaneMat.color.set("#0F172A");
         bedroomClock.setHours(1.0);
+        moteColor = "#5CC8FF";
+        moteOpacity = 0.38;
       } else {
-        // Morning: fast transition to warm golden sunlight (#ffd8a8), clock hits 7:00 AM
         const mU = Math.min(1, (frame - CUTS.S3_MORNING) / 15);
         ambientLight.color.set("#FFE8CC");
         ambientLight.intensity = 0.38 + mU * 0.52;
         keyLight.color.set("#FFD8A8");
         keyLight.intensity = 0.45 + mU * 1.15;
-        keyLight.position.set(SET_ORIGIN.BEDROOM[0] - 2.0, 5.0, 3.5);
+        keyLight.position.set(SET_ORIGIN.BEDROOM[0] - 2.0 + Math.sin(tSec) * 0.3, 5.0, 3.5);
         bedroomRoomLight.intensity = mU * 1.2;
+        bedSunbeamMat.opacity = mU * 0.22;
+        bedSunbeam.position.x = -0.75 + Math.sin(tSec * 0.8) * 0.12;
         windowPaneMat.color.set("#FDE68A");
         bedroomClock.setHours(7.0);
+        moteColor = "#FDE68A";
+        moteOpacity = 0.48;
       }
     } else {
       // Set C: Sofa Factory (Karkhana)
+      activeOrigin = SET_ORIGIN.KARKHANA;
       if (frame < CUTS.S5_START) {
-        // Scene 4: 10:00 AM morning workshop light
+        const dt = frame - CUTS.S4_START;
+        const tapBounce = Math.max(0, -Math.sin(dt * 0.28)) * 0.035;
+        cushion1.position.y = 0.55 - tapBounce;
+        cushion2.position.y = 0.55 - tapBounce * 0.5;
+        foamRolls.forEach((roll, idx) => {
+          roll.position.y = 0.24 + idx * 0.44 + tapBounce * 0.25;
+        });
+
         ambientLight.color.set("#F8FAFC");
         ambientLight.intensity = 0.72;
         keyLight.color.set("#FFF4E0");
         keyLight.intensity = 1.2;
-        keyLight.position.set(SET_ORIGIN.KARKHANA[0] - 3.0, 5.5, 4.5);
+        keyLight.position.set(SET_ORIGIN.KARKHANA[0] - 3.0 + Math.sin(tSec * 0.6) * 0.4, 5.5, 4.5);
         karkhanaSun.color.set("#FFF0D6");
         karkhanaSun.intensity = 0.9;
+        karkhanaBeamMat.color.set("#FFF0D6");
+        karkhanaBeamMat.opacity = 0.14;
+        karkhanaBeam.position.x = -0.8 + Math.sin(tSec * 0.5) * 0.18;
         karkhanaClock.setHours(10.0);
         backCushion.position.y = 0.82;
+        moteColor = "#FEF08A";
+        moteOpacity = 0.42;
       } else {
-        // Scene 5: Time-lapse 3:00 PM -> 7:00 PM
         const tlU = Math.min(1, (frame - CUTS.S5_START) / (CUTS.S6_START - CUTS.S5_START));
         karkhanaClock.setHours(3.0 + tlU * 4.0);
+        shadowLen = 1.0 + tlU * 1.1;
 
-        // Smooth directional light shift: afternoon (#fff0d6) -> sunset orange (#ff8c42) -> dim evening blue (#2f3e60)
         const cAf = new THREE.Color("#FFF0D6");
         const cSu = new THREE.Color("#FF8C42");
         const cEv = new THREE.Color("#2F3E60");
@@ -778,16 +922,38 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
 
         keyLight.color.copy(curColor);
         keyLight.intensity = 1.25 - tlU * 0.55;
-        keyLight.position.set(SET_ORIGIN.KARKHANA[0] - 3.0, 5.5, 4.5);
+        keyLight.position.set(SET_ORIGIN.KARKHANA[0] - 3.0 - tlU * 1.8, 5.5 - tlU * 1.8, 4.5);
         karkhanaSun.color.copy(curColor);
         karkhanaSun.intensity = 1.0 - tlU * 0.4;
+        karkhanaSun.position.set(SET_ORIGIN.KARKHANA[0] - 4.0 - tlU * 2.0, 5.5 - tlU * 2.2, 4.0);
         ambientLight.color.copy(curColor);
         ambientLight.intensity = 0.72 - tlU * 0.22;
 
-        // Cushion drops gently into place during 990-1065
-        const dropU = Math.min(1, (frame - CUTS.S5_START) / 65);
-        backCushion.position.y = 1.15 - dropU * 0.33;
+        karkhanaBeamMat.color.copy(curColor);
+        karkhanaBeamMat.opacity = Math.max(0.04, 0.18 - tlU * 0.12);
+        karkhanaBeam.position.x = -0.8 + tlU * 1.1;
+        karkhanaBeam.rotation.z = -0.42 - tlU * 0.28;
+
+        // Cushion seats onto sofa when released by hands at frame 1052..1065
+        const dropU = Math.min(1, Math.max(0, (frame - 1052) / 13));
+        const settle = Math.sin(dropU * Math.PI) * 0.04;
+        backCushion.position.y = 0.82 - settle;
+        moteColor = tlU < 0.65 ? "#FDBA74" : "#93C5FD";
+        moteOpacity = 0.46 - tlU * 0.14;
       }
+    }
+
+    // Update drifting dust / light motes around active set
+    for (const m of motes) {
+      m.sprite.position.set(
+        activeOrigin[0] + m.bx + Math.sin(tSec * m.speed + m.phase) * 0.26,
+        activeOrigin[1] + m.by + Math.cos(tSec * m.speed * 0.8 + m.phase) * 0.18,
+        activeOrigin[2] + m.bz + Math.sin(tSec * m.speed * 0.6 + m.phase * 1.3) * 0.2
+      );
+      m.mat.color.set(moteColor);
+      m.mat.opacity = moteOpacity * (0.55 + 0.45 * Math.sin(tSec * 2.2 + m.phase));
+      const sc = m.baseScale * (0.85 + 0.25 * Math.cos(tSec * 1.7 + m.phase));
+      m.sprite.scale.set(sc, sc, 1);
     }
 
     // 4. Build & position character(s)
@@ -798,37 +964,49 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
     for (const act of actors) {
       const wrapper = new THREE.Group();
       wrapper.position.set(act.at[0], act.at[1], act.at[2]);
-      wrapper.scale.setScalar(D_SCALE);
+      const [sx, sy, sz] = act.squash ?? [1, 1, 1];
+      wrapper.scale.set(D_SCALE * sx, D_SCALE * sy, D_SCALE * sz);
 
       const env: Env = {
         cam: [
-          (camPos[0] - act.at[0]) / D_SCALE,
-          (camPos[1] - act.at[1]) / D_SCALE,
-          (camPos[2] - act.at[2]) / D_SCALE,
+          (camPos[0] - act.at[0]) / (D_SCALE * sx),
+          (camPos[1] - act.at[1]) / (D_SCALE * sy),
+          (camPos[2] - act.at[2]) / (D_SCALE * sz),
         ],
         light: keyDir,
         ground: 0,
         shadowStrength: frame >= CUTS.S3_START && frame < CUTS.S4_START ? 0.15 : 0.35,
-        shadowLength: 1.0,
+        shadowLength: shadowLen,
       };
 
       const charGroup = buildCharacter(act.pose, act.cast.style, env);
       wrapper.add(charGroup);
 
-      const jt = charGroup.userData.joints as { handR: THREE.Vector3; handL: THREE.Vector3 } | undefined;
+      const jt = charGroup.userData.joints as
+        | { handR: THREE.Vector3; handL: THREE.Vector3; head: THREE.Vector3 }
+        | undefined;
+
       if (jt && act.phoneHand) {
         const phone = makeSmartphoneProp(phoneTex);
         const hp = act.phoneHand === "R" ? jt.handR : jt.handL;
         phone.position.copy(hp);
-        phone.position.y += 0.12;
-        phone.rotation.set(-0.22, act.phoneHand === "R" ? -0.35 : 0.35, 0);
+        phone.position.y += 0.11;
+
+        if (act.phoneMode === "view") {
+          // Face screen cleanly back toward the character's eyes (great for OTS & Bedroom shots)
+          phone.lookAt(jt.head.x, jt.head.y - 0.15, jt.head.z);
+        } else if (act.phoneMode === "sneak") {
+          phone.rotation.set(-0.62, act.phoneHand === "R" ? -0.55 : 0.55, 0.15);
+        } else {
+          phone.rotation.set(-0.18, act.phoneHand === "R" ? -0.22 : 0.22, Math.sin(tSec * 5) * 0.06);
+        }
         charGroup.add(phone);
 
         if (act.phoneGlow && frame >= CUTS.S3_START && frame < CUTS.S4_START) {
           phoneCyanLight.position.set(
-            act.at[0] + hp.x * D_SCALE + 0.15,
-            act.at[1] + hp.y * D_SCALE + 0.15,
-            act.at[2] + hp.z * D_SCALE + 0.25
+            act.at[0] + hp.x * D_SCALE * sx + 0.12,
+            act.at[1] + hp.y * D_SCALE * sy + 0.12,
+            act.at[2] + hp.z * D_SCALE * sz + 0.25
           );
         }
       }
@@ -836,8 +1014,21 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
       if (jt && act.toolHand === "L") {
         const mallet = makeMalletProp();
         mallet.position.copy(jt.handL);
-        mallet.rotation.set(0.35, 0, 0.25);
+        const swing = act.toolSwing ?? 0;
+        mallet.rotation.set(0.45 - swing * 1.4, 0, 0.25);
         charGroup.add(mallet);
+      }
+
+      if (jt && act.cushionHeld) {
+        // Cushion moves accurately between both hands instead of floating statically!
+        backCushion.visible = false;
+        const heldCushion = makeHeldCushionProp();
+        const mid = jt.handR.clone().add(jt.handL).multiplyScalar(0.5);
+        heldCushion.position.copy(mid);
+        const span = jt.handL.clone().sub(jt.handR);
+        heldCushion.rotation.y = Math.atan2(-span.z, span.x);
+        heldCushion.rotation.x = 0.22;
+        charGroup.add(heldCushion);
       }
 
       if (act.sweatVisible) {
