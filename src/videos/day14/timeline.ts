@@ -26,8 +26,8 @@ export const CUTS = {
   S5_END: 1170,
 
   S6_START: 1170,
-  S6_FOLLOW: 1245,
-  S6_SHARE: 1320,
+  S6_FOLLOW: 1260,
+  S6_SHARE: 1335,
   S6_END: 1440,
 } as const;
 
@@ -70,9 +70,9 @@ function lerp3(
 export function day14Cameras(frame: number): CamPose {
   const t = frame / DAY14_FPS;
   // Continuous subtle handheld breathing drift (never frozen)
-  const swayX = Math.sin(t * 1.42) * 0.042 + Math.sin(t * 0.67) * 0.022;
-  const swayY = Math.cos(t * 1.85) * 0.03 + Math.sin(t * 0.83) * 0.016;
-  const swayRoll = Math.sin(t * 1.18) * 0.55;
+  const swayX = Math.sin(t * 1.42) * 0.036 + Math.sin(t * 0.67) * 0.018;
+  const swayY = Math.cos(t * 1.85) * 0.024 + Math.sin(t * 0.83) * 0.014;
+  const swayRoll = Math.sin(t * 1.18) * 0.42;
 
   const withHandheld = (pose: CamPose, amp = 1.0): CamPose => ({
     pos: [pose.pos[0] + swayX * amp, pose.pos[1] + swayY * amp, pose.pos[2]],
@@ -84,87 +84,74 @@ export function day14Cameras(frame: number): CamPose {
   // =========================================================
   // SCENE 1 [0-240f / 8.0s]: Hook (Set A: Studio Stage)
   // =========================================================
-  // Shot 1A (0-90f / 3.0s): Fast whip-pan + dolly-in to glowing phone screen (0-26f),
-  // then rapid pull-back reveal to shocked/excited character face & upper body (26-90f)
+  // Shot 1A (0-90f / 3.0s): Centered full framing from frame 0 (x=0, y=1.5, z=4.6),
+  // then energetic front dolly-in to engage viewer
   if (frame < 90) {
-    if (frame < 26) {
-      const u = smooth(frame / 26);
-      const easeOut = 1 - Math.pow(1 - clamp(frame / 26, 0, 1), 3);
-      return withHandheld(
-        {
-          pos: [lerp(-1.95, 0.24, easeOut), lerp(1.55, 1.24, u), lerp(2.55, 1.38, easeOut)],
-          target: [lerp(-0.4, 0.22, easeOut), lerp(1.25, 1.18, u), lerp(0.0, 0.35, u)],
-          fov: lerp(54, 42, easeOut),
-          roll: lerp(-7.5, 0.8, easeOut),
-        },
-        0.55
-      );
-    }
-    const pullU = smooth((frame - 26) / 56);
+    const u = smooth(frame / 85);
     return withHandheld({
-      pos: [lerp(0.24, -0.18, pullU), lerp(1.24, 1.48, pullU), lerp(1.38, 3.65, pullU)],
-      target: [lerp(0.22, 0.0, pullU), lerp(1.18, 1.32, pullU), lerp(0.35, 0.0, pullU)],
-      fov: lerp(42, 48, pullU),
-      roll: lerp(0.8, 0.0, pullU),
+      pos: [lerp(0.0, -0.32, u), lerp(1.5, 1.46, u), lerp(4.6, 3.85, u)],
+      target: [0.0, 1.28, 0.05],
+      fov: 48,
+      roll: lerp(0.0, -0.6, u),
     });
   }
 
-  // Shot 1B (90-165f / 2.5s): Low-Angle Hero Shot looking slightly upward as hero gestures
+  // Shot 1B (90-165f / 2.5s): Low-Angle Front Hero Shot looking slightly upward
   if (frame < 165) {
     const u = smooth((frame - 90) / 75);
     return withHandheld({
-      pos: [lerp(-0.92, -0.52, u), lerp(0.78, 0.86, u), lerp(3.75, 3.45, u)],
-      target: [lerp(-0.08, 0.04, u), lerp(1.28, 1.36, u), 0.04],
+      pos: [lerp(-0.68, -0.24, u), lerp(0.92, 1.02, u), lerp(4.15, 3.9, u)],
+      target: [0.0, 1.26, 0.05],
       fov: 49,
-      roll: lerp(-1.4, 0.6, u),
+      roll: lerp(-0.8, 0.4, u),
     });
   }
 
-  // Shot 1C (165-240f / 2.5s): Medium Close-Up with punchy dolly-in on S1_ZOOM
+  // Shot 1C (165-240f / 2.5s): Front Medium Shot with punchy push-in on S1_ZOOM
   if (frame < CUTS.S2_START) {
     const u = smooth((frame - 165) / 75);
     return withHandheld({
-      pos: [lerp(0.42, 0.12, u), lerp(1.48, 1.54, u), lerp(3.55, 2.75, u)],
-      target: [0.0, lerp(1.32, 1.38, u), 0.05],
-      fov: lerp(48, 45, u),
-      roll: 0.4,
+      pos: [lerp(0.36, 0.0, u), lerp(1.5, 1.54, u), lerp(4.05, 3.55, u)],
+      target: [0.0, 1.3, 0.08],
+      fov: 48,
+      roll: 0.35,
     });
   }
 
   // =========================================================
   // SCENE 2 [240-480f / 8.0s]: Milestone Flex (Set A: Studio Stage)
   // =========================================================
-  // Shot 2A (240-320f / 2.67s): Over-the-Shoulder (looking past hero shoulder at glowing phone)
+  // Shot 2A (240-320f / 2.67s): Locked Front Hero + Card framing (z >= 4.4, never behind head!)
   if (frame < 320) {
     const u = smooth((frame - 240) / 80);
     return withHandheld({
-      pos: [lerp(-0.92, -0.78, u), lerp(1.56, 1.48, u), lerp(-0.95, -0.82, u)],
-      target: [lerp(0.24, 0.28, u), lerp(1.22, 1.26, u), lerp(0.45, 0.55, u)],
-      fov: 48,
-      roll: -1.1,
+      pos: [lerp(-0.38, 0.36, u), lerp(1.52, 1.56, u), lerp(4.55, 4.42, u)],
+      target: [lerp(-0.04, 0.08, u), 1.34, 0.04],
+      fov: 49,
+      roll: lerp(-0.5, 0.5, u),
     });
   }
 
-  // Shot 2B (320-395f / 2.5s): Low-Angle Hero Shot (anticipation crouch -> celebratory jump!)
+  // Shot 2B (320-395f / 2.5s): Front Low-Angle Hero Shot (anticipation crouch -> celebratory jump!)
   if (frame < 395) {
     const u = smooth((frame - 320) / 75);
     const jumpLift = smooth((frame - CUTS.S2_JUMP) / 30) * 0.24;
     return withHandheld({
-      pos: [lerp(0.68, 0.42, u), lerp(0.76, 0.88, u), lerp(3.85, 4.18, u)],
-      target: [0.06, 1.32 + jumpLift, 0.04],
+      pos: [lerp(0.48, 0.24, u), lerp(0.94, 1.04, u), lerp(4.4, 4.55, u)],
+      target: [0.04, 1.32 + jumpLift, 0.04],
       fov: 50,
-      roll: lerp(1.2, -0.6, u),
+      roll: lerp(0.7, -0.4, u),
     });
   }
 
-  // Shot 2C (395-480f / 2.83s): Side Tracking Shot orbiting right-to-front as hero celebrates
+  // Shot 2C (395-480f / 2.83s): Front-Right Tracking Shot as hero celebrates
   if (frame < CUTS.S3_START) {
     const u = smooth((frame - 395) / 85);
     return withHandheld({
-      pos: [lerp(2.15, 1.05, u), lerp(1.42, 1.5, u), lerp(3.05, 3.65, u)],
-      target: [lerp(0.15, 0.05, u), 1.34, 0.08],
+      pos: [lerp(1.45, 0.55, u), lerp(1.48, 1.52, u), lerp(4.15, 4.45, u)],
+      target: [lerp(0.1, 0.0, u), 1.32, 0.06],
       fov: 50,
-      roll: 0.5,
+      roll: 0.4,
     });
   }
 
@@ -173,47 +160,47 @@ export function day14Cameras(frame: number): CamPose {
   // =========================================================
   const bx = SET_ORIGIN.BEDROOM[0];
 
-  // Shot 3A (480-565f / 2.83s): Medium Close-Up (1:00 AM wake-up & eyes snap open)
+  // Shot 3A (480-565f / 2.83s): Front-Side Medium Shot (1:00 AM wake-up & eyes snap open)
   if (frame < 565) {
     const u = smooth((frame - 480) / 85);
     return withHandheld({
-      pos: [bx + lerp(1.32, 0.96, u), lerp(1.52, 1.46, u), lerp(2.1, 1.75, u)],
-      target: [bx - 0.06, 1.34, -0.25],
-      fov: 48,
-      roll: -0.8,
+      pos: [bx + lerp(1.85, 1.45, u), lerp(1.62, 1.56, u), lerp(3.15, 2.85, u)],
+      target: [bx - 0.04, 1.32, -0.25],
+      fov: 49,
+      roll: -0.6,
     });
   }
 
-  // Shot 3B (565-650f / 2.83s): Over-the-Shoulder (looking past hero shoulder at cyan-glowing phone)
+  // Shot 3B (565-650f / 2.83s): Clean Front-Side Angle (x=+2.4, y=1.7, z=3.4) showing phone swipe clearly
   if (frame < 650) {
     const u = smooth((frame - 565) / 85);
     return withHandheld({
-      pos: [bx + lerp(-0.78, -0.62, u), lerp(1.54, 1.48, u), lerp(-1.12, -0.96, u)],
-      target: [bx + 0.16, 1.24, 0.35],
-      fov: 49,
-      roll: 0.9,
+      pos: [bx + lerp(2.4, 2.15, u), lerp(1.7, 1.66, u), lerp(3.4, 3.25, u)],
+      target: [bx - 0.05, 1.32, -0.28],
+      fov: 50,
+      roll: 0.5,
     });
   }
 
-  // Shot 3C (650-715f / 2.17s): Low-Angle Hero Shot across bed (captures 7:00 AM morning light wipe!)
+  // Shot 3C (650-715f / 2.17s): Front-Side Low-Angle Hero Shot (captures 7:00 AM morning light wipe!)
   if (frame < 715) {
     const u = smooth((frame - 650) / 65);
     return withHandheld({
-      pos: [bx + lerp(1.75, 1.95, u), lerp(0.96, 1.04, u), lerp(2.15, 1.95, u)],
-      target: [bx - 0.05, 1.32, -0.32],
+      pos: [bx + lerp(1.55, 1.85, u), lerp(1.12, 1.24, u), lerp(3.1, 2.95, u)],
+      target: [bx - 0.05, 1.3, -0.32],
       fov: 50,
-      roll: -1.0,
+      roll: -0.7,
     });
   }
 
-  // Shot 3D (715-780f / 2.17s): Side Tracking Shot (7:00 AM urgent wake-up refresh)
+  // Shot 3D (715-780f / 2.17s): Front-Side Tracking Shot (7:00 AM urgent wake-up refresh)
   if (frame < CUTS.S4_START) {
     const u = smooth((frame - 715) / 65);
     return withHandheld({
-      pos: [bx + lerp(2.25, 1.45, u), lerp(1.52, 1.44, u), lerp(1.55, 2.25, u)],
-      target: [bx - 0.05, 1.32, -0.3],
+      pos: [bx + lerp(2.35, 1.65, u), lerp(1.62, 1.56, u), lerp(2.8, 3.25, u)],
+      target: [bx - 0.05, 1.3, -0.3],
       fov: 50,
-      roll: 0.6,
+      roll: 0.5,
     });
   }
 
@@ -222,59 +209,59 @@ export function day14Cameras(frame: number): CamPose {
   // =========================================================
   const kx = SET_ORIGIN.KARKHANA[0];
 
-  // Shot 4A (780-855f / 2.5s): Side Tracking Shot (hammering sofa frame + weight shifts)
+  // Shot 4A (780-855f / 2.5s): Front-Side 3/4 Tracking Shot (hammering sofa frame + weight shifts)
   if (frame < 855) {
     const u = smooth((frame - 780) / 75);
     return withHandheld({
-      pos: [kx + lerp(-2.75, -2.05, u), lerp(1.62, 1.52, u), lerp(3.65, 3.15, u)],
-      target: [kx + 0.14, 1.24, 0.18],
+      pos: [kx + lerp(-2.65, -2.15, u), lerp(1.85, 1.78, u), lerp(4.6, 4.35, u)],
+      target: [kx + 0.14, 1.22, 0.22],
       fov: 50,
-      roll: 0.5,
+      roll: 0.45,
     });
   }
 
-  // Shot 4B (855-925f / 2.33s): Over-the-Shoulder (sneaking phone up behind sofa work)
+  // Shot 4B (855-925f / 2.33s): Locked Front-Side 3/4 View (x=-2.2, y=1.9, z=4.8) facing brick wall
   if (frame < 925) {
     const u = smooth((frame - 855) / 70);
     return withHandheld({
-      pos: [kx + lerp(0.95, 0.78, u), lerp(1.64, 1.58, u), lerp(-0.88, -0.74, u)],
-      target: [kx - 0.14, 1.22, 0.52],
-      fov: 48,
-      roll: -0.9,
+      pos: [kx + lerp(-2.2, -1.95, u), lerp(1.9, 1.84, u), lerp(4.8, 4.55, u)],
+      target: [kx + 0.14, 1.22, 0.24],
+      fov: 50,
+      roll: -0.5,
     });
   }
 
-  // Shot 4C (925-990f / 2.17s): Low-Angle Hero Shot (mallet action + nervous sideways glance)
+  // Shot 4C (925-990f / 2.17s): Front-Left Low-Angle Hero Shot (mallet action + nervous phone glance)
   if (frame < CUTS.S5_START) {
     const u = smooth((frame - 925) / 65);
     return withHandheld({
-      pos: [kx + lerp(-1.85, -1.48, u), lerp(0.8, 0.92, u), lerp(3.55, 3.35, u)],
-      target: [kx + 0.16, 1.32, 0.14],
+      pos: [kx + lerp(-2.35, -1.85, u), lerp(1.12, 1.28, u), lerp(4.45, 4.25, u)],
+      target: [kx + 0.16, 1.26, 0.18],
       fov: 50,
-      roll: 1.1,
+      roll: 0.65,
     });
   }
 
   // =========================================================
   // SCENE 5 [990-1170f / 6.0s]: Punchline 3:00 PM -> 7:00 PM (Set C: Sofa Factory)
   // =========================================================
-  // Shot 5A (990-1075f / 2.83s): Medium Close-Up (carrying & pressing final cushion onto sofa)
+  // Shot 5A (990-1075f / 2.83s): Front-Side 3/4 Shot (carrying & seating final cushion cleanly onto sofa)
   if (frame < 1075) {
     const u = smooth((frame - 990) / 85);
     return withHandheld({
-      pos: [kx + lerp(-1.55, -1.32, u), lerp(1.52, 1.42, u), lerp(3.15, 2.82, u)],
-      target: [kx + 0.2, 1.18, 0.35],
-      fov: 49,
-      roll: -0.5,
+      pos: [kx + lerp(-2.25, -1.95, u), lerp(1.86, 1.74, u), lerp(4.75, 4.35, u)],
+      target: [kx + 0.18, 1.18, 0.3],
+      fov: 50,
+      roll: -0.4,
     });
   }
 
-  // Shot 5B (1075-1170f / 3.17s): Wide Side Tracking Pull-Back (7:00 PM tired sweat wipe)
+  // Shot 5B (1075-1170f / 3.17s): Wide Front-Side Pull-Back (7:00 PM tired sweat wipe, wall clock visible)
   if (frame < CUTS.S6_START) {
     const u = smooth((frame - 1075) / 95);
     return withHandheld({
-      pos: lerp3([kx - 1.85, 1.56, 3.4], [kx - 2.35, 1.78, 5.1], u),
-      target: [kx + 0.1, 1.22, 0.12],
+      pos: lerp3([kx - 2.05, 1.76, 4.45], [kx - 2.35, 1.88, 5.25], u),
+      target: [kx + 0.08, 1.22, 0.12],
       fov: 50,
       roll: 0.3,
     });
@@ -283,34 +270,34 @@ export function day14Cameras(frame: number): CamPose {
   // =========================================================
   // SCENE 6 [1170-1440f / 9.0s]: CTA Ending (Set A: Studio Stage)
   // =========================================================
-  // Shot 6A (1170-1255f / 2.83s): Side Tracking Shot -> Front (hero strides forward)
+  // Shot 6A (1170-1255f / 2.83s): Front-Right Tracking Shot -> Center (hero strides forward)
   if (frame < 1255) {
     const u = smooth((frame - 1170) / 85);
     return withHandheld({
-      pos: [lerp(2.1, 0.38, u), lerp(1.42, 1.48, u), lerp(3.45, 4.05, u)],
-      target: [lerp(0.1, 0.0, u), 1.16, 0.25],
+      pos: [lerp(1.35, 0.28, u), lerp(1.48, 1.5, u), lerp(4.15, 4.25, u)],
+      target: [lerp(0.08, 0.0, u), 1.14, 0.25],
       fov: 50,
-      roll: lerp(-1.2, 0.0, u),
+      roll: lerp(-0.7, 0.0, u),
     });
   }
 
-  // Shot 6B (1255-1345f / 3.0s): Low-Angle Hero Shot (FOLLOW CTA emphatic point, clear of bottom buttons)
+  // Shot 6B (1255-1345f / 3.0s): Front Low-Angle Hero Shot (FOLLOW CTA emphatic point, clear of bottom buttons)
   if (frame < 1345) {
     const u = smooth((frame - 1255) / 90);
     return withHandheld({
-      pos: [lerp(-0.52, -0.22, u), lerp(0.88, 0.98, u), lerp(4.15, 3.98, u)],
-      target: [0.0, 1.1, 0.32],
+      pos: [lerp(-0.46, -0.18, u), lerp(0.96, 1.06, u), lerp(4.25, 4.1, u)],
+      target: [0.0, 1.08, 0.32],
       fov: 50,
-      roll: 0.8,
+      roll: 0.55,
     });
   }
 
-  // Shot 6C (1345-1440f / 3.17s): Medium Close-Up (SHARE CTA wide gesture, feet clear of bottom buttons)
+  // Shot 6C (1345-1440f / 3.17s): Front Medium Shot (SHARE CTA wide gesture, feet clear of bottom buttons)
   const u = smooth((frame - 1345) / 95);
   return withHandheld({
-    pos: [lerp(0.24, 0.0, u), lerp(1.5, 1.46, u), lerp(4.1, 3.92, u)],
-    target: [0.0, 1.1, 0.35],
+    pos: [lerp(0.22, 0.0, u), lerp(1.52, 1.48, u), lerp(4.2, 4.02, u)],
+    target: [0.0, 1.08, 0.35],
     fov: 50,
-    roll: -0.4,
+    roll: -0.35,
   });
 }

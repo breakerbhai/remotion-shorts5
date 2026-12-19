@@ -380,7 +380,7 @@ function makeMoteTexture(): THREE.CanvasTexture {
 function makeHeldCushionProp(): THREE.Group {
   const g = new THREE.Group();
   const cushion = new THREE.Mesh(
-    new THREE.BoxGeometry(1.42 / D_SCALE, 0.44 / D_SCALE, 0.18 / D_SCALE),
+    new THREE.BoxGeometry(0.72 / D_SCALE, 0.18 / D_SCALE, 0.56 / D_SCALE),
     new THREE.MeshStandardMaterial({ color: "#E6C97A", roughness: 0.88 })
   );
   addInkOutline(cushion, 0.03);
@@ -651,8 +651,8 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
   sofaBase.position.set(0, 0.25, 0);
   addInkOutline(sofaBase, 0.025);
 
-  const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.75, 0.16), woodMat);
-  sofaBack.position.set(0, 0.65, -0.34);
+  const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.78, 0.16), woodMat);
+  sofaBack.position.set(0, 0.67, -0.36);
   addInkOutline(sofaBack, 0.025);
 
   const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.84), woodMat);
@@ -663,16 +663,16 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
   armR.position.set(0.8, 0.48, 0);
   addInkOutline(armR, 0.03);
 
-  const cushion1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.66), foamMat);
-  cushion1.position.set(-0.37, 0.55, 0.04);
+  const cushion1 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.18, 0.64), foamMat);
+  cushion1.position.set(-0.36, 0.55, 0.08);
   addInkOutline(cushion1, 0.03);
 
-  const cushion2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.66), foamMat);
-  cushion2.position.set(0.37, 0.55, 0.04);
+  const cushion2 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.18, 0.64), foamMat);
+  cushion2.position.set(0.36, 0.55, 0.08);
   addInkOutline(cushion2, 0.03);
 
-  const backCushion = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.44, 0.18), foamMat);
-  backCushion.position.set(0, 0.82, -0.18);
+  const backCushion = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, 0.16), foamMat);
+  backCushion.position.set(0, 0.865, -0.19);
   addInkOutline(backCushion, 0.03);
 
   sofaGroup.add(sofaBase, sofaBack, armL, armR, cushion1, cushion2, backCushion);
@@ -795,17 +795,17 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
     igBadge.visible = showBadges;
     ytBadge.visible = showBadges;
     igBadge.position.set(
-      -1.15 + Math.sin(tSec * 1.1) * 0.1,
-      2.05 + Math.sin(frame * 0.09) * 0.16,
-      -2.2 + Math.cos(tSec * 0.9) * 0.15
+      -1.65 + Math.sin(tSec * 1.1) * 0.06,
+      2.18 + Math.sin(frame * 0.09) * 0.12,
+      -2.45 + Math.cos(tSec * 0.9) * 0.1
     );
-    igBadge.rotation.z = Math.sin(frame * 0.06) * 0.12;
+    igBadge.rotation.z = Math.sin(frame * 0.06) * 0.1;
     ytBadge.position.set(
-      1.15 + Math.cos(tSec * 1.05) * 0.1,
-      2.15 + Math.cos(frame * 0.085) * 0.16,
-      -2.2 + Math.sin(tSec * 0.95) * 0.15
+      1.65 + Math.cos(tSec * 1.05) * 0.06,
+      2.22 + Math.cos(frame * 0.085) * 0.12,
+      -2.45 + Math.sin(tSec * 0.95) * 0.1
     );
-    ytBadge.rotation.z = Math.cos(frame * 0.06) * -0.11;
+    ytBadge.rotation.z = Math.cos(frame * 0.06) * -0.1;
 
     studioHalo.scale.setScalar(1 + Math.sin(tSec * 2.4) * 0.08);
     studioHalo.rotation.z = tSec * 0.25;
@@ -907,39 +907,40 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
         karkhanaBeamMat.opacity = 0.14;
         karkhanaBeam.position.x = -0.8 + Math.sin(tSec * 0.5) * 0.18;
         karkhanaClock.setHours(10.0);
-        backCushion.position.y = 0.82;
+        backCushion.position.y = 0.865;
         moteColor = "#FEF08A";
         moteOpacity = 0.42;
       } else {
         const tlU = Math.min(1, (frame - CUTS.S5_START) / (CUTS.S6_START - CUTS.S5_START));
         karkhanaClock.setHours(3.0 + tlU * 4.0);
-        shadowLen = 1.0 + tlU * 1.1;
+        shadowLen = 1.0 + tlU * 1.0;
 
         const cAf = new THREE.Color("#FFF0D6");
-        const cSu = new THREE.Color("#FF8C42");
-        const cEv = new THREE.Color("#2F3E60");
+        const cSu = new THREE.Color("#FFB26B");
+        const cEv = new THREE.Color("#8FA8D8");
         const curColor = tlU < 0.5 ? cAf.lerp(cSu, tlU * 2) : cSu.clone().lerp(cEv, (tlU - 0.5) * 2);
 
         keyLight.color.copy(curColor);
-        keyLight.intensity = 1.25 - tlU * 0.55;
-        keyLight.position.set(SET_ORIGIN.KARKHANA[0] - 3.0 - tlU * 1.8, 5.5 - tlU * 1.8, 4.5);
+        keyLight.intensity = Math.max(0.95, 1.3 - tlU * 0.32);
+        keyLight.position.set(SET_ORIGIN.KARKHANA[0] - 3.0 - tlU * 1.5, 5.5 - tlU * 1.2, 4.5);
         karkhanaSun.color.copy(curColor);
-        karkhanaSun.intensity = 1.0 - tlU * 0.4;
-        karkhanaSun.position.set(SET_ORIGIN.KARKHANA[0] - 4.0 - tlU * 2.0, 5.5 - tlU * 2.2, 4.0);
+        karkhanaSun.intensity = Math.max(0.75, 1.05 - tlU * 0.25);
+        karkhanaSun.position.set(SET_ORIGIN.KARKHANA[0] - 4.0 - tlU * 1.5, 5.5 - tlU * 1.4, 4.0);
         ambientLight.color.copy(curColor);
-        ambientLight.intensity = 0.72 - tlU * 0.22;
+        ambientLight.intensity = Math.max(0.65, 0.78 - tlU * 0.12);
+        rimLight.intensity = 0.55;
 
         karkhanaBeamMat.color.copy(curColor);
-        karkhanaBeamMat.opacity = Math.max(0.04, 0.18 - tlU * 0.12);
+        karkhanaBeamMat.opacity = Math.max(0.08, 0.18 - tlU * 0.08);
         karkhanaBeam.position.x = -0.8 + tlU * 1.1;
         karkhanaBeam.rotation.z = -0.42 - tlU * 0.28;
 
-        // Cushion seats onto sofa when released by hands at frame 1052..1065
-        const dropU = Math.min(1, Math.max(0, (frame - 1052) / 13));
-        const settle = Math.sin(dropU * Math.PI) * 0.04;
-        backCushion.position.y = 0.82 - settle;
-        moteColor = tlU < 0.65 ? "#FDBA74" : "#93C5FD";
-        moteOpacity = 0.46 - tlU * 0.14;
+        // Cushion seats flush onto sofa base when released at frame 1050 (0:35)
+        const dropU = Math.min(1, Math.max(0, (frame - 1050) / 14));
+        const settle = Math.sin(dropU * Math.PI) * 0.025;
+        backCushion.position.y = 0.865 - settle;
+        moteColor = tlU < 0.65 ? "#FDBA74" : "#BAE6FD";
+        moteOpacity = 0.44 - tlU * 0.08;
       }
     }
 
@@ -1020,14 +1021,14 @@ export function createDay14World(scene: THREE.Scene): Day14WorldHandle {
       }
 
       if (jt && act.cushionHeld) {
-        // Cushion moves accurately between both hands instead of floating statically!
+        // Single foam cushion carried cleanly between both hands with zero intersection
         backCushion.visible = false;
         const heldCushion = makeHeldCushionProp();
         const mid = jt.handR.clone().add(jt.handL).multiplyScalar(0.5);
         heldCushion.position.copy(mid);
         const span = jt.handL.clone().sub(jt.handR);
         heldCushion.rotation.y = Math.atan2(-span.z, span.x);
-        heldCushion.rotation.x = 0.22;
+        heldCushion.rotation.x = 0.08;
         charGroup.add(heldCushion);
       }
 

@@ -111,39 +111,39 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
   // 1. [0-240f] Hook (Set A: Studio Stage)
   // =========================================================
   if (frame < CUTS.S2_START) {
-    // Shot 1A (0-90f): Intro — holds glowing phone close (0-32f), then steps forward excitedly waving & pointing
+    // Shot 1A (0-90f): Centered intro — holds glowing phone to side without blocking face, steps forward waving & grinning
     if (frame < 90) {
-      const pullReveal = smooth((frame - 24) / 40);
-      const walkProg = smooth((frame - 20) / 55);
-      const stepZ = mix(-0.22, 0.12, walkProg);
+      const pullReveal = smooth((frame - 20) / 40);
+      const walkProg = smooth((frame - 16) / 55);
+      const stepZ = mix(-0.18, 0.12, walkProg);
       const wave = Math.sin(frame * 0.28) * 0.28;
-      const phoneDrop = smooth((frame - 36) / 20);
+      const phoneDrop = smooth((frame - 48) / 20);
 
-      const facePreset = frame < 44 ? FACE_PRESETS.shocked : FACE_PRESETS.grin;
+      const facePreset = frame < 38 ? FACE_PRESETS.shocked : FACE_PRESETS.grin;
       const handR: V3 = [
-        mix(-0.22, -0.58 + wave * 0.4, phoneDrop),
-        mix(1.94, 2.38 + Math.abs(wave) * 0.25 + talkBob, phoneDrop),
-        mix(0.68, 0.46, phoneDrop),
+        mix(-0.54, -0.62 + wave * 0.36, phoneDrop),
+        mix(1.94, 2.36 + Math.abs(wave) * 0.22 + talkBob, phoneDrop),
+        mix(0.56, 0.44, phoneDrop),
       ];
       const handL: V3 = [
         0.54 + Math.cos(frame * 0.24) * 0.14,
         1.64 + Math.sin(frame * 0.26) * 0.18 + talkBob,
-        0.38 + rms * 0.18,
+        0.4 + rms * 0.16,
       ];
 
-      const squashY = 1 + Math.sin(walkProg * Math.PI * 2) * 0.045;
+      const squashY = 1 + Math.sin(walkProg * Math.PI * 2) * 0.04;
       const pose = stepStance(
-        mix(0.18, -0.06, pullReveal),
+        mix(0.12, -0.04, pullReveal),
         lipFace(facePreset, frame, true),
         handR,
         handL,
         {
-          hipsY: 1.21 + Math.abs(Math.sin(frame * 0.22)) * 0.035,
-          shiftX: Math.sin(frame * 0.12) * 0.08,
+          hipsY: 1.21 + Math.abs(Math.sin(frame * 0.22)) * 0.03,
+          shiftX: Math.sin(frame * 0.12) * 0.07,
           stepPhase: frame * 0.24,
-          stepAmp: frame < 75 ? 0.22 : 0.08,
-          lean: [Math.sin(frame * 0.14) * 0.06, 0.08 + rms * 0.1],
-          head: { tilt: headTalkTilt, dy: breath + talkBob * 0.5, turn: mix(-0.1, 0.05, pullReveal) },
+          stepAmp: frame < 75 ? 0.2 : 0.08,
+          lean: [Math.sin(frame * 0.14) * 0.05, 0.07 + rms * 0.09],
+          head: { tilt: headTalkTilt, dy: breath + talkBob * 0.5, turn: mix(-0.06, 0.04, pullReveal) },
         }
       );
 
@@ -153,9 +153,9 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
           cast: HERO_CAST,
           at: [AT.HERO_STUDIO[0], AT.HERO_STUDIO[1], stepZ],
           pose,
-          phoneHand: frame < 52 ? "R" : undefined,
+          phoneHand: frame < 58 ? "R" : undefined,
           phoneMode: "camera",
-          phoneGlow: frame < 52,
+          phoneGlow: frame < 58,
           squash: [1 / Math.sqrt(squashY), squashY, 1 / Math.sqrt(squashY)],
         },
       ];
@@ -207,23 +207,23 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
   // 2. [240-480f] Milestone Flex (Set A: Studio Stage)
   // =========================================================
   if (frame < CUTS.S3_START) {
-    // Shot 2A (240-320f): Over-the-Shoulder looking at phone in left hand, right hand pointing/tapping
+    // Shot 2A (240-320f): Front-facing milestone reveal — holds glowing phone toward camera, points with right hand
     if (frame < 320) {
       const dt = frame - 240;
-      const tap = Math.sin(dt * 0.26) * 0.12;
+      const tap = Math.sin(dt * 0.26) * 0.14;
       const weight = Math.sin(dt * 0.11) * 0.1;
       const pose = stepStance(
-        0.34 + weight * 0.4,
+        0.12 + weight * 0.35,
         lipFace(FACE_PRESETS.grin, frame, true),
-        [-0.12, 1.92 + tap, 0.64],
-        [0.42, 1.94 + Math.cos(dt * 0.16) * 0.05, 0.58],
+        [-0.44, 1.88 + tap + talkBob, 0.64],
+        [0.5, 1.94 + Math.cos(dt * 0.16) * 0.05, 0.58],
         {
           hipsY: 1.2 + breath * 0.5,
           shiftX: weight,
           stepPhase: dt * 0.15,
           stepAmp: 0.12,
-          lean: [weight * 0.4, 0.1 + rms * 0.08],
-          head: { turn: -0.14, tilt: 0.06 + headTalkTilt * 0.6 },
+          lean: [weight * 0.35, 0.08 + rms * 0.08],
+          head: { turn: -0.06, tilt: 0.05 + headTalkTilt * 0.6 },
         }
       );
       return [
@@ -233,7 +233,7 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
           at: AT.HERO_STUDIO,
           pose,
           phoneHand: "L",
-          phoneMode: "view",
+          phoneMode: "camera",
           phoneGlow: true,
         },
       ];
@@ -475,36 +475,36 @@ export function activeActorsForFrame(frame: number): CharacterActor[] {
   // 5. [990-1170f] Punchline 3:00 PM -> 7:00 PM (Set C: Sofa Factory)
   // =========================================================
   if (frame < CUTS.S6_START) {
-    // 5a (990-1065): Carries cushion with both hands, steps to sofa & presses it into place
+    // 5a (990-1065): Carries single foam cushion cleanly in both hands, steps beside sofa & places it at 0:35 (1050f)
     if (frame < CUTS.S5_TIRED) {
       const dt = frame - CUTS.S5_START;
-      const u = smooth(dt / 65);
-      const pressPulse = dt > 45 ? Math.sin(((dt - 45) / 20) * Math.PI) : 0;
-      const liftY = mix(1.88, 1.38, u) - pressPulse * 0.12;
-      const stepForward = smooth(dt / 45);
-      const sy = 1 - pressPulse * 0.08;
+      const u = smooth(dt / 60);
+      const pressPulse = dt > 44 ? Math.sin(((dt - 44) / 20) * Math.PI) : 0;
+      const liftY = mix(1.78, 1.44, u) - pressPulse * 0.1;
+      const stepForward = smooth(dt / 44);
+      const sy = 1 - pressPulse * 0.07;
 
       const pose = stepStance(
-        -0.34,
+        -0.32,
         lipFace(FACE_PRESETS.focused, frame, true),
-        [-0.36, liftY, 0.72],
-        [0.36, liftY, 0.72],
+        [-0.3, liftY, 0.66],
+        [0.3, liftY, 0.66],
         {
-          hipsY: 1.19 - pressPulse * 0.08,
-          shiftZ: mix(-0.15, 0.18, stepForward),
+          hipsY: 1.19 - pressPulse * 0.07,
+          shiftZ: mix(-0.18, 0.04, stepForward),
           stepPhase: stepForward * Math.PI,
-          stepAmp: stepForward < 0.95 ? 0.22 : 0.04,
-          lean: [0, 0.08 + u * 0.14 + pressPulse * 0.08],
-          head: { tilt: 0.1 + headTalkTilt * 0.5 },
+          stepAmp: stepForward < 0.95 ? 0.2 : 0.04,
+          lean: [0, 0.06 + u * 0.12 + pressPulse * 0.06],
+          head: { tilt: 0.08 + headTalkTilt * 0.5 },
         }
       );
       return [
         {
           id: "hero",
           cast: HERO_CAST,
-          at: [AT.HERO_KARKHANA[0] + mix(-0.1, 0.12, stepForward), AT.HERO_KARKHANA[1], AT.HERO_KARKHANA[2] + 0.1],
+          at: [AT.HERO_KARKHANA[0] + mix(-0.18, 0.02, stepForward), AT.HERO_KARKHANA[1], AT.HERO_KARKHANA[2] - 0.05],
           pose,
-          cushionHeld: dt < 62,
+          cushionHeld: dt < 60,
           squash: [1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy)],
         },
       ];

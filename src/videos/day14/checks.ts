@@ -1,4 +1,4 @@
-// Smoke, pacing & NDC headroom checks for Day14ViewsShort (runs in Node via esbuild, zero Chromium)
+// Smoke, front-camera lock, headroom & badge separation checks for Day14ViewsShort (Node via esbuild)
 import * as THREE from "three";
 import { AT, CUTS, DAY14_FPS, DAY14_FRAMES, day14Cameras, type CamPose } from "./timeline";
 import { activeActorsForFrame } from "./acting";
@@ -43,61 +43,58 @@ function checkFraming(
   return { top, feet };
 }
 
-function checkFocusInFrame(label: string, pose: CamPose, focusPt: readonly [number, number, number]) {
-  const p = projectNDC(pose, ASPECT, focusPt);
+// 1. Verify handheld drift AND strict front-of-character camera lock across ALL frames
+for (let f = 0; f < DAY14_FRAMES; f += 5) {
+  const pose = day14Cameras(f);
+  const act = activeActorsForFrame(f)[0];
   assert(
-    Math.abs(p.x) < 0.85 && Math.abs(p.y) < 0.85 && p.z < 1,
-    `${label} focus out of frame: ${JSON.stringify(p)}`
+    pose.pos[2] > act.at[2] + 1.8,
+    `Back-of-head / close clip risk at frame ${f}: cam.z=${pose.pos[2]}, actor.z=${act.at[2]}`
   );
+  if (f + 15 < DAY14_FRAMES) {
+    const b = day14Cameras(f + 15);
+    const delta = Math.hypot(pose.pos[0] - b.pos[0], pose.pos[1] - b.pos[1], pose.pos[2] - b.pos[2]);
+    assert(delta > 0.008, `Camera froze between frame ${f} and ${f + 15} (delta=${delta})`);
+  }
 }
 
-// Verify handheld drift & dynamic motion across every 15-frame window
-for (let f = 0; f < DAY14_FRAMES - 15; f += 15) {
-  const a = day14Cameras(f);
-  const b = day14Cameras(f + 15);
-  const delta = Math.hypot(
-    a.pos[0] - b.pos[0],
-    a.pos[1] - b.pos[1],
-    a.pos[2] - b.pos[2]
-  );
-  assert(delta > 0.008, `Camera froze between frame ${f} and ${f + 15} (delta=${delta})`);
-}
-
-// Scene 1: Dynamic Intro (phone close-up -> pull-back reveal -> low-angle -> MCU zoom)
-checkFocusInFrame("S1_intro_phone", day14Cameras(20), [AT.HERO_STUDIO[0] + 0.15, AT.HERO_STUDIO[1] + 1.15, AT.HERO_STUDIO[2] + 0.35]);
-checkFraming("S1_reveal", day14Cameras(82), AT.HERO_STUDIO, 0.84);
+// 2. Scene 1: Opening hook centered at frame 0 + cuts cleanly framed
+checkFraming("S1_frame0", day14Cameras(0), AT.HERO_STUDIO, 0.82);
+checkFraming("S1_frame15", day14Cameras(15), AT.HERO_STUDIO, 0.82);
 checkFraming("S1_lowAngle", day14Cameras(125), AT.HERO_STUDIO, 0.84);
-checkFraming("S1_mcuZoom", day14Cameras(210), AT.HERO_STUDIO, 0.88, -1.15);
+checkFraming("S1_mcuZoom", day14Cameras(210), AT.HERO_STUDIO, 0.84);
 
-// Scene 2: OTS -> Low-Angle Jump -> Side Tracking
-checkFocusInFrame("S2_ots", day14Cameras(280), [AT.HERO_STUDIO[0] + 0.25, AT.HERO_STUDIO[1] + 1.18, AT.HERO_STUDIO[2] + 0.4]);
+// 3. Scene 2: Front-locked Milestone Flex (z >= 4.4) + Jump
+assert(day14Cameras(270).pos[2] >= 4.4, "Scene 2a must keep camera z >= 4.4");
+checkFraming("S2_flex", day14Cameras(270), AT.HERO_STUDIO, 0.82);
 checkFraming("S2_jumpPrep", day14Cameras(350), AT.HERO_STUDIO, 0.82);
 checkFraming("S2_jumpPeak", day14Cameras(383), [AT.HERO_STUDIO[0], AT.HERO_STUDIO[1] + 0.38, AT.HERO_STUDIO[2]], 0.82);
 checkFraming("S2_sideTrack", day14Cameras(440), AT.HERO_STUDIO, 0.82);
 
-// Scene 3: Bedroom (MCU -> OTS -> Low-Angle -> Side Tracking)
-checkFocusInFrame("S3_nightMCU", day14Cameras(525), [AT.HERO_BEDROOM[0], AT.HERO_BEDROOM[1] + 1.25, AT.HERO_BEDROOM[2]]);
-checkFocusInFrame("S3_nightOTS", day14Cameras(605), [AT.HERO_BEDROOM[0] + 0.12, AT.HERO_BEDROOM[1] + 1.0, AT.HERO_BEDROOM[2] + 0.45]);
-checkFraming("S3_morningLow", day14Cameras(695), AT.HERO_BEDROOM, 0.85, -1.1);
-checkFraming("S3_morningTrack", day14Cameras(750), AT.HERO_BEDROOM, 0.85, -1.1);
+// 4. Scene 3: Bedroom front-side views (never behind character)
+checkFraming("S3_nightA", day14Cameras(525), AT.HERO_BEDROOM, 0.82);
+checkFraming("S3_nightB", day14Cameras(605), AT.HERO_BEDROOM, 0.82);
+checkFraming("S3_morningLow", day14Cameras(695), AT.HERO_BEDROOM, 0.82);
+checkFraming("S3_morningTrack", day14Cameras(750), AT.HERO_BEDROOM, 0.82);
 
-// Scene 4: Karkhana (Side Tracking -> OTS -> Low-Angle)
+// 5. Scene 4: Karkhana front-side 3/4 views facing brick wall
 checkFraming("S4_sideTrack", day14Cameras(815), AT.HERO_KARKHANA, 0.82);
-checkFocusInFrame("S4_ots", day14Cameras(890), [AT.HERO_KARKHANA[0] - 0.1, AT.HERO_KARKHANA[1] + 1.15, AT.HERO_KARKHANA[2] + 0.45]);
+checkFraming("S4_front34", day14Cameras(890), AT.HERO_KARKHANA, 0.82);
 checkFraming("S4_lowAngle", day14Cameras(955), AT.HERO_KARKHANA, 0.82);
 
-// Scene 5: Punchline (MCU cushion carry -> Wide Pullback)
-checkFraming("S5_mcuCarry", day14Cameras(1030), AT.HERO_KARKHANA, 0.85, -1.12);
+// 6. Scene 5: Punchline cushion carry -> seated at 0:35 (1050f) -> evening wipe
+checkFraming("S5_carry", day14Cameras(1020), AT.HERO_KARKHANA, 0.82);
 checkFraming("S5_pullback", day14Cameras(1140), AT.HERO_KARKHANA, 0.82);
+assert(activeActorsForFrame(1020)[0].cushionHeld === true, "Scene 5a must hold cushion before 1050f");
+assert(activeActorsForFrame(1050)[0].cushionHeld === false, "Scene 5a must release cushion at 1050f (0:35)");
 
-// Scene 6: CTA Ending — feet above bottom CTA buttons
-checkFraming("S6_walk", day14Cameras(1210), AT.HERO_CTA, 0.82, -0.78);
-checkFraming("S6_followLow", day14Cameras(1300), AT.HERO_CTA, 0.82, -0.76);
-const s6 = checkFraming("S6_shareMCU", day14Cameras(1400), AT.HERO_CTA, 0.82, -0.76);
+// 7. Scene 6: CTA Ending — feet above bottom CTA buttons & IG/YT badges clear of head
+checkFraming("S6_walk", day14Cameras(1210), AT.HERO_CTA, 0.82, -0.76);
+checkFraming("S6_followLow", day14Cameras(1290), AT.HERO_CTA, 0.82, -0.74);
+const s6 = checkFraming("S6_shareMCU", day14Cameras(1400), AT.HERO_CTA, 0.82, -0.74);
 
-// Verify actor props & locomotion states exist as expected
-assert(activeActorsForFrame(10)[0].phoneHand === "R", "Intro must show glowing phone in R hand");
-assert(activeActorsForFrame(1010)[0].cushionHeld === true, "Scene 5a must attach cushion to hands");
-assert(activeActorsForFrame(383)[0].squash !== undefined, "Jump must apply squash & stretch");
+const igNdc = projectNDC(day14Cameras(1190), ASPECT, [-1.65, 2.18, -2.45]);
+const headNdc = projectNDC(day14Cameras(1190), ASPECT, [AT.HERO_CTA[0], AT.HERO_CTA[1] + 1.5, AT.HERO_CTA[2]]);
+assert(Math.abs(igNdc.x - headNdc.x) > 0.25, `IG icon too close to head in NDC: ig=${igNdc.x}, head=${headNdc.x}`);
 
-console.log("Day14ViewsShort checks PASSED! S6 feet.y =", s6.feet.y);
+console.log("Day14ViewsShort checks PASSED! S6 feet.y =", s6.feet.y, "IG separation =", Math.abs(igNdc.x - headNdc.x).toFixed(3));

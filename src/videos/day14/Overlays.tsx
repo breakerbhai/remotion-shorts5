@@ -28,15 +28,17 @@ interface BeatPop {
 
 function getBeatPop(frame: number): BeatPop | null {
   const beats: BeatPop[] = [
-    { label: "🚀 VIEWS SPIKE!", accent: "#22C55E", start: CUTS.S1_ZOOM, end: CUTS.S2_START - 6 },
-    { label: "↻ REFRESHING...", accent: "#38BDF8", start: 540, end: 580 },
-    { label: "↻ +800 VIEWS", accent: "#38BDF8", start: 594, end: 634 },
-    { label: "↻ +2.4K VIEWS", accent: "#5CC8FF", start: 645, end: 686 },
-    { label: "☀️ STILL GROWING!", accent: "#F59E0B", start: 726, end: 774 },
+    // Bedroom phone swipe animations (0:17 - 0:22 / frames 520-668)
+    { label: "↻ REFRESHING...", accent: "#38BDF8", start: 520, end: 562 },
+    { label: "↻ +800 VIEWS", accent: "#38BDF8", start: 578, end: 620 },
+    { label: "↻ +2.4K VIEWS", accent: "#5CC8FF", start: 632, end: 672 },
+    { label: "☀️ STILL GROWING!", accent: "#F59E0B", start: 724, end: 774 },
+    // Karkhana sneak checks (0:27 - 0:32)
     { label: "👀 SNEAK CHECK", accent: "#FACC15", start: 834, end: 876 },
     { label: "📱 +1.5K MORE!", accent: "#4ADE80", start: 891, end: 932 },
     { label: "🔥 VIRAL PUSH", accent: "#FB923C", start: 945, end: 984 },
-    { label: "🛋️ SOFA DONE ✓", accent: "#22C55E", start: 1038, end: 1155 },
+    // Delayed until final cushion is fully seated at 0:35 (frame 1050)
+    { label: "🛋️ SOFA DONE ✓", accent: "#22C55E", start: 1050, end: 1155 },
   ];
   for (const b of beats) {
     if (frame >= b.start && frame < b.end) return b;
