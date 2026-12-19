@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#141812" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="description" content="India Ki Fauj — Live Interactive Border Base (Day 2: Red Alert)" />
+    <title>India Ki Fauj · Live Border Base</title>
+  </head>
+  <body>
+    <canvas id="world-canvas" aria-label="India Ki Fauj Open Border World"></canvas>
+
+    <!-- HUD Overlay -->
+    <div id="hud" class="hud">
+      <!-- Top Counter + Goal Progress + Search Trigger -->
+      <header class="hud-top">
+        <div class="top-left-stack">
+          <div class="score-pill" role="status" aria-live="polite">
+            <span class="score-india">
+              <span class="flag-dot" aria-hidden="true">🇮🇳</span>
+              <strong id="jawan-count">342</strong> JAWANS DEPLOYED
+            </span>
+            <span class="vs-sep">·</span>
+            <span class="score-goal">
+              <strong id="goal-count">342 / 500</strong> 🚀
+            </span>
+          </div>
+
+          <div class="goal-bar-wrap" aria-label="BrahMos and Rafale Unlock Progress">
+            <div class="goal-bar-track">
+              <div id="goal-bar-fill" class="goal-bar-fill" style="width: 68.4%"></div>
+            </div>
+            <span id="goal-bar-label" class="goal-bar-label">500 = BRAHMOS + RAFALE</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="open-search-btn" class="btn-search-toggle" type="button">
+            <span aria-hidden="true">🔍</span>
+            <span>Find My Soldier</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Expandable Search Bar -->
+      <section id="search-panel" class="search-panel hidden" aria-label="Find My Soldier">
+        <form id="search-form" class="search-form" autocomplete="off">
+          <div class="input-wrap">
+            <span class="at-prefix">@</span>
+            <input
+              id="search-input"
+              type="text"
+              inputmode="text"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Search @username or name..."
+              aria-label="Instagram username or display name"
+            />
+            <button id="clear-search-btn" class="btn-clear hidden" type="button" aria-label="Clear">✕</button>
+          </div>
+          <button class="btn-go" type="submit">Find</button>
+          <button id="close-search-btn" class="btn-close-panel" type="button" aria-label="Close search">✕</button>
+        </form>
+        <div id="search-suggestions" class="search-suggestions hidden"></div>
+        <div id="search-error" class="search-error hidden" role="alert"></div>
+      </section>
+
+      <!-- Right Side Zoom & Camera Controls -->
+      <aside class="cam-controls" aria-label="Camera controls">
+        <button id="zoom-in-btn" class="btn-cam" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-out-btn" class="btn-cam" type="button" aria-label="Zoom out">−</button>
+        <button id="reset-cam-btn" class="btn-cam btn-cam-text" type="button" title="Reset overview">ALL</button>
+      </aside>
+
+      <!-- Bottom HUD: Live Status Card + CTA -->
+      <footer class="hud-bottom">
+        <article id="status-card" class="status-card hidden" aria-live="polite">
+          <div class="status-card-header">
+            <div class="status-identity">
+              <div class="status-badge-row">
+                <span class="status-slot" id="card-slot">Jawan #1</span>
+                <span class="status-username" id="card-username">@indiakifauj_in</span>
+                <span class="status-joined" id="card-display-name">India Ki Fauj</span>
+              </div>
+              <div class="status-role" id="card-role">Rifleman · INSAS Rifle</div>
+            </div>
+            <button id="free-cam-btn" class="btn-free-cam" type="button">Free Cam</button>
+          </div>
+          <div class="status-activity" id="card-activity">🎖️ Saluting Tiranga · Ready for Screenshot</div>
+        </article>
+
+        <div class="bottom-row">
+          <div id="drag-hint" class="drag-hint">Drag to explore · Pinch to zoom · Tap any jawan</div>
+          <a
+            class="btn-follow-cta"
+            href="https://www.instagram.com/indiakifauj_in/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Follow & Comment Name to Join
+          </a>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Loading Splash -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-card">
+        <div class="tricolor-bar">
+          <span class="tc-saffron"></span>
+          <span class="tc-white"></span>
+          <span class="tc-green"></span>
+        </div>
+        <div class="loading-title">INDIA KI FAUJ</div>
+        <div class="loading-sub">Deploying 342+ Jawans on Zero-Overlap Border Base...</div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
