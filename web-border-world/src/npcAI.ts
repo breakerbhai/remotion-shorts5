@@ -8,7 +8,7 @@ import {
   type SoldierHandle,
   type SoldierLoadout,
 } from "../../src/kit/military";
-import npcsRaw from "../../src/data/npcs.json";
+import npcsRaw from "./data/npcs.json";
 import type { BattlefieldFX } from "./fx";
 
 export interface NpcEntry {
