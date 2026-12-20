@@ -779,12 +779,12 @@ def render_shot(scene_data, W, H, eye, target, fov, up=(0.0, 1.0, 0.0), rim_hex=
                     h_rim /= np.maximum(1e-6, np.linalg.norm(h_rim, axis=1, keepdims=True))
 
                     shininess = np.clip((1.0 - rgh) * 84.0 + 6.0, 6.0, 84.0)
-                    spec_str = (1.0 - rgh) * (0.22 + 0.58 * metal) + clearcoat * 0.45
+                    spec_str = (1.0 - rgh) * (0.20 + 0.52 * metal) + clearcoat * 0.45
                     spec_key = (np.maximum(0.0, np.sum(wnrm * h_key, axis=1)) ** shininess) * spec_str
-                    spec_rim = (np.maximum(0.0, np.sum(wnrm * h_rim, axis=1)) ** (shininess * 0.6)) * (spec_str * 1.35)
-                    fresnel = ((1.0 - ndotv) ** 2.6) * (0.35 + 0.45 * metal + 0.45 * clearcoat)
+                    spec_rim = (np.maximum(0.0, np.sum(wnrm * h_rim, axis=1)) ** (shininess * 0.6)) * (spec_str * 1.25)
+                    fresnel = ((1.0 - ndotv) ** 3.2) * (0.16 + 0.28 * (1.0 - rgh) + 0.42 * clearcoat)
 
-                    diff_light = amb * 0.72 + np.array([1.0, 0.96, 0.92], dtype=np.float32)[None, :] * ndotl_key[:, None] * 0.92 + rim_col[None, :] * ndotl_rim[:, None] * 0.95
+                    diff_light = amb * 0.58 + np.array([1.0, 0.96, 0.92], dtype=np.float32)[None, :] * ndotl_key[:, None] * 0.80 + rim_col[None, :] * ndotl_rim[:, None] * 0.85
                     spec_light = spec_key[:, None] * np.array([1.0, 0.97, 0.94], dtype=np.float32)[None, :] + (spec_rim[:, None] + fresnel[:, None]) * rim_col[None, :]
                     sheen_add = sheen_col[None, :] * ((1.0 - ndotv) ** 1.4)[:, None] * 1.3
                     col = albedo * bump_fac * diff_light + spec_light + sheen_add + emis_col[None, :]

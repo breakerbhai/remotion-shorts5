@@ -8,18 +8,19 @@
 import * as THREE from "three";
 
 export const RAFALE_PALETTE = {
-  airframeBase: "#5B646E",
-  seamDark: "#464E57",
-  seamLight: "#6A737D",
-  radome: "#2D333B",
+  airframeBase: "#434B54",
+  seamDark: "#30373F",
+  seamLight: "#525B66",
+  radome: "#242930",
   intakeThroat: "#0F1216",
   nozzleTitanium: "#25282E",
   afterburnerOuter: "#FF6A00",
+  afterburnerMid: "#FFA834",
   afterburnerCore: "#FFF3B0",
   canopyGlass: "#1F272E",
   canopyGoldTint: "#453A1E",
-  canopyFrame: "#3A4149",
-  missileBody: "#E5E7EB",
+  canopyFrame: "#30363D",
+  missileBody: "#D6DBE0",
   missileTrim: "#252A30",
   iafSaffron: "#F97316",
   iafSaffronWing: "#EA580C",
@@ -514,6 +515,71 @@ function buildFuelTank(mat: THREE.Material): THREE.Group {
   return g;
 }
 
+/**
+ * Builds a sleek sculpted dorsal spine fairing that blends smoothly from behind the canopy
+ * (`z = -0.32`) into the upper fuselage and tapers directly into the vertical stabilizer base (`z = +0.86`).
+ */
+function buildDorsalSpineGeometry(): THREE.BufferGeometry {
+  const stations: Array<[number, number, number]> = [
+    [-0.32, 0.088, 0.175], // blends flush behind canopy rear bow
+    [-0.12, 0.084, 0.215],
+    [0.16, 0.074, 0.215],
+    [0.44, 0.056, 0.205],
+    [0.68, 0.034, 0.195], // merges cleanly into tail fin root
+    [0.92, 0.014, 0.165],
+  ];
+
+  const nx = 8;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const cols = nx + 1;
+
+  for (let s = 0; s < stations.length; s++) {
+    const [z, hw, peakY] = stations[s];
+    for (let xi = 0; xi <= nx; xi++) {
+      const ux = (xi / nx) * 2 - 1; // -1 .. +1
+      const px = ux * hw;
+      // Smooth bell-shaped spine ridge curving down to fuselage top (~0.13)
+      const baseFuseY = 0.13;
+      const ridge = Math.pow(Math.cos((ux * Math.PI) / 2), 1.35);
+      const py = baseFuseY + (peakY - baseFuseY) * ridge;
+      positions.push(px, py, z);
+      uvs.push((px + HALF_SPAN) / SPAN, 1 - (z + HALF_LEN) / LENGTH);
+    }
+  }
+
+  for (let s = 0; s < stations.length - 1; s++) {
+    for (let xi = 0; xi < nx; xi++) {
+      const a = s * cols + xi;
+      const b = s * cols + (xi + 1);
+      const c = (s + 1) * cols + (xi + 1);
+      const d = (s + 1) * cols + xi;
+      indices.push(a, d, b, b, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Creates a soft axial flame-fade texture for additive afterburner cones (bright at base v=0, fades to 0 at tip v=1). */
+function createAfterburnerFlameTexture(): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(64, 128);
+  const g = ctx.createLinearGradient(0, 128, 0, 0);
+  g.addColorStop(0.0, "rgba(255,255,255,1.0)");
+  g.addColorStop(0.28, "rgba(255,240,210,0.72)");
+  g.addColorStop(0.62, "rgba(255,190,120,0.28)");
+  g.addColorStop(1.0, "rgba(255,120,40,0.0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 128);
+  return makeTex(c, true);
+}
+
 /** Creates a soft horizontal gradient texture for translucent additive smoke/plume trails. */
 function createSmokeRibbonTexture(): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(64, 256);
@@ -564,6 +630,7 @@ export function createRafaleJet(options: RafaleJetOptions = {}): THREE.Group {
   const textures = createRafaleTextureBundle();
   const insignia = createIafInsigniaTextures();
   const smokeTex = createSmokeRibbonTexture();
+  const flameTex = createAfterburnerFlameTexture();
 
   const disposables: Array<{ dispose: () => void }> = [
     textures.map,
@@ -572,17 +639,18 @@ export function createRafaleJet(options: RafaleJetOptions = {}): THREE.Group {
     insignia.roundelTex,
     insignia.finFlashTex,
     smokeTex,
+    flameTex,
   ];
 
-  // Matte blue-grey composite PBR material (zero shiny plastic look)
+  // Matte blue-grey composite PBR material (tactical low-vis IAF #434B54, zero plastic look)
   const airframeMat = new THREE.MeshStandardMaterial({
     map: textures.map,
     bumpMap: textures.bumpMap,
     bumpScale: 0.012,
     roughnessMap: textures.roughnessMap,
-    roughness: 0.62,
-    metalness: 0.42,
-    envMapIntensity: 1.1,
+    roughness: 0.68,
+    metalness: 0.38,
+    envMapIntensity: 1.05,
   });
 
   const radomeMat = new THREE.MeshStandardMaterial({
@@ -708,13 +776,10 @@ export function createRafaleJet(options: RafaleJetOptions = {}): THREE.Group {
   tailFin.castShadow = options.castShadow ?? true;
   airframe.add(tailFin);
 
-  // Dorsal spine fairing running forward from tail fin toward canopy
-  const spineGeo = new THREE.CapsuleGeometry(0.068, 0.92, 6, 12);
-  spineGeo.rotateX(Math.PI / 2);
-  spineGeo.scale(0.85, 0.95, 1.0);
+  // Tapered dorsal spine fairing blending smoothly from canopy into vertical stabilizer base
+  const spineGeo = buildDorsalSpineGeometry();
   disposables.push(spineGeo);
   const dorsalSpine = new THREE.Mesh(spineGeo, airframeMat);
-  dorsalSpine.position.set(0, 0.165, 0.16);
   airframe.add(dorsalSpine);
 
   // Vertical IAF tricolor fin flash on both sides of the tail stabilizer
@@ -789,25 +854,35 @@ export function createRafaleJet(options: RafaleJetOptions = {}): THREE.Group {
   canopyGroup.add(canopyGlass, canopyRim, frontBow, rearBow, seatHeadrest, helmet, visor);
   airframe.add(canopyGroup);
 
-  // 7. Twin exhaust petal nozzles (x = ±0.16, y = 0.02, z = +1.48 -> end at +1.60) + dynamic afterburners
+  // 7. Twin exhaust petal nozzles (x = ±0.16, y = 0.02, z = +1.48 -> end at +1.60) + soft 3-layer afterburners
   const abOuterMat = new THREE.MeshBasicMaterial({
+    map: flameTex,
     color: RAFALE_PALETTE.afterburnerOuter,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.48,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const abMidMat = new THREE.MeshBasicMaterial({
+    map: flameTex,
+    color: RAFALE_PALETTE.afterburnerMid,
+    transparent: true,
+    opacity: 0.56,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const abCoreMat = new THREE.MeshBasicMaterial({
+    map: flameTex,
     color: RAFALE_PALETTE.afterburnerCore,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.82,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  disposables.push(abOuterMat, abCoreMat);
+  disposables.push(abOuterMat, abMidMat, abCoreMat);
 
   const afterburnerGroup = new THREE.Group();
-  const abCones: Array<{ outer: THREE.Mesh; core: THREE.Mesh }> = [];
+  const abCones: Array<{ outer: THREE.Mesh; mid: THREE.Mesh; core: THREE.Mesh }> = [];
 
   for (const side of [-1, 1]) {
     const cx = side * 0.135;
@@ -834,21 +909,26 @@ export function createRafaleJet(options: RafaleJetOptions = {}): THREE.Group {
     }
     airframe.add(nozzleGroup);
 
-    // Dual additive afterburner plume cones
-    const outerGeo = new THREE.ConeGeometry(0.072, 0.56, 14);
+    // 3-layer soft additive afterburner plume cones with axial tip fade
+    const outerGeo = new THREE.ConeGeometry(0.072, 0.56, 16, 1, true);
     outerGeo.rotateX(Math.PI / 2);
     outerGeo.translate(0, 0, 0.28);
-    const coreGeo = new THREE.ConeGeometry(0.04, 0.36, 12);
+    const midGeo = new THREE.ConeGeometry(0.052, 0.44, 14, 1, true);
+    midGeo.rotateX(Math.PI / 2);
+    midGeo.translate(0, 0, 0.22);
+    const coreGeo = new THREE.ConeGeometry(0.032, 0.3, 12, 1, true);
     coreGeo.rotateX(Math.PI / 2);
-    coreGeo.translate(0, 0, 0.18);
-    disposables.push(outerGeo, coreGeo);
+    coreGeo.translate(0, 0, 0.15);
+    disposables.push(outerGeo, midGeo, coreGeo);
 
     const outer = new THREE.Mesh(outerGeo, abOuterMat);
     outer.position.set(cx, 0.015, 1.56);
+    const mid = new THREE.Mesh(midGeo, abMidMat);
+    mid.position.set(cx, 0.015, 1.56);
     const core = new THREE.Mesh(coreGeo, abCoreMat);
     core.position.set(cx, 0.015, 1.56);
-    afterburnerGroup.add(outer, core);
-    abCones.push({ outer, core });
+    afterburnerGroup.add(outer, mid, core);
+    abCones.push({ outer, mid, core });
   }
   flightFx.add(afterburnerGroup);
 
@@ -932,11 +1012,13 @@ export function createRafaleJet(options: RafaleJetOptions = {}): THREE.Group {
     afterburnerGroup.visible = level > 0.02;
     if (!afterburnerGroup.visible) return;
     const flicker = 0.92 + Math.sin(t * 42) * 0.08 + Math.cos(t * 27) * 0.05;
-    abOuterMat.opacity = Math.min(0.85, 0.55 * level);
-    abCoreMat.opacity = Math.min(0.95, 0.72 * level);
+    abOuterMat.opacity = Math.min(0.6, 0.42 * level);
+    abMidMat.opacity = Math.min(0.65, 0.52 * level);
+    abCoreMat.opacity = Math.min(0.88, 0.78 * level);
     for (const c of abCones) {
-      c.outer.scale.set(0.95 + level * 0.15, 0.95 + level * 0.15, level * flicker);
-      c.core.scale.set(0.95 + level * 0.1, 0.95 + level * 0.1, level * flicker);
+      c.outer.scale.set(0.95 + level * 0.12, 0.95 + level * 0.12, level * flicker);
+      c.mid.scale.set(0.95 + level * 0.1, 0.95 + level * 0.1, level * flicker);
+      c.core.scale.set(0.95 + level * 0.08, 0.95 + level * 0.08, level * flicker);
     }
   };
   applyAfterburner(0, options.afterburner ?? 0.65);

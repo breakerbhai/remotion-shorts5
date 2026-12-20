@@ -7,16 +7,16 @@
 import * as THREE from "three";
 
 export const B2_PALETTE = {
-  ramBase: "#2C3138",
-  ramLight: "#3A4048",
-  ramDark: "#20242A",
-  intakeLip: "#111317",
-  intakeThroat: "#07080B",
-  exhaustTile: "#2A2D34",
+  ramBase: "#1B1F25",
+  ramLight: "#272C34",
+  ramDark: "#13161A",
+  intakeLip: "#0E1014",
+  intakeThroat: "#060709",
+  exhaustTile: "#23262C",
   exhaustGlow: "#FF4500",
   canopyGlass: "#1C2226",
   canopyGoldSheen: "#3D3522",
-  canopyFrame: "#20242A",
+  canopyFrame: "#181B20",
   strobeRed: "#FF2222",
   strobeGreen: "#22FF66",
   rimLight: "#A8C8FF",
@@ -487,6 +487,63 @@ function buildFlyingWingBevelRim(): THREE.BufferGeometry {
   return geo;
 }
 
+/**
+ * Builds a sleek, organically blended dorsal S-duct nacelle fairing that tapers
+ * smoothly into the flying-wing upper skin along both its lateral skirts and aft slope.
+ */
+function buildBlendedNacelleFairing(side: -1 | 1, cx: number): THREE.BufferGeometry {
+  const nz = 18;
+  const nx = 14;
+  const zStart = -0.37;
+  const zEnd = 0.46;
+  const halfW = 0.24;
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let zi = 0; zi <= nz; zi++) {
+    const vz = zi / nz; // 0 = front intake lip, 1 = aft exhaust trough
+    const z = zStart + (zEnd - zStart) * vz;
+    // Smooth longitudinal envelope: rises cleanly behind intake, tapers gently into rear exhaust deck
+    const envZ = Math.pow(Math.sin(Math.pow(vz, 0.78) * Math.PI), 0.72) * (1 - vz * 0.22);
+    const localHalfW = halfW * (0.78 + 0.22 * Math.sin(vz * Math.PI));
+
+    for (let xi = 0; xi <= nx; xi++) {
+      const ux = (xi / nx) * 2 - 1; // -1 .. +1
+      const dx = ux * localHalfW;
+      const wx = cx + dx;
+      const wingY = airfoilHeights(wx, z).upper;
+      // Raised-cosine skirt tapers seamlessly to 0 at dx = ±localHalfW
+      const skirt = Math.pow(Math.cos((ux * Math.PI) / 2), 1.65);
+      // Slight S-duct inboard curve near middle
+      const crestH = 0.072 * envZ * skirt;
+      const wy = wingY + crestH - 0.004;
+      positions.push(dx, wy, z);
+      uvs.push((wx + HALF_SPAN) / SPAN, 1 - (z + HALF_LEN) / LENGTH);
+    }
+  }
+
+  const cols = nx + 1;
+  for (let zi = 0; zi < nz; zi++) {
+    for (let xi = 0; xi < nx; xi++) {
+      const a = zi * cols + xi;
+      const b = zi * cols + (xi + 1);
+      const c = (zi + 1) * cols + (xi + 1);
+      const d = (zi + 1) * cols + xi;
+      indices.push(a, d, b, b, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  void side;
+  return geo;
+}
+
 /** Builds a sculpted dorsal S-duct engine nacelle fairing + diamond sawtooth intake + recessed titanium exhaust trough. */
 function buildEngineNacelle(
   side: -1 | 1,
@@ -499,67 +556,56 @@ function buildEngineNacelle(
   const g = new THREE.Group();
   const cx = side * 0.58;
 
-  // 1. Sleek blended S-duct dorsal hump seated flush into the wing surface (z = -0.38 .. +0.44)
-  const humpGeo = new THREE.CapsuleGeometry(0.135, 0.62, 10, 20);
-  humpGeo.rotateX(Math.PI / 2);
-  humpGeo.scale(1.26, 0.42, 1.0);
-  const humpPos = humpGeo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < humpPos.count; i++) {
-    const py = humpPos.getY(i);
-    const pz = humpPos.getZ(i);
-    // Flatten underside and taper front/rear smoothly into wing camber
-    if (py < 0) humpPos.setY(i, py * 0.25);
-    if (pz < -0.32) humpPos.setY(i, humpPos.getY(i) * 0.68);
-  }
-  humpGeo.computeVertexNormals();
+  // 1. Organically blended dorsal S-duct fairing tapering cleanly into wing spine
+  const humpGeo = buildBlendedNacelleFairing(side, cx);
   const hump = new THREE.Mesh(humpGeo, airframeMat);
-  hump.position.set(cx, 0.145, 0.04);
+  hump.position.set(cx, 0, 0);
   hump.castShadow = true;
   hump.receiveShadow = true;
   g.add(hump);
 
-  // 2. Sharp diamond/sawtooth front air intake lip flush at front of nacelle (x = ±0.58, y = 0.16, z = -0.34)
+  // 2. Sharp diamond/sawtooth front air intake lip flush at front of nacelle (x = ±0.58, y = 0.16, z = -0.37)
   const lipShape = new THREE.Shape();
-  lipShape.moveTo(-0.165, -0.018);
-  lipShape.lineTo(-0.08, 0.068);
-  lipShape.lineTo(0.0, 0.038); // central W-splitter peak
-  lipShape.lineTo(0.08, 0.068);
-  lipShape.lineTo(0.165, -0.018);
-  lipShape.lineTo(0.09, -0.038);
-  lipShape.lineTo(-0.09, -0.038);
+  lipShape.moveTo(-0.155, -0.014);
+  lipShape.lineTo(-0.075, 0.056);
+  lipShape.lineTo(0.0, 0.03); // central W-splitter peak
+  lipShape.lineTo(0.075, 0.056);
+  lipShape.lineTo(0.155, -0.014);
+  lipShape.lineTo(0.085, -0.03);
+  lipShape.lineTo(-0.085, -0.03);
   lipShape.closePath();
 
   const hole = new THREE.Path();
-  hole.moveTo(-0.125, -0.014);
-  hole.lineTo(-0.075, 0.044);
-  hole.lineTo(0.0, 0.018);
-  hole.lineTo(0.075, 0.044);
-  hole.lineTo(0.125, -0.014);
-  hole.lineTo(0.07, -0.026);
-  hole.lineTo(-0.07, -0.026);
+  hole.moveTo(-0.118, -0.01);
+  hole.lineTo(-0.07, 0.038);
+  hole.lineTo(0.0, 0.016);
+  hole.lineTo(0.07, 0.038);
+  hole.lineTo(0.118, -0.01);
+  hole.lineTo(0.065, -0.022);
+  hole.lineTo(-0.065, -0.022);
   hole.closePath();
   lipShape.holes.push(hole);
 
   const lipGeo = new THREE.ExtrudeGeometry(lipShape, {
-    depth: 0.08,
+    depth: 0.075,
     bevelEnabled: true,
-    bevelThickness: 0.01,
-    bevelSize: 0.006,
+    bevelThickness: 0.008,
+    bevelSize: 0.005,
     bevelSegments: 2,
   });
   const intakeLip = new THREE.Mesh(lipGeo, intakeLipMat);
-  intakeLip.position.set(cx, 0.155, -0.39);
-  intakeLip.rotation.x = 0.14;
-  intakeLip.rotation.y = side * -0.16;
+  intakeLip.position.set(cx, 0.152, -0.39);
+  intakeLip.rotation.x = 0.12;
+  intakeLip.rotation.y = side * -0.14;
   g.add(intakeLip);
 
   // Dark S-duct recessed interior cavity + splitter vane
-  const throat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.068, 0.14), throatMat);
-  throat.position.set(cx, 0.152, -0.32);
+  const throat = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.058, 0.13), throatMat);
+  throat.position.set(cx, 0.15, -0.32);
   g.add(throat);
 
-  const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.062, 0.11), intakeLipMat);
-  splitter.position.set(cx, 0.156, -0.36);
+  const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.054, 0.1), intakeLipMat);
+  splitter.position.set(cx, 0.152, -0.36);
   g.add(splitter);
 
   // 3. Recessed Exhaust Trough on upper rear slope (x = ±0.58, y = 0.11, z = +0.58)
@@ -698,15 +744,15 @@ export function createB2Bomber(options: B2BomberOptions = {}): THREE.Group {
     contrailTex,
   ];
 
-  // 1. Anti-plastic matte metallic RAM composite material
+  // 1. Anti-plastic matte metallic RAM composite material (stealth charcoal composite)
   const airframeMat = new THREE.MeshStandardMaterial({
     map: textures.map,
     bumpMap: textures.bumpMap,
     bumpScale: 0.015,
     roughnessMap: textures.roughnessMap,
-    roughness: 0.68,
-    metalness: 0.58,
-    envMapIntensity: 1.15,
+    roughness: 0.78,
+    metalness: 0.54,
+    envMapIntensity: 1.05,
   });
 
   const intakeLipMat = new THREE.MeshStandardMaterial({
