@@ -499,64 +499,67 @@ function buildEngineNacelle(
   const g = new THREE.Group();
   const cx = side * 0.58;
 
-  // 1. Sleek blended S-duct dorsal hump centered at (x = ±0.58, y = 0.16, z = -0.25)
-  const humpGeo = new THREE.CapsuleGeometry(0.145, 0.72, 10, 20);
+  // 1. Sleek blended S-duct dorsal hump seated flush into the wing surface (z = -0.38 .. +0.44)
+  const humpGeo = new THREE.CapsuleGeometry(0.135, 0.62, 10, 20);
   humpGeo.rotateX(Math.PI / 2);
-  humpGeo.scale(1.22, 0.56, 1.08);
+  humpGeo.scale(1.26, 0.42, 1.0);
   const humpPos = humpGeo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < humpPos.count; i++) {
     const py = humpPos.getY(i);
-    if (py < 0) humpPos.setY(i, py * 0.35);
+    const pz = humpPos.getZ(i);
+    // Flatten underside and taper front/rear smoothly into wing camber
+    if (py < 0) humpPos.setY(i, py * 0.25);
+    if (pz < -0.32) humpPos.setY(i, humpPos.getY(i) * 0.68);
   }
   humpGeo.computeVertexNormals();
   const hump = new THREE.Mesh(humpGeo, airframeMat);
-  hump.position.set(cx, 0.16, -0.02);
+  hump.position.set(cx, 0.145, 0.04);
   hump.castShadow = true;
   hump.receiveShadow = true;
   g.add(hump);
 
-  // 2. Sharp diamond/sawtooth front air intake lip at (x = ±0.58, y = 0.16, z = -0.36)
+  // 2. Sharp diamond/sawtooth front air intake lip flush at front of nacelle (x = ±0.58, y = 0.16, z = -0.34)
   const lipShape = new THREE.Shape();
-  lipShape.moveTo(-0.17, -0.02);
-  lipShape.lineTo(-0.08, 0.08);
-  lipShape.lineTo(0.0, 0.045); // central W-splitter peak
-  lipShape.lineTo(0.08, 0.08);
-  lipShape.lineTo(0.17, -0.02);
-  lipShape.lineTo(0.09, -0.045);
-  lipShape.lineTo(-0.09, -0.045);
+  lipShape.moveTo(-0.165, -0.018);
+  lipShape.lineTo(-0.08, 0.068);
+  lipShape.lineTo(0.0, 0.038); // central W-splitter peak
+  lipShape.lineTo(0.08, 0.068);
+  lipShape.lineTo(0.165, -0.018);
+  lipShape.lineTo(0.09, -0.038);
+  lipShape.lineTo(-0.09, -0.038);
   lipShape.closePath();
 
   const hole = new THREE.Path();
-  hole.moveTo(-0.125, -0.015);
-  hole.lineTo(-0.075, 0.052);
-  hole.lineTo(0.0, 0.022);
-  hole.lineTo(0.075, 0.052);
-  hole.lineTo(0.125, -0.015);
-  hole.lineTo(0.07, -0.032);
-  hole.lineTo(-0.07, -0.032);
+  hole.moveTo(-0.125, -0.014);
+  hole.lineTo(-0.075, 0.044);
+  hole.lineTo(0.0, 0.018);
+  hole.lineTo(0.075, 0.044);
+  hole.lineTo(0.125, -0.014);
+  hole.lineTo(0.07, -0.026);
+  hole.lineTo(-0.07, -0.026);
   hole.closePath();
   lipShape.holes.push(hole);
 
   const lipGeo = new THREE.ExtrudeGeometry(lipShape, {
     depth: 0.08,
     bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.008,
+    bevelThickness: 0.01,
+    bevelSize: 0.006,
     bevelSegments: 2,
   });
   const intakeLip = new THREE.Mesh(lipGeo, intakeLipMat);
-  intakeLip.position.set(cx, 0.155, -0.42);
-  intakeLip.rotation.x = 0.16;
-  intakeLip.rotation.y = side * -0.14;
+  intakeLip.position.set(cx, 0.155, -0.39);
+  intakeLip.rotation.x = 0.14;
+  intakeLip.rotation.y = side * -0.16;
   g.add(intakeLip);
 
   // Dark S-duct recessed interior cavity + splitter vane
-  const throat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.18), throatMat);
-  throat.position.set(cx, 0.145, -0.34);
+  const throat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.068, 0.14), throatMat);
+  throat.position.set(cx, 0.152, -0.32);
   g.add(throat);
 
-  const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.075, 0.12), intakeLipMat);
-  splitter.position.set(cx, 0.155, -0.39);
+  const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.062, 0.11), intakeLipMat);
+  splitter.position.set(cx, 0.156, -0.36);
   g.add(splitter);
 
   // 3. Recessed Exhaust Trough on upper rear slope (x = ±0.58, y = 0.11, z = +0.58)
@@ -594,28 +597,29 @@ function buildEngineNacelle(
   return g;
 }
 
-/** Builds the 4-pane angled gold-tinted radar-reflective cockpit canopy at (0, 0.24, -0.58). */
+/** Builds the 4-pane angled gold-tinted radar-reflective cockpit canopy flush at (0, 0.24, -0.58). */
 function buildStealthCanopy(
   glassMat: THREE.Material,
   frameMat: THREE.Material,
   goldAccentMat: THREE.Material
 ): THREE.Group {
   const g = new THREE.Group();
-  g.position.set(0, 0.24, -0.58);
+  g.position.set(0, 0.21, -0.58);
 
-  // Sculpted dorsal cockpit fairing spine behind/around glass
+  // Sculpted dorsal cockpit fairing spine blending into wing surface
   const fairingGeo = new THREE.SphereGeometry(0.16, 18, 12);
-  fairingGeo.scale(1.1, 0.55, 1.9);
+  fairingGeo.scale(1.18, 0.44, 1.95);
   const fairing = new THREE.Mesh(fairingGeo, frameMat);
-  fairing.position.set(0, -0.04, 0.08);
+  fairing.position.set(0, -0.025, 0.06);
   g.add(fairing);
 
-  // 4 flat angled panes: [posX, posY, posZ, rotX, rotY, rotZ, width, height]
+  // 4 flush angled radar-stealth panes sloping cleanly forward-downward toward nose
+  // [posX, posY, posZ, rotX (+ leans top backward), rotY, rotZ, width, height]
   const panes: Array<[number, number, number, number, number, number, number, number]> = [
-    [-0.062, 0.014, -0.055, -0.58, 0.42, 0.24, 0.13, 0.14], // Front-left windshield
-    [0.062, 0.014, -0.055, -0.58, -0.42, -0.24, 0.13, 0.14], // Front-right windshield
-    [-0.125, -0.004, 0.055, -0.34, 1.05, 0.28, 0.13, 0.11], // Side-left pane
-    [0.125, -0.004, 0.055, -0.34, -1.05, -0.28, 0.13, 0.11], // Side-right pane
+    [-0.056, 0.022, -0.055, 0.88, 0.36, -0.22, 0.115, 0.135], // Front-left windshield
+    [0.056, 0.022, -0.055, 0.88, -0.36, 0.22, 0.115, 0.135], // Front-right windshield
+    [-0.118, 0.008, 0.045, 0.62, 1.05, -0.26, 0.12, 0.095], // Side-left pane
+    [0.118, 0.008, 0.045, 0.62, -1.05, 0.26, 0.12, 0.095], // Side-right pane
   ];
 
   for (const [px, py, pz, rx, ry, rz, w, h] of panes) {
@@ -623,28 +627,28 @@ function buildStealthCanopy(
     paneHolder.position.set(px, py, pz);
     paneHolder.rotation.set(rx, ry, rz);
 
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.012), glassMat);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.01), glassMat);
     const goldBack = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.92, h * 0.88), goldAccentMat);
-    goldBack.position.z = -0.007;
+    goldBack.position.z = -0.006;
 
     // Razor-thin matte frame dividers around each pane
-    const borderTop = new THREE.Mesh(new THREE.BoxGeometry(w + 0.012, 0.009, 0.016), frameMat);
+    const borderTop = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, 0.008, 0.014), frameMat);
     borderTop.position.y = h * 0.5;
-    const borderBot = new THREE.Mesh(new THREE.BoxGeometry(w + 0.012, 0.009, 0.016), frameMat);
+    const borderBot = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, 0.008, 0.014), frameMat);
     borderBot.position.y = -h * 0.5;
-    const borderSideL = new THREE.Mesh(new THREE.BoxGeometry(0.009, h, 0.016), frameMat);
+    const borderSideL = new THREE.Mesh(new THREE.BoxGeometry(0.008, h, 0.014), frameMat);
     borderSideL.position.x = -w * 0.5;
-    const borderSideR = new THREE.Mesh(new THREE.BoxGeometry(0.009, h, 0.016), frameMat);
+    const borderSideR = new THREE.Mesh(new THREE.BoxGeometry(0.008, h, 0.014), frameMat);
     borderSideR.position.x = w * 0.5;
 
     paneHolder.add(glass, goldBack, borderTop, borderBot, borderSideL, borderSideR);
     g.add(paneHolder);
   }
 
-  // Central windshield nose pillar divider
-  const centerStrut = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.14, 0.018), frameMat);
-  centerStrut.position.set(0, 0.022, -0.088);
-  centerStrut.rotation.x = -0.66;
+  // Flush central windshield nose pillar divider
+  const centerStrut = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.135, 0.014), frameMat);
+  centerStrut.position.set(0, 0.025, -0.062);
+  centerStrut.rotation.x = 0.88;
   g.add(centerStrut);
 
   return g;

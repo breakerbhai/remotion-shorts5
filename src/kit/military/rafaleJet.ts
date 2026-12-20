@@ -21,7 +21,8 @@ export const RAFALE_PALETTE = {
   canopyFrame: "#3A4149",
   missileBody: "#E5E7EB",
   missileTrim: "#252A30",
-  iafSaffron: "#FF9933",
+  iafSaffron: "#F97316",
+  iafSaffronWing: "#EA580C",
   iafWhite: "#FFFFFF",
   iafGreen: "#138808",
   strobeRed: "#FF2222",
@@ -106,9 +107,9 @@ function wingTeZ(absX: number): number {
 }
 
 /** Draws a crisp Indian Air Force tricolor roundel (Saffron / White / Green) at (cx, cy). */
-function drawIafRoundel(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number): void {
+function drawIafRoundel(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, saffronHex: string = RAFALE_PALETTE.iafSaffron): void {
   const rings: Array<[number, string]> = [
-    [radius, RAFALE_PALETTE.iafSaffron],
+    [radius, saffronHex],
     [radius * 0.68, RAFALE_PALETTE.iafWhite],
     [radius * 0.34, RAFALE_PALETTE.iafGreen],
   ];
@@ -241,7 +242,7 @@ export function createRafaleTextureBundle(): RafaleTextureBundle {
 
   // Painted IAF tricolor roundels on upper delta wings (x = ±0.66, z = +0.44)
   for (const side of [-1, 1]) {
-    drawIafRoundel(gAlb, toPxX(side * 0.66), toPxY(0.44), 40);
+    drawIafRoundel(gAlb, toPxX(side * 0.66), toPxY(0.44), 40, RAFALE_PALETTE.iafSaffronWing);
   }
 
   return {
@@ -328,19 +329,21 @@ function buildFuselageGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Lathed pointed radome nose cone (z = -1.50 to -1.18) + sharp pitot needle to z = -1.60. */
+/** Lathed pointed radome nose cone (z = -1.50 to -1.16) matching elliptical fuselage nose cleanly. */
 function buildRadomeGeometry(): THREE.BufferGeometry {
   const pts: THREE.Vector2[] = [];
-  const segs = 12;
+  const segs = 14;
+  // Ordered bottom-to-top (y=0 base up to y=0.35 tip) so LatheGeometry normals face OUTWARD!
   for (let i = 0; i <= segs; i++) {
-    const t = i / segs; // 0 = tip (-1.50), 1 = base (-1.18)
-    const r = 0.125 * Math.pow(t, 0.72);
-    const y = (1 - t) * 0.34;
+    const t = i / segs; // 0 = base at fuselage (-1.16), 1 = nose tip (-1.51)
+    const r = 0.126 * Math.pow(1 - t, 0.72);
+    const y = t * 0.35;
     pts.push(new THREE.Vector2(r, y));
   }
-  const geo = new THREE.LatheGeometry(pts, 20);
+  const geo = new THREE.LatheGeometry(pts, 24);
   geo.rotateX(-Math.PI / 2); // +Y tip points directly toward -Z forward
-  geo.translate(0, 0.01, -1.18);
+  geo.scale(1.0, 0.62, 1.0); // match elliptical fuselage cross-section (hw=0.12, h=0.075)
+  geo.translate(0, 0.01, -1.16);
 
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const uv = geo.attributes.uv as THREE.BufferAttribute;
@@ -495,14 +498,15 @@ function buildFuelTank(mat: THREE.Material): THREE.Group {
   const g = new THREE.Group();
   const pts: THREE.Vector2[] = [];
   const segs = 14;
+  // Ordered bottom-to-top (-0.36 to +0.36) so LatheGeometry normals face OUTWARD!
   for (let i = 0; i <= segs; i++) {
-    const t = i / segs; // 0 = nose, 1 = tail
+    const t = i / segs;
     const r = 0.065 * Math.sin(Math.pow(t, 0.65) * Math.PI);
-    const y = (0.5 - t) * 0.72;
+    const y = (t - 0.5) * 0.72;
     pts.push(new THREE.Vector2(r, y));
   }
   const tankGeo = new THREE.LatheGeometry(pts, 16);
-  tankGeo.rotateX(Math.PI / 2);
+  tankGeo.rotateX(-Math.PI / 2);
   const tank = new THREE.Mesh(tankGeo, mat);
   const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.11, 0.34), mat);
   pylon.position.set(0, 0.075, 0);
@@ -755,19 +759,20 @@ export function createRafaleJet(options: RafaleJetOptions = {}): THREE.Group {
   const canopyGlass = new THREE.Mesh(glassGeo, canopyGlassMat);
   canopyGlass.position.y = -0.015;
 
-  // Canopy bow frames & gold-tinted base rim
-  const rimGeo = new THREE.TorusGeometry(0.13, 0.011, 8, 24);
+  // Canopy bow frames hugging the ellipsoid glass surface cleanly
+  const rimGeo = new THREE.TorusGeometry(0.135, 0.009, 8, 24);
   rimGeo.rotateX(Math.PI / 2);
-  rimGeo.scale(0.86, 1.0, 2.32);
-  const bowGeo = new THREE.TorusGeometry(0.125, 0.008, 6, 16, Math.PI);
+  rimGeo.scale(0.86, 1.0, 2.34);
+  const bowGeo = new THREE.TorusGeometry(0.128, 0.007, 6, 16, Math.PI);
+  bowGeo.scale(0.88, 0.84, 1.0);
   disposables.push(rimGeo, bowGeo);
 
   const canopyRim = new THREE.Mesh(rimGeo, canopyFrameMat);
   canopyRim.position.y = -0.015;
   const frontBow = new THREE.Mesh(bowGeo, canopyFrameMat);
-  frontBow.position.set(0, -0.015, -0.14);
+  frontBow.position.set(0, -0.01, -0.14);
   const rearBow = new THREE.Mesh(bowGeo, canopyFrameMat);
-  rearBow.position.set(0, -0.015, 0.12);
+  rearBow.position.set(0, -0.008, 0.1);
 
   // Pilot silhouette & ejection seat headrest inside cockpit
   const seatMat = new THREE.MeshStandardMaterial({ color: "#1B1E23", roughness: 0.8 });
