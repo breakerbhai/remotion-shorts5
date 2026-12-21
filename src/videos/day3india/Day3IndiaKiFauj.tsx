@@ -1,4 +1,5 @@
-// Day3IndiaKiFauj · 10,406 Jawans Military Standoff (1080x1920, 30fps, 1590 frames = 53.0s)
+// Day3IndiaKiFauj · Copied from Day2IndiaKiFauj layout, camera, battlefield & character rig
+// (1080x1920, 30fps, 1590 frames = 53.0s)
 import React, { useEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -25,7 +26,7 @@ const SceneInner: React.FC = () => {
 
   useEffect(() => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.06;
+    gl.toneMappingExposure = 1.08;
     return () => {
       world.dispose();
     };
@@ -41,8 +42,8 @@ const SceneInner: React.FC = () => {
   cam.up.copy(up);
   cam.lookAt(tp);
   cam.fov = camState.fov;
-  cam.near = 0.8;
-  cam.far = 2200;
+  cam.near = 0.1;
+  cam.far = Math.max(420, world.plan.skyRadius + 120);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
 
@@ -54,7 +55,7 @@ const SceneInner: React.FC = () => {
 
 export const Day3IndiaKiFauj: React.FC = () => {
   return (
-    <AbsoluteFill style={{ backgroundColor: "#5D6B78" }}>
+    <AbsoluteFill style={{ backgroundColor: "#556A7D" }}>
       <ThreeCanvas
         width={VIDEO_WIDTH}
         height={VIDEO_HEIGHT}
@@ -65,12 +66,12 @@ export const Day3IndiaKiFauj: React.FC = () => {
           preserveDrawingBuffer: true,
           powerPreference: "high-performance",
         }}
-        camera={{ fov: 54, near: 0.8, far: 2200 }}
+        camera={{ fov: 54, near: 0.1, far: 450 }}
       >
         <SceneInner />
       </ThreeCanvas>
       <Overlays />
-      {/* 53s voiceover at 100%; cinematic military SFX bed capped at 22% */}
+      {/* 53s voiceover at 100%; Day 3 SFX & war drums capped at 22% */}
       <Audio src={staticFile("audio/day3_india_ki_fauj.mp3")} volume={1.0} />
       <Audio src={staticFile("audio/day3_india_ki_fauj_sfx.wav")} volume={0.22} />
     </AbsoluteFill>

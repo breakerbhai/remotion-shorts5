@@ -1,26 +1,37 @@
-// 3D World builder for Day3IndiaKiFauj ("10,406 Jawans Military Standoff")
-// Strictly uses src/kit/military assets + high-performance InstancedMesh armies + FogExp2.
+// 3D World builder for Day3IndiaKiFauj — strictly reuses Day 1 & Day 2's exact
+// battlefield, Hero Jawan character rig, enemy tanks/jets, instanced parade crowd & VFX.
 import * as THREE from "three";
-import followersData from "../../data/followers.json";
+import npcsData from "../../data/npcs.json";
 import {
-  createB2Bomber,
-  createBattlefieldTextureBundle,
+  createBattlefield,
+  createFighterJet,
   createIndianTank,
   createMissile,
-  createRafaleJet,
-  updateB2Bomber,
-  updateRafaleJet,
+  getBattlefieldGroundHeight,
+  periodicBlink,
+  renderSoldier,
+  talk,
+  type FighterJetHandle,
   type MissileHandle,
+  type SoldierHandle,
   type TankHandle,
 } from "../../kit/military";
 import {
-  computeBattlefieldArmyPlan,
-  createInstancedArmies,
-  getDay3GroundHeight,
-  type BattlefieldArmyPlan,
-} from "./crowdLayout";
-import { createDay3Fx, type Day3FxHandle } from "./fx";
-import { CUTS } from "./timeline";
+  computeCrowdLayout,
+  createInstancedIndianCrowd,
+  type CrowdLayoutPlan,
+  type NpcEntry,
+} from "../day2india/crowdLayout";
+import { createDay2Fx, type Day2FxHandle } from "../day2india/fx";
+import {
+  CUTS,
+  ENEMY_CHINA_TANK_POS,
+  ENEMY_PAK_TANK_POS,
+  HERO_POS,
+  LAUNCHPAD_POS,
+  TANK_INDIA_POS,
+} from "./timeline";
+import { VO_RMS } from "./voRms";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const smooth = (t: number) => {
@@ -28,499 +39,669 @@ const smooth = (t: number) => {
   return c * c * (3 - 2 * c);
 };
 
-function makeHorizonSkyTexture(): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext("2d")!;
-  const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0.0, "#2B3A4B");   // Upper zenith dusk steel blue
-  g.addColorStop(0.32, "#5D6B78");  // Mid sky slate
-  g.addColorStop(0.50, "#B89D76");  // Warm dusty haze band
-  g.addColorStop(0.56, "#CBB38B");  // Horizon fog match (#CBB38B)
-  g.addColorStop(1.0, "#7C6A50");   // Ground nadir bounce
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 512);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+function seeded(i: number, salt: number): number {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
 }
 
-function makeTirangaTexture(): THREE.CanvasTexture {
+function makeEnemyFlagTexture(kind: "china" | "pakistan"): THREE.CanvasTexture {
   const c = document.createElement("canvas");
-  c.width = 300;
-  c.height = 200;
+  c.width = 256;
+  c.height = 160;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#FF9933";
-  ctx.fillRect(0, 0, 300, 67);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(0, 67, 300, 66);
-  ctx.fillStyle = "#138808";
-  ctx.fillRect(0, 133, 300, 67);
-  ctx.strokeStyle = "#000080";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(150, 100, 24, 0, Math.PI * 2);
-  ctx.stroke();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
+
+  const drawStar = (sx: number, sy: number, r: number, color: string) => {
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(150, 100);
-    ctx.lineTo(150 + Math.cos(a) * 23, 100 + Math.sin(a) * 23);
-    ctx.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+    for (let k = 0; k < 10; k++) {
+      const rad = k % 2 === 0 ? r : r * 0.42;
+      const a = -Math.PI / 2 + (k * Math.PI) / 5;
+      const px = sx + Math.cos(a) * rad;
+      const py = sy + Math.sin(a) * rad;
+      if (k === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
 
-/**
- * Procedural S-400 Sudarshan Chakra Air Defense TEL Launcher (quad vertical canisters + radar mast).
- */
-function createS400Launcher(
-  position: [number, number, number],
-  rotationY: number,
-  scale = 1.0
-): { group: THREE.Group; radarDish: THREE.Group; dispose: () => void } {
-  const group = new THREE.Group();
-  group.position.set(...position);
-  group.rotation.y = rotationY;
-  group.scale.setScalar(scale);
-
-  const geos: THREE.BufferGeometry[] = [];
-  const mats: THREE.Material[] = [];
-
-  const hullMat = new THREE.MeshStandardMaterial({ color: "#3A4222", roughness: 0.78, metalness: 0.25 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: "#1C1F22", roughness: 0.65, metalness: 0.55 });
-  const tubeMat = new THREE.MeshStandardMaterial({ color: "#4A522C", roughness: 0.72, metalness: 0.28 });
-  const capMat = new THREE.MeshStandardMaterial({ color: "#B91C1C", roughness: 0.6, metalness: 0.2 });
-  mats.push(hullMat, darkMat, tubeMat, capMat);
-
-  const chassisGeo = new THREE.BoxGeometry(2.6, 1.1, 7.6);
-  geos.push(chassisGeo);
-  const chassis = new THREE.Mesh(chassisGeo, hullMat);
-  chassis.position.set(0, 1.05, 0);
-  chassis.castShadow = true;
-  chassis.receiveShadow = true;
-  group.add(chassis);
-
-  const cabGeo = new THREE.BoxGeometry(2.45, 1.35, 2.0);
-  geos.push(cabGeo);
-  const cab = new THREE.Mesh(cabGeo, hullMat);
-  cab.position.set(0, 1.85, -2.5);
-  cab.castShadow = true;
-  group.add(cab);
-
-  const wheelGeo = new THREE.CylinderGeometry(0.56, 0.56, 0.44, 12);
-  wheelGeo.rotateZ(Math.PI / 2);
-  geos.push(wheelGeo);
-  for (const wz of [-2.7, -0.9, 0.9, 2.7]) {
-    for (const wx of [-1.25, 1.25]) {
-      const w = new THREE.Mesh(wheelGeo, darkMat);
-      w.position.set(wx, 0.56, wz);
-      w.castShadow = true;
-      group.add(w);
+  if (kind === "pakistan") {
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, 66, 160);
+    ctx.fillStyle = "#0E6B38";
+    ctx.fillRect(66, 0, 190, 160);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(162, 80, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0E6B38";
+    ctx.beginPath();
+    ctx.arc(174, 72, 30, 0, Math.PI * 2);
+    ctx.fill();
+    drawStar(184, 65, 13, "#FFFFFF");
+  } else {
+    ctx.fillStyle = "#DE2910";
+    ctx.fillRect(0, 0, 256, 160);
+    drawStar(48, 44, 22, "#FFDE00");
+    for (const [sx, sy] of [
+      [84, 22],
+      [96, 40],
+      [96, 62],
+      [82, 80],
+    ] as const) {
+      drawStar(sx, sy, 8.5, "#FFDE00");
     }
   }
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 252, 156);
 
-  // Quad elevated S-400 launch canisters
-  const tubeGeo = new THREE.CylinderGeometry(0.32, 0.34, 5.4, 12);
-  const capGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.14, 12);
-  geos.push(tubeGeo, capGeo);
-  const rack = new THREE.Group();
-  rack.position.set(0, 2.1, 1.2);
-  rack.rotation.x = -0.35; // Elevated ~70 deg launch posture
-  group.add(rack);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
-  for (const [tx, ty] of [
-    [-0.72, 0.36],
-    [-0.24, 0.36],
-    [0.24, 0.36],
-    [0.72, 0.36],
-  ]) {
-    const tube = new THREE.Mesh(tubeGeo, tubeMat);
-    tube.position.set(tx, ty + 2.2, 0);
-    tube.castShadow = true;
-    rack.add(tube);
+function makeLaunchpadSignTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 192;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#18181B";
+  ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = "#22C55E";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 496, 176);
 
-    const cap = new THREE.Mesh(capGeo, capMat);
-    cap.position.set(tx, ty + 4.92, 0);
-    rack.add(cap);
-  }
+  ctx.fillStyle = "#4ADE80";
+  ctx.font = "900 32px Arial Black, Impact, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("10K+ TARGET UNLOCKED", 256, 64);
 
-  // Rotating 91N6E Acquisition Radar Dish beside the launcher
-  const radarDish = new THREE.Group();
-  radarDish.position.set(0, 2.9, -1.2);
-  group.add(radarDish);
+  ctx.fillStyle = "#FACC15";
+  ctx.font = "900 28px Arial Black, Impact, sans-serif";
+  ctx.fillText("S-400 + BRAHMOS + RAFALE", 256, 116);
 
-  const mastGeo = new THREE.CylinderGeometry(0.14, 0.18, 1.3, 8);
-  const dishGeo = new THREE.BoxGeometry(1.8, 0.95, 0.22);
-  geos.push(mastGeo, dishGeo);
-  const mast = new THREE.Mesh(mastGeo, darkMat);
-  mast.position.y = -0.45;
-  const dish = new THREE.Mesh(dishGeo, hullMat);
-  dish.position.y = 0.25;
-  radarDish.add(mast, dish);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 23px Arial, sans-serif";
+  ctx.fillText("NEXT: 25,000 → AGNI-5", 256, 158);
 
-  return {
-    group,
-    radarDish,
-    dispose: () => {
-      for (const g of geos) g.dispose();
-      for (const m of mats) m.dispose();
-    },
-  };
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 export interface Day3WorldHandle {
   root: THREE.Group;
-  plan: BattlefieldArmyPlan;
+  plan: CrowdLayoutPlan;
   update: (frame: number, camera: THREE.PerspectiveCamera) => void;
   dispose: () => void;
 }
 
-let loggedPlan = false;
-
 export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
-  // Dynamically load ALL usernames from src/data/followers.json without truncation or sampling
-  const usernames = followersData as string[];
-  const plan = computeBattlefieldArmyPlan(usernames);
-
-  if (!loggedPlan) {
-    loggedPlan = true;
-    console.log(
-      `[Day3IndiaKiFauj] Mapped ${plan.totalFollowers} followers (${plan.friendlyRows}x${plan.friendlyCols}) vs ${plan.totalEnemies} opponents | No-Man's-Land=${plan.noMansLandDepth}m | Ground=${plan.groundWidth}x${plan.groundDepth} | minDist=${plan.minFriendlyDistance.toFixed(2)}m`
-    );
-  }
+  const npcs = npcsData as NpcEntry[];
+  const plan = computeCrowdLayout(npcs);
 
   const root = new THREE.Group();
-  root.name = "Day3StandoffWorld";
+  root.name = "Day3RedAlertWorld";
   scene.add(root);
 
-  // Exponential horizon fog matched to sky horizon (#CBB38B) for seamless giant terrain blend
-  scene.fog = new THREE.FogExp2("#CBB38B", 0.00095);
+  scene.fog = new THREE.Fog("#C9B491", plan.fogNear, plan.fogFar);
 
-  // Warm golden-hour directional sunlight on our Indian Army side vs darker cool/crimson rim on Opponent side
-  const hemi = new THREE.HemisphereLight("#FFE8C6", "#4B3F2E", 0.92);
+  const hemi = new THREE.HemisphereLight("#FFF3D6", "#6D5B42", 0.98);
   root.add(hemi);
 
-  const goldenSun = new THREE.DirectionalLight("#FFDFAA", 2.25);
-  goldenSun.position.set(130, 145, 200);
-  goldenSun.castShadow = true;
-  goldenSun.shadow.mapSize.set(1024, 1024);
-  goldenSun.shadow.camera.near = 10;
-  goldenSun.shadow.camera.far = 650;
-  goldenSun.shadow.camera.left = -165;
-  goldenSun.shadow.camera.right = 165;
-  goldenSun.shadow.camera.top = 165;
-  goldenSun.shadow.camera.bottom = -165;
-  root.add(goldenSun);
+  const sun = new THREE.DirectionalLight("#FFE7BA", 1.85);
+  sun.position.set(22, 34, 24);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = plan.fogFar;
+  sun.shadow.camera.left = -plan.shadowHalfExtent;
+  sun.shadow.camera.right = plan.shadowHalfExtent;
+  sun.shadow.camera.top = plan.shadowHalfExtent;
+  sun.shadow.camera.bottom = -plan.shadowHalfExtent;
+  root.add(sun);
 
-  // Cool atmospheric fill + crimson enemy horizon rim light for instant visual separation
-  const coolFill = new THREE.DirectionalLight("#7E97B8", 0.65);
-  coolFill.position.set(-140, 85, -180);
-  root.add(coolFill);
+  const rimLight = new THREE.DirectionalLight("#FFB74D", 0.72);
+  rimLight.position.set(8, 7, -14);
+  root.add(rimLight);
 
-  const crimsonRim = new THREE.DirectionalLight("#DC2626", 2.8);
-  crimsonRim.position.set(45, 65, -340);
-  crimsonRim.target.position.set(0, 0, -90);
-  root.add(crimsonRim, crimsonRim.target);
-
-  // 1. Expanded 540x840+ Ground Plane using locked battlefield PBR textures
-  const bfTex = createBattlefieldTextureBundle();
-  bfTex.groundMap.repeat.set(28, 42);
-  bfTex.groundBump.repeat.set(28, 42);
-  bfTex.groundRoughness.repeat.set(28, 42);
-  bfTex.groundMap.needsUpdate = true;
-  bfTex.groundBump.needsUpdate = true;
-  bfTex.groundRoughness.needsUpdate = true;
-
-  const groundGeo = new THREE.PlaneGeometry(plan.groundWidth, plan.groundDepth, 128, 128);
-  groundGeo.rotateX(-Math.PI / 2);
-  groundGeo.translate(0, 0, plan.groundCenterZ);
-  const gPos = groundGeo.getAttribute("position");
-  for (let i = 0; i < gPos.count; i++) {
-    const px = gPos.getX(i);
-    const pz = gPos.getZ(i);
-    gPos.setY(i, getDay3GroundHeight(px, pz));
-  }
-  gPos.needsUpdate = true;
-  groundGeo.computeVertexNormals();
-
-  const groundMat = new THREE.MeshStandardMaterial({
-    map: bfTex.groundMap,
-    bumpMap: bfTex.groundBump,
-    bumpScale: 0.08,
-    roughnessMap: bfTex.groundRoughness,
-    roughness: 0.94,
-    metalness: 0.04,
+  // 1. Exact Locked Arid Border Battlefield from Day 1 & Day 2
+  const battlefield = createBattlefield({
+    showWatchtower: true,
+    showTiranga: true,
+    showOutpostTents: true,
+    dustIntensity: 0.55,
+    inkOutlines: true,
   });
-  const groundMesh = new THREE.Mesh(groundGeo, groundMat);
-  groundMesh.receiveShadow = true;
-  root.add(groundMesh);
+  root.add(battlefield.group);
 
-  // Horizon Sky Dome matching FogExp2 (#CBB38B)
-  const skyTex = makeHorizonSkyTexture();
-  const skyGeo = new THREE.SphereGeometry(1450, 32, 20);
-  const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
-  const skyMesh = new THREE.Mesh(skyGeo, skyMat);
-  root.add(skyMesh);
-
-  // 2. No-Man's-Land Trench Barriers, Anti-Tank Hedgehogs & Blinking Red Warning Beacons (Z = -26..+26)
-  const barrierGeo = new THREE.BoxGeometry(4.2, 1.35, 1.1);
-  const barrierMat = new THREE.MeshStandardMaterial({ color: "#6E6556", roughness: 0.92, metalness: 0.08 });
-  const barrierCoords: Array<[number, number]> = [];
-  for (let x = -132; x <= 132; x += 6.0) {
-    barrierCoords.push([x, 21.5]);
-    barrierCoords.push([x, -23.0]);
+  // 2. Exact Day 2 Ground & Sky Dome Expansion matched to Parade Ground
+  const extGeo = new THREE.PlaneGeometry(plan.campGroundWidth, plan.campGroundDepth, 96, 96);
+  extGeo.rotateX(-Math.PI / 2);
+  extGeo.translate(0, -0.02, plan.campCenterZ);
+  const extPos = extGeo.getAttribute("position");
+  for (let i = 0; i < extPos.count; i++) {
+    const px = extPos.getX(i);
+    const pz = extPos.getZ(i);
+    extPos.setY(i, getBattlefieldGroundHeight(px, pz) - 0.015);
   }
-  const barrierInst = new THREE.InstancedMesh(barrierGeo, barrierMat, barrierCoords.length);
-  barrierInst.receiveShadow = true;
-  barrierInst.castShadow = true;
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < barrierCoords.length; i++) {
-    const [bx, bz] = barrierCoords[i];
-    dummy.position.set(bx, getDay3GroundHeight(bx, bz) + 0.65, bz);
-    dummy.rotation.set(0, ((i % 3) - 1) * 0.06, 0);
-    dummy.scale.setScalar(1);
-    dummy.updateMatrix();
-    barrierInst.setMatrixAt(i, dummy.matrix);
-  }
-  barrierInst.instanceMatrix.needsUpdate = true;
-  root.add(barrierInst);
+  extPos.needsUpdate = true;
+  extGeo.computeVertexNormals();
 
-  // Border warning beacons spanning No-Man's-Land
+  const extGroundMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color("#FFFFFF"),
+    map: battlefield.textures.groundMap,
+    bumpMap: battlefield.textures.groundBump,
+    bumpScale: 0.065,
+    roughnessMap: battlefield.textures.groundRoughness,
+    roughness: 0.92,
+    metalness: 0.03,
+  });
+  const extGround = new THREE.Mesh(extGeo, extGroundMat);
+  extGround.receiveShadow = true;
+  root.add(extGround);
+
+  const expandedSkyGeo = new THREE.SphereGeometry(plan.skyRadius, 32, 20);
+  const expandedSkyMat = new THREE.MeshBasicMaterial({
+    map: battlefield.textures.skyMap,
+    side: THREE.BackSide,
+    fog: false,
+  });
+  const expandedSky = new THREE.Mesh(expandedSkyGeo, expandedSkyMat);
+  root.add(expandedSky);
+
+  const campFenceGroup = new THREE.Group();
+  campFenceGroup.name = "ExpandedCampPerimeter";
+  root.add(campFenceGroup);
+  const postGeo = new THREE.BoxGeometry(0.14, 2.2, 0.14);
+  const railGeo = new THREE.BoxGeometry(1, 0.07, 0.07);
+  const campSteelMat = new THREE.MeshStandardMaterial({ color: "#3A332A", roughness: 0.78, metalness: 0.55 });
+  const padX = Math.ceil(plan.layoutWidth * 0.5 + 3.5);
+  const backZ = Math.ceil(plan.maxZ + 3.5);
+
+  const perimeterPosts: Array<[number, number]> = [];
+  for (let x = -padX; x <= padX; x += 4.5) perimeterPosts.push([x, backZ]);
+  for (let z = -2; z <= backZ; z += 4.5) {
+    perimeterPosts.push([-padX, z]);
+    perimeterPosts.push([padX, z]);
+  }
+  const postInst = new THREE.InstancedMesh(postGeo, campSteelMat, perimeterPosts.length);
+  const postDummy = new THREE.Object3D();
+  for (let i = 0; i < perimeterPosts.length; i++) {
+    const [px, pz] = perimeterPosts[i];
+    const py = getBattlefieldGroundHeight(px, pz);
+    postDummy.position.set(px, py + 1.05, pz);
+    postDummy.rotation.set(0, 0, 0);
+    postDummy.scale.set(1, 1, 1);
+    postDummy.updateMatrix();
+    postInst.setMatrixAt(i, postDummy.matrix);
+  }
+  postInst.instanceMatrix.needsUpdate = true;
+  campFenceGroup.add(postInst);
+
+  const backRail = new THREE.Mesh(railGeo, campSteelMat);
+  backRail.position.set(0, 1.5, backZ);
+  backRail.scale.set(padX * 2, 1, 1);
+  campFenceGroup.add(backRail);
+
+  // 3. Defence Wall Blinking Red Warning Beacons (Scene 1 & Scene 5)
   const beaconMat = new THREE.MeshBasicMaterial({ color: "#FF2A2A" });
-  const beaconPostMat = new THREE.MeshStandardMaterial({ color: "#27272A", roughness: 0.65, metalness: 0.55 });
-  const beaconPostGeo = new THREE.CylinderGeometry(0.08, 0.11, 2.2, 8);
-  const beaconBulbGeo = new THREE.SphereGeometry(0.28, 10, 8);
-  const beaconBulbs: THREE.Mesh[] = [];
-  for (let x = -120; x <= 120; x += 10) {
-    const bz = 20.5;
-    const by = getDay3GroundHeight(x, bz);
-    const post = new THREE.Mesh(beaconPostGeo, beaconPostMat);
-    post.position.set(x, by + 1.1, bz);
+  const beaconPoleMat = new THREE.MeshStandardMaterial({ color: "#27272A", roughness: 0.6, metalness: 0.6 });
+  const beaconBulbGeo = new THREE.SphereGeometry(0.18, 12, 10);
+  const beaconMastGeo = new THREE.CylinderGeometry(0.05, 0.07, 1.75, 8);
+  const beaconMeshes: THREE.Mesh[] = [];
+  for (let i = 0; i < 9; i++) {
+    const bx = -12 + i * 3.0;
+    const bz = -12.5 - bx * 0.14 + 0.45;
+    const by = getBattlefieldGroundHeight(bx, bz);
+    const mast = new THREE.Mesh(beaconMastGeo, beaconPoleMat);
+    mast.position.set(bx, by + 0.85, bz);
+    root.add(mast);
+
     const bulb = new THREE.Mesh(beaconBulbGeo, beaconMat);
-    bulb.position.set(x, by + 2.25, bz);
-    root.add(post, bulb);
-    beaconBulbs.push(bulb);
+    bulb.position.set(bx, by + 1.78, bz);
+    root.add(bulb);
+    beaconMeshes.push(bulb);
   }
 
-  // Indian Tiranga Flagstaff anchored prominently at our frontline center-left
-  const tirangaTex = makeTirangaTexture();
-  const flagPoleGeo = new THREE.CylinderGeometry(0.11, 0.15, 11.5, 10);
-  const flagPole = new THREE.Mesh(flagPoleGeo, beaconPostMat);
-  const flagBaseY = getDay3GroundHeight(-9.5, 23.2);
-  flagPole.position.set(-9.5, flagBaseY + 5.75, 23.2);
-  root.add(flagPole);
+  // 4. Enemy Flagpoles (Pakistan Left, China Right) + Instanced Enemy Ranks
+  const chinaFlagTex = makeEnemyFlagTexture("china");
+  const pakFlagTex = makeEnemyFlagTexture("pakistan");
+  const poleMat = new THREE.MeshStandardMaterial({ color: "#2D3136", roughness: 0.65, metalness: 0.5 });
+  const poleGeo = new THREE.CylinderGeometry(0.045, 0.065, 5.4, 8);
+  const flagGeoTemplate = new THREE.PlaneGeometry(2.1, 1.32, 12, 4);
+  flagGeoTemplate.translate(1.05, 0, 0);
+  const enemyFlagMeshes: Array<{ mesh: THREE.Mesh; phaseOffset: number }> = [];
 
-  const flagClothGeo = new THREE.PlaneGeometry(5.4, 3.4, 16, 6);
-  flagClothGeo.translate(2.7, 0, 0);
-  const flagClothMat = new THREE.MeshStandardMaterial({ map: tirangaTex, roughness: 0.8, side: THREE.DoubleSide });
-  const flagCloth = new THREE.Mesh(flagClothGeo, flagClothMat);
-  flagCloth.position.set(-9.5, flagBaseY + 9.6, 23.2);
-  root.add(flagCloth);
+  for (const [i, spec] of [
+    { kind: "pakistan" as const, x: -7.5, z: -20.5 },
+    { kind: "pakistan" as const, x: -2.2, z: -21.2 },
+    { kind: "china" as const, x: 2.2, z: -21.2 },
+    { kind: "china" as const, x: 7.5, z: -20.5 },
+  ].entries()) {
+    const fy = getBattlefieldGroundHeight(spec.x, spec.z);
+    const pole = new THREE.Mesh(poleGeo, poleMat);
+    pole.position.set(spec.x, fy + 2.7, spec.z);
+    root.add(pole);
 
-  // 3. Instanced Armies (10,406 Friendly Followers + 9,000 Opponents)
-  const armies = createInstancedArmies(plan);
-  root.add(armies.group);
-
-  // 4. Indian Heavy Armor, S-400 Sudarshan Chakra Launchers & BrahMos Pad
-  const indiaTanks: TankHandle[] = [];
-  for (const [idx, tx] of [-36, -14, 14, 36].entries()) {
-    const tz = 18.0;
-    const tHandle = createIndianTank({
-      unitNumber: `0${idx + 1}`,
-      baNumber: `↑ 04B 2190${idx + 1}X`,
-      showTiranga: true,
-      headlightsOn: true,
-      position: [tx, getDay3GroundHeight(tx, tz), tz],
-      rotationY: 0,
-      scale: 1.3,
+    const fGeo = flagGeoTemplate.clone();
+    const fMat = new THREE.MeshStandardMaterial({
+      map: spec.kind === "china" ? chinaFlagTex : pakFlagTex,
+      roughness: 0.85,
+      side: THREE.DoubleSide,
     });
-    root.add(tHandle.group);
-    indiaTanks.push(tHandle);
+    const fMesh = new THREE.Mesh(fGeo, fMat);
+    fMesh.position.set(spec.x, fy + 4.7, spec.z);
+    fMesh.rotation.y = 0.22;
+    root.add(fMesh);
+    enemyFlagMeshes.push({ mesh: fMesh, phaseOffset: i * 1.1 });
   }
 
-  const s400Left = createS400Launcher([-24, getDay3GroundHeight(-24, 36), 36], 0.14, 1.35);
-  const s400Right = createS400Launcher([24, getDay3GroundHeight(24, 36), 36], -0.14, 1.35);
-  root.add(s400Left.group, s400Right.group);
-
-  const brahmosPad = new THREE.Group();
-  brahmosPad.position.set(0, getDay3GroundHeight(0, 17.5), 17.5);
-  root.add(brahmosPad);
-  const brahmosMissile: MissileHandle = createMissile({
-    serial: "BRAHMOS-NG",
-    isFiring: false,
-    position: [0, 2.2, 0],
-    rotation: [0.42, 0, 0],
-    scale: 2.1,
-  });
-  brahmosPad.add(brahmosMissile.group);
-
-  // 5. Opponent Heavy Armor & Crimson Beacons across No-Man's-Land
-  const enemyTanks: TankHandle[] = [];
-  for (const [idx, tx] of [-44, -18, 18, 44].entries()) {
-    const tz = -25.0;
-    const eTank = createIndianTank({
-      unitNumber: `H-${idx + 1}`,
-      baNumber: `HOSTILE-${idx + 1}`,
-      showTiranga: false,
-      camoColors: ["#22262B", "#14171A", "#32373E"],
-      headlightsOn: true,
-      position: [tx, getDay3GroundHeight(tx, tz), tz],
-      rotationY: Math.PI,
-      scale: 1.3,
-    });
-    root.add(eTank.group);
-    enemyTanks.push(eTank);
-  }
-
-  // 6. Air Power: 3 IAF Rafale Fighter Jets (Scene 2) + B-2 Spirit Stealth Bomber Threat (Scene 3)
-  const rafales = [
-    createRafaleJet({ scale: 3.2, afterburner: 1.15, tricolorSmoke: true, attachRimLight: true }),
-    createRafaleJet({ scale: 2.9, afterburner: 1.1, tricolorSmoke: true, attachRimLight: false }),
-    createRafaleJet({ scale: 2.9, afterburner: 1.1, tricolorSmoke: true, attachRimLight: false }),
+  const enemyCrowdGeo = new THREE.PlaneGeometry(1.6, 2.0);
+  enemyCrowdGeo.translate(0, 1.0, 0);
+  const enemyTemplates: SoldierHandle[] = [
+    renderSoldier(new THREE.Group(), { faction: "pakistan", loadout: "rifle", pose: "ready", brow: "angry", mouth: "closed" }),
+    renderSoldier(new THREE.Group(), { faction: "china", loadout: "rifle", pose: "ready", brow: "angry", mouth: "closed" }),
   ];
-  for (const r of rafales) root.add(r);
+  const enemyCrowdMats = enemyTemplates.map(
+    (h) =>
+      new THREE.MeshBasicMaterial({
+        map: h.texture,
+        transparent: true,
+        alphaTest: 0.08,
+        side: THREE.DoubleSide,
+      })
+  );
+  const pakPositions: Array<[number, number, number, number]> = [];
+  const chinaPositions: Array<[number, number, number, number]> = [];
+  for (let row = 0; row < 5; row++) {
+    const zBase = -25.0 - row * 2.7;
+    const cols = 16;
+    const spanX = 32;
+    for (let c = 0; c < cols; c++) {
+      const idx = row * cols + c;
+      const x = -spanX * 0.5 + (c / (cols - 1)) * spanX + (seeded(idx, 5) - 0.5) * 0.5;
+      const z = zBase + (seeded(idx, 7) - 0.5) * 0.4;
+      const y = getBattlefieldGroundHeight(x, z);
+      const sc = 0.95 + seeded(idx, 9) * 0.08;
+      if (x < 0) pakPositions.push([x, y, z, sc]);
+      else chinaPositions.push([x, y, z, sc]);
+    }
+  }
+  const pakInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[0], pakPositions.length);
+  const chinaInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[1], chinaPositions.length);
+  pakInst.frustumCulled = false;
+  chinaInst.frustumCulled = false;
+  root.add(pakInst);
+  root.add(chinaInst);
 
-  const b2Bomber = createB2Bomber({
-    scale: 7.5,
-    flying: true,
-    attachRimLight: true,
-    showContrails: true,
+  // 5. Enemy Heavy Tanks & Fighter Jets (Scene 1 & Scene 4)
+  const pakTank: TankHandle = createIndianTank({
+    unitNumber: "PK-01",
+    baNumber: "HOSTILE-01",
+    showTiranga: false,
+    camoColors: ["#3A4034", "#272C24", "#4D5446"],
+    headlightsOn: true,
+    position: [ENEMY_PAK_TANK_POS[0], getBattlefieldGroundHeight(ENEMY_PAK_TANK_POS[0], -27), -27],
+    rotationY: Math.PI - 0.14,
+    scale: 0.92,
   });
-  root.add(b2Bomber);
+  root.add(pakTank.group);
 
-  // 7. Battlefield VFX (No-Man's-Land smoke/dust + Rafale contrails)
-  const fx: Day3FxHandle = createDay3Fx();
+  const chinaTank: TankHandle = createIndianTank({
+    unitNumber: "CN-02",
+    baNumber: "HOSTILE-02",
+    showTiranga: false,
+    camoColors: ["#484F45", "#2E342D", "#5F685B"],
+    headlightsOn: true,
+    position: [ENEMY_CHINA_TANK_POS[0], getBattlefieldGroundHeight(ENEMY_CHINA_TANK_POS[0], -27.5), -27.5],
+    rotationY: Math.PI + 0.12,
+    scale: 0.92,
+  });
+  root.add(chinaTank.group);
+
+  const enemyJet1: FighterJetHandle = createFighterJet({
+    unitCode: "STEALTH-01",
+    camoColors: ["#23272D", "#15181C", "#383E46", "#0D0F12"],
+    scale: 0.65,
+    afterburner: 1.4,
+  });
+  const enemyJet2: FighterJetHandle = createFighterJet({
+    unitCode: "STEALTH-02",
+    camoColors: ["#23272D", "#15181C", "#383E46", "#0D0F12"],
+    scale: 0.65,
+    afterburner: 1.4,
+  });
+  root.add(enemyJet1.group);
+  root.add(enemyJet2.group);
+
+  // 6. Indian Base Tank + Original Hero (@indiakifauj) + Featured Followers + Instanced Parade Crowd
+  const indiaTank: TankHandle = createIndianTank({
+    unitNumber: "02",
+    baNumber: "↑ 04B 21902X",
+    showTiranga: true,
+    headlightsOn: true,
+    position: [TANK_INDIA_POS[0], getBattlefieldGroundHeight(TANK_INDIA_POS[0], TANK_INDIA_POS[1]), TANK_INDIA_POS[1]],
+    rotationY: 0.22,
+    scale: 0.92,
+  });
+  root.add(indiaTank.group);
+
+  const heroY = getBattlefieldGroundHeight(HERO_POS[0], HERO_POS[1]);
+  const hero = renderSoldier(root, {
+    faction: "india",
+    loadout: "rifle",
+    pose: "ready",
+    brow: "proud",
+    mouth: "closed",
+    username: "@indiakifauj",
+    position: [HERO_POS[0], heroY, HERO_POS[1]],
+  });
+
+  const feat1Pos: [number, number] = [HERO_POS[0] + 2.05, HERO_POS[1] + 0.35];
+  const feat2Pos: [number, number] = [HERO_POS[0] - 2.05, HERO_POS[1] + 0.45];
+  const feat1Y = getBattlefieldGroundHeight(feat1Pos[0], feat1Pos[1]);
+  const feat2Y = getBattlefieldGroundHeight(feat2Pos[0], feat2Pos[1]);
+  const featured1 = renderSoldier(root, {
+    faction: "india",
+    loadout: "flag",
+    pose: "salute",
+    brow: "proud",
+    mouth: "grin",
+    username: `@${npcs[0]?.username ?? "himanshumathur807"}`,
+    position: [feat1Pos[0], feat1Y, feat1Pos[1]],
+  });
+  const featured2 = renderSoldier(root, {
+    faction: "india",
+    loadout: "shield_grenade",
+    pose: "ready",
+    brow: "proud",
+    mouth: "grin",
+    username: `@${npcs[14]?.username ?? "bhavesh_sonalaki_2023"}`,
+    position: [feat2Pos[0], feat2Y, feat2Pos[1]],
+  });
+
+  const glowDiscGeo = new THREE.RingGeometry(0.6, 2.9, 40);
+  glowDiscGeo.rotateX(-Math.PI / 2);
+  const glowDiscMat = new THREE.MeshBasicMaterial({
+    color: "#FACC15",
+    transparent: true,
+    opacity: 0.45,
+    side: THREE.DoubleSide,
+  });
+  const glowDisc = new THREE.Mesh(glowDiscGeo, glowDiscMat);
+  glowDisc.position.set(HERO_POS[0] + 0.5, heroY + 0.06, HERO_POS[1] + 0.25);
+  glowDisc.visible = false;
+  root.add(glowDisc);
+
+  const crowd = createInstancedIndianCrowd(plan);
+  root.add(crowd.group);
+
+  // 7. Scene 3 Command Centre Launchpad (10,000+ Target Complete: S-400 + BrahMos + Rafale Unlocked!)
+  const launchpad = new THREE.Group();
+  launchpad.name = "UnlockedCommandLaunchpad";
+  const lpy = getBattlefieldGroundHeight(LAUNCHPAD_POS[0], LAUNCHPAD_POS[1]);
+  launchpad.position.set(LAUNCHPAD_POS[0], lpy, LAUNCHPAD_POS[1]);
+  root.add(launchpad);
+
+  const padMat = new THREE.MeshStandardMaterial({ color: "#4B5563", roughness: 0.85, metalness: 0.2 });
+  const padMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.36, 16), padMat);
+  padMesh.position.y = 0.18;
+  padMesh.receiveShadow = true;
+  launchpad.add(padMesh);
+
+  const gantryMat = new THREE.MeshStandardMaterial({ color: "#27272A", roughness: 0.65, metalness: 0.65 });
+  const gantryRail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.1, 0.42), gantryMat);
+  gantryRail.position.set(-0.8, 1.6, -0.3);
+  gantryRail.rotation.z = -0.18;
+  launchpad.add(gantryRail);
+
+  const brahmos: MissileHandle = createMissile({
+    serial: "AGNI-5 / BRAHMOS",
+    isFiring: false,
+    position: [0.0, 1.85, 0.0],
+    rotation: [0.35, 0, -0.22],
+    scale: 1.55,
+  });
+  launchpad.add(brahmos.group);
+
+  const lockRingMat = new THREE.MeshBasicMaterial({
+    color: "#22C55E",
+    transparent: true,
+    opacity: 0.65,
+    side: THREE.DoubleSide,
+  });
+  const lockRing1 = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.07, 10, 48), lockRingMat);
+  lockRing1.position.y = 1.8;
+  lockRing1.rotation.x = Math.PI / 2;
+  launchpad.add(lockRing1);
+
+  const lockRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.06, 10, 48), lockRingMat);
+  lockRing2.position.y = 2.6;
+  launchpad.add(lockRing2);
+
+  const signTex = makeLaunchpadSignTexture();
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide });
+  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.28), signMat);
+  signMesh.position.set(0, 4.15, 0.1);
+  launchpad.add(signMesh);
+
+  // 8. Procedural VFX from Day 2
+  const fx: Day2FxHandle = createDay2Fx();
   root.add(fx.group);
 
-  const rafalePosFns = [
-    (f: number): THREE.Vector3 | null => {
-      if (f < 210 || f > 540) return null;
-      const u = clamp((f - 210) / 310, 0, 1);
-      return new THREE.Vector3(lerp(-18, 22, u), 28 + Math.sin(u * Math.PI) * 18, lerp(210, -85, u));
-    },
-    (f: number): THREE.Vector3 | null => {
-      if (f < 225 || f > 540) return null;
-      const u = clamp((f - 225) / 300, 0, 1);
-      return new THREE.Vector3(lerp(-34, 6, u), 24 + Math.sin(u * Math.PI) * 16, lerp(225, -75, u));
-    },
-    (f: number): THREE.Vector3 | null => {
-      if (f < 225 || f > 540) return null;
-      const u = clamp((f - 225) / 300, 0, 1);
-      return new THREE.Vector3(lerp(-2, 38, u), 24 + Math.sin(u * Math.PI) * 16, lerp(225, -75, u));
-    },
-  ];
+  // Jets fly across enemy sky during Scene 1 & Scene 4
+  const jet1PosAt = (f: number): THREE.Vector3 | null => {
+    if (f < 90 || f > 760) return null;
+    const u = f < CUTS.S4_START ? clamp((f - 90) / 140, 0, 1) : clamp((f - CUTS.S4_START) / 220, 0, 1);
+    return new THREE.Vector3(-12 + u * 18, 8.2 - Math.sin(u * Math.PI) * 1.4, -34 + u * 18);
+  };
+  const jet2PosAt = (f: number): THREE.Vector3 | null => {
+    if (f < 110 || f > 760) return null;
+    const u = f < CUTS.S4_START ? clamp((f - 110) / 130, 0, 1) : clamp((f - CUTS.S4_START) / 210, 0, 1);
+    return new THREE.Vector3(14 - u * 19, 9.0 - Math.sin(u * Math.PI) * 1.2, -36 + u * 19);
+  };
 
+  const enemyDummy = new THREE.Object3D();
+  const pakDustVec = new THREE.Vector3();
+  const chinaDustVec = new THREE.Vector3();
   const jetLookVec = new THREE.Vector3();
 
   const update = (frame: number, camera: THREE.PerspectiveCamera) => {
     const t = frame / 30;
+    const rms = VO_RMS[clamp(frame, 0, VO_RMS.length - 1)] ?? 0;
 
-    // Update 19,406 soldiers + dynamic LOD front-row nameplates
-    armies.update(camera, frame);
+    battlefield.setAtmosphere({
+      windPhase: t * 2.4,
+      dustIntensity: frame < CUTS.S2_START || (frame >= CUTS.S4_START && frame < CUTS.S6_START) ? 0.65 : 0.48,
+    });
+    rimLight.intensity = frame >= CUTS.S6_START ? 1.3 : 0.72;
 
-    // Blinking border alert beacons (most intense in Scene 1 & Scene 3 B-2 threat)
-    const alertActive = frame < CUTS.S2_START || (frame >= CUTS.S3_START && frame < CUTS.S4_START);
-    const pulse = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(frame * 0.52));
-    beaconMat.color.setRGB(alertActive ? 1.0 * pulse : 0.45, 0.08, 0.08);
-    for (const b of beaconBulbs) {
-      b.scale.setScalar(alertActive ? 0.9 + pulse * 0.45 : 0.8);
+    // Blinking red warning beacons in Scene 1 & Scene 5
+    const blinkOn = frame < CUTS.S2_START || (frame >= CUTS.S5_START && frame < CUTS.S6_START);
+    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(frame * 0.55));
+    beaconMat.color.setRGB(blinkOn ? 1.0 * pulse : 0.25, blinkOn ? 0.12 : 0.05, 0.08);
+    for (const b of beaconMeshes) {
+      b.scale.setScalar(blinkOn ? 0.9 + pulse * 0.35 : 0.75);
     }
 
-    // Waving Tiranga flag
-    const fPos = flagCloth.geometry.getAttribute("position") as THREE.BufferAttribute;
-    for (let i = 0; i < fPos.count; i++) {
-      const vx = fPos.getX(i);
-      const vy = fPos.getY(i);
-      fPos.setZ(i, Math.sin(vx * 1.4 - t * 4.5 + vy * 0.5) * 0.35 * (vx / 5.4));
-    }
-    fPos.needsUpdate = true;
-
-    // Indian Armor subtle scan + S-400 radar rotation
-    for (let i = 0; i < indiaTanks.length; i++) {
-      indiaTanks[i].setPose({
-        trackPhase: 0,
-        turretYaw: Math.sin(t * 0.4 + i) * 0.08,
-        gunElevation: 0.06,
-      });
-    }
-    s400Left.radarDish.rotation.y = t * 1.6;
-    s400Right.radarDish.rotation.y = -t * 1.6;
-
-    // Enemy tanks menacing barrel elevation
-    for (let i = 0; i < enemyTanks.length; i++) {
-      enemyTanks[i].setPose({
-        trackPhase: 0,
-        turretYaw: Math.sin(t * 0.35 + i * 1.3) * 0.06,
-        gunElevation: 0.05,
-      });
+    // Waving enemy flags
+    for (const ef of enemyFlagMeshes) {
+      const posAttr = ef.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vy = posAttr.getY(i);
+        posAttr.setZ(i, Math.sin(vx * 3.1 - t * 4.4 + ef.phaseOffset + vy * 0.8) * 0.14 * (vx / 2.1));
+      }
+      posAttr.needsUpdate = true;
     }
 
-    // Rafale 3-ship flyover in Scene 2 (frames 210..540)
-    for (let j = 0; j < rafales.length; j++) {
-      const jet = rafales[j];
-      const cur = rafalePosFns[j](frame);
-      const prev = rafalePosFns[j](frame - 2);
+    // Instanced enemy ranks billboarded to camera
+    const camX = camera.position.x;
+    const camZ = camera.position.z;
+    for (let i = 0; i < pakPositions.length; i++) {
+      const [x, y, z, sc] = pakPositions[i];
+      enemyDummy.position.set(x, y, z);
+      enemyDummy.lookAt(camX, y, camZ);
+      enemyDummy.scale.setScalar(sc);
+      enemyDummy.updateMatrix();
+      pakInst.setMatrixAt(i, enemyDummy.matrix);
+    }
+    pakInst.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < chinaPositions.length; i++) {
+      const [x, y, z, sc] = chinaPositions[i];
+      enemyDummy.position.set(x, y, z);
+      enemyDummy.lookAt(camX, y, camZ);
+      enemyDummy.scale.setScalar(sc);
+      enemyDummy.updateMatrix();
+      chinaInst.setMatrixAt(i, enemyDummy.matrix);
+    }
+    chinaInst.instanceMatrix.needsUpdate = true;
+
+    // Enemy heavy tanks rolling toward zero-line during Scene 1 & Scene 4
+    const tankAdv = smooth(frame / CUTS.S5_START);
+    const pTz = THREE.MathUtils.lerp(-27.0, ENEMY_PAK_TANK_POS[1], tankAdv);
+    const pTy = getBattlefieldGroundHeight(ENEMY_PAK_TANK_POS[0], pTz);
+    pakTank.group.position.set(ENEMY_PAK_TANK_POS[0], pTy, pTz);
+    pakTank.setPose({ trackPhase: tankAdv * 18, turretYaw: 0.08, gunElevation: 0.03 });
+    pakDustVec.set(ENEMY_PAK_TANK_POS[0], pTy, pTz);
+
+    const cTz = THREE.MathUtils.lerp(-27.5, ENEMY_CHINA_TANK_POS[1], tankAdv);
+    const cTy = getBattlefieldGroundHeight(ENEMY_CHINA_TANK_POS[0], cTz);
+    chinaTank.group.position.set(ENEMY_CHINA_TANK_POS[0], cTy, cTz);
+    chinaTank.setPose({ trackPhase: tankAdv * 18, turretYaw: -0.08, gunElevation: 0.03 });
+    chinaDustVec.set(ENEMY_CHINA_TANK_POS[0], cTy, cTz);
+
+    // Stealth / fighter jets streaking across enemy sky
+    const updateJet = (jet: FighterJetHandle, posFn: (f: number) => THREE.Vector3 | null) => {
+      const cur = posFn(frame);
+      const prev = posFn(frame - 2);
       if (cur && prev) {
-        jet.visible = true;
-        jet.position.copy(cur);
+        jet.group.visible = true;
+        jet.group.position.copy(cur);
         const dir = cur.clone().sub(prev).normalize();
         jetLookVec.copy(cur).sub(dir);
-        jet.lookAt(jetLookVec);
-        updateRafaleJet(jet, t, {
-          afterburner: 1.2,
-          tricolorSmoke: true,
-          bank: Math.sin(t * 1.2 + j) * 0.08,
-        });
+        jet.group.lookAt(jetLookVec);
+        jet.group.rotateZ(0.14);
+        jet.setFlightState({ throttle: 1.0, afterburner: 1.4, canardDeflection: 0.1, time: t });
       } else {
-        jet.visible = false;
+        jet.group.visible = false;
       }
-    }
+    };
+    updateJet(enemyJet1, jet1PosAt);
+    updateJet(enemyJet2, jet2PosAt);
 
-    // B-2 Spirit Stealth Bomber cruising high over opponent horizon in Scene 3 (frames 560..955)
-    if (frame >= 560 && frame <= 955) {
-      const u = smooth((frame - 560) / 395);
-      b2Bomber.visible = true;
-      b2Bomber.position.set(lerp(-145, 145, u), 88 + Math.sin(u * Math.PI) * 18, lerp(-95, -55, u));
-      b2Bomber.rotation.set(0.05, -Math.PI * 0.56, -0.09);
-      updateB2Bomber(b2Bomber, t, { flying: true, bank: -0.06, pitch: 0.04 });
-    } else {
-      b2Bomber.visible = false;
-    }
+    // Indian Tank subtle guard turret sweep
+    indiaTank.setPose({
+      trackPhase: 0,
+      turretYaw: Math.sin(t * 0.45) * 0.12,
+      gunElevation: 0.06,
+    });
 
-    fx.update(frame, rafalePosFns);
+    // Original Hero (@indiakifauj) lip-sync & salute in Scene 6 & 7
+    const isHeroSaluting = frame >= CUTS.S6_START;
+    const hopHero = frame >= CUTS.S6_START && frame < CUTS.S7_START ? Math.abs(Math.sin(frame * 0.25)) * 0.12 : 0;
+    hero.group.position.y = heroY + hopHero;
+    hero.group.lookAt(camX, heroY + hopHero, camZ);
+    hero.update({
+      faction: "india",
+      loadout: isHeroSaluting ? "none" : "rifle",
+      pose: isHeroSaluting ? "salute" : "ready",
+      brow: "proud",
+      mouth: talk(rms),
+      blink: periodicBlink(frame, 30, 7),
+      frame,
+      windPhase: t * 2.4,
+      username: "@indiakifauj",
+    });
+
+    // Featured followers beside Hero (jumping/saluting in highlight glow during Scene 6)
+    const isS6 = frame >= CUTS.S6_START && frame < CUTS.S7_START;
+    glowDisc.visible = isS6;
+    if (isS6) {
+      glowDiscMat.opacity = 0.35 + 0.22 * Math.sin(frame * 0.35);
+    }
+    const hop1 = isS6 ? Math.abs(Math.sin(frame * 0.28 + 0.8)) * 0.18 : 0;
+    const hop2 = isS6 ? Math.abs(Math.sin(frame * 0.28 + 2.1)) * 0.16 : 0;
+    featured1.group.position.y = feat1Y + hop1;
+    featured1.group.lookAt(camX, feat1Y + hop1, camZ);
+    featured1.update({
+      faction: "india",
+      loadout: frame >= CUTS.S6_START ? "none" : "flag",
+      pose: frame >= CUTS.S6_START ? "salute" : "ready",
+      brow: "proud",
+      mouth: isS6 ? "grin" : "closed",
+      blink: periodicBlink(frame, 30, 19),
+      frame,
+      windPhase: t * 2.4,
+      username: `@${npcs[0]?.username ?? "himanshumathur807"}`,
+    });
+
+    featured2.group.position.y = feat2Y + hop2;
+    featured2.group.lookAt(camX, feat2Y + hop2, camZ);
+    featured2.update({
+      faction: "india",
+      loadout: frame >= CUTS.S7_START ? "none" : "shield_grenade",
+      pose: frame >= CUTS.S7_START ? "salute" : "ready",
+      brow: "proud",
+      mouth: isS6 ? "grin" : "closed",
+      blink: periodicBlink(frame, 30, 31),
+      frame,
+      windPhase: t * 2.4,
+      username: `@${npcs[14]?.username ?? "bhavesh_sonalaki_2023"}`,
+    });
+
+    // Update all full-detail instanced Indian jawans + crisp nameplates (Saluting in Scene 7!)
+    const isCrowdSaluting = frame >= CUTS.S7_START;
+    crowd.update(camera, isCrowdSaluting, frame);
+
+    // Command Centre Launchpad animation (Scene 3)
+    lockRing1.rotation.z = t * 1.4;
+    lockRing2.rotation.y = -t * 1.1;
+    lockRing2.rotation.x = Math.sin(t * 0.8) * 0.35;
+    lockRingMat.opacity = 0.48 + 0.3 * Math.abs(Math.sin(t * 4.2));
+    signMesh.lookAt(camX, lpy + 4.15, camZ);
+    brahmos.setState({ isFiring: false, dropPhase: 0, plumeIntensity: 0, plumePhase: t });
+
+    fx.update(frame, jet1PosAt, jet2PosAt, [pakDustVec, chinaDustVec]);
   };
 
   const dispose = () => {
     scene.remove(root);
     scene.fog = null;
-    groundGeo.dispose();
-    groundMat.dispose();
-    skyGeo.dispose();
-    skyMat.dispose();
-    skyTex.dispose();
-    barrierGeo.dispose();
-    barrierMat.dispose();
-    beaconPostGeo.dispose();
+    extGeo.dispose();
+    extGroundMat.dispose();
+    expandedSkyGeo.dispose();
+    expandedSkyMat.dispose();
+    postGeo.dispose();
+    railGeo.dispose();
+    campSteelMat.dispose();
     beaconBulbGeo.dispose();
-    beaconPostMat.dispose();
+    beaconMastGeo.dispose();
     beaconMat.dispose();
-    flagPoleGeo.dispose();
-    flagClothGeo.dispose();
-    flagClothMat.dispose();
-    tirangaTex.dispose();
-    s400Left.dispose();
-    s400Right.dispose();
-    armies.dispose();
+    beaconPoleMat.dispose();
+    poleGeo.dispose();
+    poleMat.dispose();
+    flagGeoTemplate.dispose();
+    chinaFlagTex.dispose();
+    pakFlagTex.dispose();
+    for (const ef of enemyFlagMeshes) {
+      ef.mesh.geometry.dispose();
+      (ef.mesh.material as THREE.Material).dispose();
+    }
+    enemyCrowdGeo.dispose();
+    for (const m of enemyCrowdMats) m.dispose();
+    glowDiscGeo.dispose();
+    glowDiscMat.dispose();
+    padMat.dispose();
+    gantryMat.dispose();
+    lockRingMat.dispose();
+    signTex.dispose();
+    signMat.dispose();
+    crowd.dispose();
     fx.dispose();
   };
 
   return { root, plan, update, dispose };
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
