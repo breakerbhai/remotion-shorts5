@@ -16,8 +16,13 @@ on:
 
 jobs:
   render:
+    name: Render Chunk ${{ matrix.chunk }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3]
 
     steps:
       - name: Checkout repository
@@ -40,11 +45,15 @@ jobs:
       - name: Ensure Remotion Chrome browser
         run: npx remotion browser ensure
 
-      - name: Render Full HD 1080x1920 Video
+      - name: Render Chunk ${{ matrix.chunk }} (CPU / Swangle)
         env:
           COMP: ${{ github.event.inputs.composition || 'Day3IndiaKiFauj' }}
+          CHUNK_INDEX: ${{ matrix.chunk }}
+          TOTAL_CHUNKS: 4
         run: |
+          set -euo pipefail
           mkdir -p out
+
           if [ "$COMP" = "Day14ViewsShort" ]; then
             node scripts/gen-day14-views-sfx.mjs
           elif [ "$COMP" = "Day13KarkhanaShort" ]; then
@@ -62,26 +71,143 @@ jobs:
           elif [ "$COMP" = "RainyCrossingShort" ]; then
             node scripts/gen-rainy-crossing-audio.mjs
           fi
-          xvfb-run -a npx remotion render src/index.ts "$COMP" out/video_only.mp4 --gl=swangle --image-format=jpeg --jpeg-quality=85 --concurrency=2 --timeout=180000
 
-          AUDIO_FILE=""
-          case "$COMP" in
-            Day12Short) AUDIO_FILE="public/audio/day12_master.wav" ;;
-            Day11Short) AUDIO_FILE="public/audio/day11_master.wav" ;;
-            BridgeJumpShort) AUDIO_FILE="public/audio/bridgejump.wav" ;;
-            RainyCrossingShort) AUDIO_FILE="public/audio/rainy_crossing.wav" ;;
-            TankSnowmanShort) AUDIO_FILE="public/audio/tank_snowman.wav" ;;
-            Day30Progression) AUDIO_FILE="public/audio/day30_prog.wav" ;;
-            SnowTrainCodeReveal) AUDIO_FILE="public/audio/train_master.wav" ;;
-            Day9Short|Day8Short|Day7Short|Day6Short) AUDIO_FILE="public/audio/master_audio.wav" ;;
-          esac
+          npx remotion bundle src/index.ts --out-dir=out/bundle
 
-          if [ -n "$AUDIO_FILE" ] && [ -f "$AUDIO_FILE" ]; then
-            ffmpeg -y -v error -i out/video_only.mp4 -i "$AUDIO_FILE" \
-              -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest \
-              out/final_cloud_render.mp4
+          TOTAL_FRAMES=$(xvfb-run -a node -e '
+            const path = require("node:path");
+            const { selectComposition } = require("@remotion/renderer");
+            (async () => {
+              const comp = await selectComposition({
+                serveUrl: path.resolve("out/bundle"),
+                id: process.env.COMP,
+                chromiumOptions: { gl: "swangle" },
+                logLevel: "error",
+              });
+              process.stdout.write(String(comp.durationInFrames));
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          ')
+
+          if ! [[ "$TOTAL_FRAMES" =~ ^[0-9]+$ ]] || [ "$TOTAL_FRAMES" -le 0 ]; then
+            echo "Invalid durationInFrames for $COMP: $TOTAL_FRAMES" >&2
+            exit 1
+          fi
+
+          CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
+          START_FRAME=$(( CHUNK_INDEX * CHUNK_SIZE ))
+          END_FRAME=$(( START_FRAME + CHUNK_SIZE - 1 ))
+          if [ "$END_FRAME" -ge "$TOTAL_FRAMES" ]; then
+            END_FRAME=$(( TOTAL_FRAMES - 1 ))
+          fi
+
+          if [ "$START_FRAME" -ge "$TOTAL_FRAMES" ]; then
+            echo "Chunk $CHUNK_INDEX has no frames to render (total=$TOTAL_FRAMES); skipping."
+            exit 0
+          fi
+
+          CPU_COUNT=$(nproc)
+          echo "Rendering $COMP frames ${START_FRAME}-${END_FRAME} of ${TOTAL_FRAMES} (chunk ${CHUNK_INDEX}/${TOTAL_CHUNKS}, concurrency=${CPU_COUNT})"
+          xvfb-run -a npx remotion render out/bundle "$COMP" "out/chunk_${CHUNK_INDEX}.mp4" \
+            --frames="${START_FRAME}-${END_FRAME}" \
+            --gl=swangle \
+            --image-format=jpeg \
+            --jpeg-quality=85 \
+            --concurrency="${CPU_COUNT}" \
+            --timeout=180000
+
+      - name: Upload chunk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-chunk-${{ matrix.chunk }}
+          path: out/chunk_${{ matrix.chunk }}.mp4
+          if-no-files-found: ignore
+          retention-days: 1
+
+  merge:
+    name: Merge Chunks with FFmpeg
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Download rendered chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: video-chunk-*
+          path: out/chunks
+          merge-multiple: true
+
+      - name: Merge chunks into final MP4
+        env:
+          COMP: ${{ github.event.inputs.composition || 'Day3IndiaKiFauj' }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          : > out/chunks/concat.txt
+
+          AUDIO_INPUTS=()
+          FILTER_INPUTS=""
+          CHUNK_COUNT=0
+          AUDIO_CHUNK_COUNT=0
+
+          for i in 0 1 2 3; do
+            CHUNK="out/chunks/chunk_${i}.mp4"
+            if [ -f "$CHUNK" ]; then
+              echo "file 'chunk_${i}.mp4'" >> out/chunks/concat.txt
+              HAS_AUDIO=$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$CHUNK" | head -n 1 || true)
+              if [ -n "$HAS_AUDIO" ]; then
+                AUDIO_INPUTS+=(-i "$CHUNK")
+                FILTER_INPUTS+="[${AUDIO_CHUNK_COUNT}:a]"
+                AUDIO_CHUNK_COUNT=$((AUDIO_CHUNK_COUNT + 1))
+              fi
+              CHUNK_COUNT=$((CHUNK_COUNT + 1))
+            fi
+          done
+
+          if [ "$CHUNK_COUNT" -eq 0 ]; then
+            echo "No rendered chunks found in out/chunks" >&2
+            exit 1
+          fi
+
+          ffmpeg -y -v error -f concat -safe 0 -i out/chunks/concat.txt -an -c:v copy out/video_only.mp4
+
+          if [ "$AUDIO_CHUNK_COUNT" -eq "$CHUNK_COUNT" ]; then
+            ffmpeg -y -v error "${AUDIO_INPUTS[@]}" \
+              -filter_complex "${FILTER_INPUTS}concat=n=${CHUNK_COUNT}:v=0:a=1[a]" \
+              -map "[a]" -c:a aac -b:a 192k out/audio_merged.m4a
+            ffmpeg -y -v error -i out/video_only.mp4 -i out/audio_merged.m4a \
+              -map 0:v:0 -map 1:a:0 -c copy -movflags +faststart out/final_cloud_render.mp4
           else
-            mv out/video_only.mp4 out/final_cloud_render.mp4
+            AUDIO_FILE=""
+            case "$COMP" in
+              Day12Short) AUDIO_FILE="public/audio/day12_master.wav" ;;
+              Day11Short) AUDIO_FILE="public/audio/day11_master.wav" ;;
+              BridgeJumpShort) AUDIO_FILE="public/audio/bridgejump.wav" ;;
+              RainyCrossingShort) AUDIO_FILE="public/audio/rainy_crossing.wav" ;;
+              TankSnowmanShort) AUDIO_FILE="public/audio/tank_snowman.wav" ;;
+              Day30Progression) AUDIO_FILE="public/audio/day30_prog.wav" ;;
+              SnowTrainCodeReveal) AUDIO_FILE="public/audio/train_master.wav" ;;
+              Day9Short|Day8Short|Day7Short|Day6Short) AUDIO_FILE="public/audio/master_audio.wav" ;;
+            esac
+
+            if [ -n "$AUDIO_FILE" ] && [ -f "$AUDIO_FILE" ]; then
+              ffmpeg -y -v error -i out/video_only.mp4 -i "$AUDIO_FILE" \
+                -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart \
+                out/final_cloud_render.mp4
+            else
+              ffmpeg -y -v error -i out/video_only.mp4 -c copy -movflags +faststart out/final_cloud_render.mp4
+            fi
           fi
 
       - name: Upload rendered video artifact
