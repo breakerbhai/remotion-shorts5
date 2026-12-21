@@ -43,7 +43,7 @@ const SceneInner: React.FC = () => {
   cam.lookAt(tp);
   cam.fov = camState.fov;
   cam.near = 0.1;
-  cam.far = Math.max(420, world.plan.skyRadius + 120);
+  cam.far = Math.max(750, world.plan.skyRadius + 180);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
 
