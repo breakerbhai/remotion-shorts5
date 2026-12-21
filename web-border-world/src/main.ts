@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import "./style.css";
-import { activityTextForState, UNLOCK_GOAL, type SoldierAgent } from "./npcAI";
+import { MILESTONES, NEXT_UNLOCK_GOAL, NEXT_UNLOCK_LABEL, UNLOCKED_RANKS } from "./milestones";
+import { activityTextForState, type SoldierAgent } from "./npcAI";
 import { BorderWorld } from "./world";
 
 function initApp(): void {
@@ -12,6 +13,29 @@ function initApp(): void {
   const goalBarLabelEl = document.getElementById("goal-bar-label") as HTMLElement;
 
   const openSearchBtn = document.getElementById("open-search-btn") as HTMLButtonElement;
+  const openRosterBtn = document.getElementById("open-roster-btn") as HTMLButtonElement;
+  const rosterBtnLabel = document.getElementById("roster-btn-label") as HTMLElement;
+  const openArmoryBtn = document.getElementById("open-armory-btn") as HTMLButtonElement;
+  const armoryBtnLabel = document.getElementById("armory-btn-label") as HTMLElement;
+
+  const armoryModal = document.getElementById("armory-modal") as HTMLElement;
+  const closeArmoryBtn = document.getElementById("close-armory-btn") as HTMLButtonElement;
+  const armoryProgressCount = document.getElementById("armory-progress-count") as HTMLElement;
+  const armoryProgressRem = document.getElementById("armory-progress-rem") as HTMLElement;
+  const armoryTrackFill = document.getElementById("armory-track-fill") as HTMLElement;
+  const milestonesListEl = document.getElementById("milestones-list") as HTMLElement;
+  const ranksGridEl = document.getElementById("ranks-grid") as HTMLElement;
+
+  const rosterModal = document.getElementById("roster-modal") as HTMLElement;
+  const closeRosterBtn = document.getElementById("close-roster-btn") as HTMLButtonElement;
+  const rosterTotalNum = document.getElementById("roster-total-num") as HTMLElement;
+  const rosterFilterInput = document.getElementById("roster-filter-input") as HTMLInputElement;
+  const clearRosterFilterBtn = document.getElementById("clear-roster-filter-btn") as HTMLButtonElement;
+  const rosterMatchCount = document.getElementById("roster-match-count") as HTMLElement;
+  const rosterScroll = document.getElementById("roster-scroll") as HTMLElement;
+  const rosterSpacer = document.getElementById("roster-spacer") as HTMLElement;
+  const rosterItems = document.getElementById("roster-items") as HTMLElement;
+
   const searchPanel = document.getElementById("search-panel") as HTMLElement;
   const searchForm = document.getElementById("search-form") as HTMLFormElement;
   const searchInput = document.getElementById("search-input") as HTMLInputElement;
@@ -34,17 +58,187 @@ function initApp(): void {
   const dragHint = document.getElementById("drag-hint") as HTMLElement;
 
   const world = new BorderWorld(canvas);
-  const count = world.population.indianAgents.length;
+  const agents = world.population.indianAgents;
+  const count = agents.length;
 
-  // Dynamic live HUD counters synced to npcs.json
+  // Dynamic live HUD counters synced to followers.json (10,406) & 25,000 Agni-5 goal
+  const unlockedCount = MILESTONES.filter((m) => count >= m.threshold).length;
+  const pct = Math.min(100, (count / NEXT_UNLOCK_GOAL) * 100);
+  const remaining = Math.max(0, NEXT_UNLOCK_GOAL - count);
+
   jawanCountEl.textContent = count.toLocaleString("en-IN");
-  goalCountEl.textContent = `${count} / ${UNLOCK_GOAL}`;
-  const pct = Math.min(100, (count / UNLOCK_GOAL) * 100);
+  goalCountEl.textContent = `${count.toLocaleString("en-IN")} / ${NEXT_UNLOCK_GOAL.toLocaleString("en-IN")}`;
   goalBarFillEl.style.width = `${pct.toFixed(1)}%`;
   goalBarLabelEl.textContent =
-    count >= UNLOCK_GOAL
-      ? "BRAHMOS + RAFALE UNLOCKED! 🚀"
-      : `${UNLOCK_GOAL} = BRAHMOS + RAFALE`;
+    count >= NEXT_UNLOCK_GOAL
+      ? `${NEXT_UNLOCK_LABEL} UNLOCKED! 🚀`
+      : `${pct.toFixed(1)}% → 🔒 ${NEXT_UNLOCK_LABEL}`;
+  armoryBtnLabel.textContent = `${unlockedCount} Unlocked`;
+  rosterBtnLabel.textContent = `Roster (${count.toLocaleString("en-IN")})`;
+  rosterTotalNum.textContent = count.toLocaleString("en-IN");
+
+  // Populate Unlocked Armory & Milestones modal
+  armoryProgressCount.textContent = `${count.toLocaleString("en-IN")} / ${NEXT_UNLOCK_GOAL.toLocaleString("en-IN")} Followers`;
+  armoryProgressRem.textContent =
+    remaining > 0 ? `${remaining.toLocaleString("en-IN")} to Agni-5 🔒` : "Agni-5 Unlocked! ✅";
+  armoryTrackFill.style.width = `${pct.toFixed(1)}%`;
+
+  milestonesListEl.innerHTML = "";
+  for (const m of MILESTONES) {
+    const isUnlocked = count >= m.threshold;
+    const card = document.createElement("div");
+    card.className = `milestone-card ${isUnlocked ? "is-unlocked" : "is-locked"}`;
+
+    const head = document.createElement("div");
+    head.className = "milestone-head";
+
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "milestone-title";
+    titleWrap.textContent = `${m.icon} ${m.title}`;
+
+    const badge = document.createElement("span");
+    badge.className = `milestone-badge ${isUnlocked ? "badge-unlocked" : "badge-locked"}`;
+    badge.textContent = isUnlocked
+      ? `✅ ${m.threshold.toLocaleString("en-IN")}+ UNLOCKED`
+      : `🔒 AT ${m.threshold.toLocaleString("en-IN")}`;
+
+    head.appendChild(titleWrap);
+    head.appendChild(badge);
+
+    const sub = document.createElement("div");
+    sub.className = "milestone-sub";
+    sub.textContent = m.subtitle;
+
+    card.appendChild(head);
+    card.appendChild(sub);
+    milestonesListEl.appendChild(card);
+  }
+
+  ranksGridEl.innerHTML = "";
+  for (const r of UNLOCKED_RANKS) {
+    const chip = document.createElement("div");
+    chip.className = "rank-chip";
+    const t = document.createElement("div");
+    t.className = "rank-chip-title";
+    t.textContent = `${r.badge} ${r.title}`;
+    const d = document.createElement("div");
+    d.className = "rank-chip-sub";
+    d.textContent = r.detail;
+    chip.appendChild(t);
+    chip.appendChild(d);
+    ranksGridEl.appendChild(chip);
+  }
+
+  // Virtualized 10,406-Follower Roster (constant ~16-20 DOM rows for zero lag on mobile)
+  const ROW_HEIGHT = 58;
+  let filteredAgents: SoldierAgent[] = agents;
+
+  const renderRosterWindow = () => {
+    const total = filteredAgents.length;
+    rosterSpacer.style.height = `${total * ROW_HEIGHT}px`;
+
+    const scrollTop = rosterScroll.scrollTop;
+    const viewportH = rosterScroll.clientHeight || 420;
+    const startIdx = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 3);
+    const endIdx = Math.min(total, Math.ceil((scrollTop + viewportH) / ROW_HEIGHT) + 4);
+
+    rosterItems.style.transform = `translateY(${startIdx * ROW_HEIGHT}px)`;
+    rosterItems.innerHTML = "";
+
+    const frag = document.createDocumentFragment();
+    for (let i = startIdx; i < endIdx; i++) {
+      const ag = filteredAgents[i];
+      const rowBtn = document.createElement("button");
+      rowBtn.type = "button";
+      rowBtn.className = "roster-row";
+
+      const left = document.createElement("div");
+      left.className = "roster-row-left";
+
+      const slotBadge = document.createElement("span");
+      slotBadge.className = "roster-slot";
+      slotBadge.textContent = `#${ag.slotNumber}`;
+
+      const nameCol = document.createElement("div");
+      nameCol.className = "roster-names";
+      const uEl = document.createElement("div");
+      uEl.className = "roster-user";
+      uEl.textContent = `@${ag.username}`;
+      const rEl = document.createElement("div");
+      rEl.className = "roster-role";
+      rEl.textContent = `${ag.role} · Row ${ag.row + 1}`;
+      nameCol.appendChild(uEl);
+      nameCol.appendChild(rEl);
+
+      left.appendChild(slotBadge);
+      left.appendChild(nameCol);
+
+      const actionTag = document.createElement("span");
+      actionTag.className = "roster-locate";
+      actionTag.textContent = "Locate →";
+
+      rowBtn.appendChild(left);
+      rowBtn.appendChild(actionTag);
+      rowBtn.addEventListener("click", () => {
+        rosterModal.classList.add("hidden");
+        lockToSoldier(ag);
+      });
+      frag.appendChild(rowBtn);
+    }
+    rosterItems.appendChild(frag);
+  };
+
+  const applyRosterFilter = (raw: string) => {
+    const q = raw.trim().replace(/^@/, "").toLowerCase();
+    clearRosterFilterBtn.classList.toggle("hidden", q.length === 0);
+    if (!q) {
+      filteredAgents = agents;
+    } else {
+      filteredAgents = agents.filter(
+        (a) => a.normalizedUser.includes(q) || a.normalizedName.includes(q) || String(a.slotNumber) === q
+      );
+    }
+    rosterMatchCount.textContent = `${filteredAgents.length.toLocaleString("en-IN")} shown`;
+    rosterScroll.scrollTop = 0;
+    renderRosterWindow();
+  };
+
+  rosterScroll.addEventListener("scroll", renderRosterWindow, { passive: true });
+  rosterFilterInput.addEventListener("input", () => applyRosterFilter(rosterFilterInput.value));
+  clearRosterFilterBtn.addEventListener("click", () => {
+    rosterFilterInput.value = "";
+    applyRosterFilter("");
+    rosterFilterInput.focus();
+  });
+
+  openArmoryBtn.addEventListener("click", () => {
+    searchPanel.classList.add("hidden");
+    rosterModal.classList.add("hidden");
+    armoryModal.classList.remove("hidden");
+  });
+  closeArmoryBtn.addEventListener("click", () => armoryModal.classList.add("hidden"));
+  armoryModal.addEventListener("click", (e) => {
+    if (e.target === armoryModal) armoryModal.classList.add("hidden");
+  });
+
+  openRosterBtn.addEventListener("click", () => {
+    searchPanel.classList.add("hidden");
+    armoryModal.classList.add("hidden");
+    rosterModal.classList.remove("hidden");
+    renderRosterWindow();
+  });
+  closeRosterBtn.addEventListener("click", () => rosterModal.classList.add("hidden"));
+  rosterModal.addEventListener("click", (e) => {
+    if (e.target === rosterModal) rosterModal.classList.add("hidden");
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      armoryModal.classList.add("hidden");
+      rosterModal.classList.add("hidden");
+      searchPanel.classList.add("hidden");
+    }
+  });
 
   // Dismiss drag hint after first interaction or 6 seconds
   let hintDismissed = false;

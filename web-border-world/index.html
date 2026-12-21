@@ -8,40 +8,53 @@
     />
     <meta name="theme-color" content="#141812" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="description" content="India Ki Fauj — Live Interactive Border Base (Day 2: Red Alert)" />
-    <title>India Ki Fauj · Live Border Base</title>
+    <meta
+      name="description"
+      content="India Ki Fauj — Live 10,406-Jawan Border Base, Unlocked Armory & Agni-5 25K Mission"
+    />
+    <title>India Ki Fauj · 10,406 Jawans Live Border Base</title>
   </head>
   <body>
     <canvas id="world-canvas" aria-label="India Ki Fauj Open Border World"></canvas>
 
     <!-- HUD Overlay -->
     <div id="hud" class="hud">
-      <!-- Top Counter + Goal Progress + Search Trigger -->
+      <!-- Top Counter + Goal Progress + Unlocked Armory + Roster + Search -->
       <header class="hud-top">
         <div class="top-left-stack">
           <div class="score-pill" role="status" aria-live="polite">
             <span class="score-india">
               <span class="flag-dot" aria-hidden="true">🇮🇳</span>
-              <strong id="jawan-count">342</strong> JAWANS DEPLOYED
+              <strong id="jawan-count">10,406</strong> JAWANS DEPLOYED
             </span>
             <span class="vs-sep">·</span>
             <span class="score-goal">
-              <strong id="goal-count">342 / 500</strong> 🚀
+              <strong id="goal-count">10,406 / 25,000</strong> 🚀
             </span>
           </div>
 
-          <div class="goal-bar-wrap" aria-label="BrahMos and Rafale Unlock Progress">
-            <div class="goal-bar-track">
-              <div id="goal-bar-fill" class="goal-bar-fill" style="width: 68.4%"></div>
+          <div class="goal-row">
+            <div class="goal-bar-wrap" aria-label="Agni-5 25,000 Unlock Progress">
+              <div class="goal-bar-track">
+                <div id="goal-bar-fill" class="goal-bar-fill" style="width: 41.6%"></div>
+              </div>
+              <span id="goal-bar-label" class="goal-bar-label">41.6% → 🔒 AGNI-5 (25K)</span>
             </div>
-            <span id="goal-bar-label" class="goal-bar-label">500 = BRAHMOS + RAFALE</span>
+            <button id="open-armory-btn" class="btn-armory" type="button">
+              <span aria-hidden="true">🔓</span>
+              <span id="armory-btn-label">4 Unlocked</span>
+            </button>
           </div>
         </div>
 
         <div class="top-actions">
+          <button id="open-roster-btn" class="btn-roster-toggle" type="button">
+            <span aria-hidden="true">🪖</span>
+            <span id="roster-btn-label">Roster (10,406)</span>
+          </button>
           <button id="open-search-btn" class="btn-search-toggle" type="button">
             <span aria-hidden="true">🔍</span>
-            <span>Find My Soldier</span>
+            <span>Find Soldier</span>
           </button>
         </div>
       </header>
@@ -84,10 +97,10 @@
             <div class="status-identity">
               <div class="status-badge-row">
                 <span class="status-slot" id="card-slot">Jawan #1</span>
-                <span class="status-username" id="card-username">@indiakifauj_in</span>
+                <span class="status-username" id="card-username">@indiakifauj</span>
                 <span class="status-joined" id="card-display-name">India Ki Fauj</span>
               </div>
-              <div class="status-role" id="card-role">Rifleman · INSAS Rifle</div>
+              <div class="status-role" id="card-role">Commander · INSAS Rifle</div>
             </div>
             <button id="free-cam-btn" class="btn-free-cam" type="button">Free Cam</button>
           </div>
@@ -108,6 +121,72 @@
       </footer>
     </div>
 
+    <!-- Unlocked Armory & Milestones Modal -->
+    <div id="armory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="armory-title">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">🇮🇳 INDIA KI FAUJ · MISSION STATUS</div>
+            <h2 id="armory-title" class="modal-title">Unlocked Arsenal & Ranks</h2>
+          </div>
+          <button id="close-armory-btn" class="btn-close-modal" type="button" aria-label="Close unlocked armory">✕</button>
+        </div>
+
+        <div class="armory-progress-card">
+          <div class="armory-progress-top">
+            <span id="armory-progress-count">10,406 / 25,000 Followers</span>
+            <span id="armory-progress-rem" class="armory-rem">14,594 to Agni-5 🔒</span>
+          </div>
+          <div class="armory-track">
+            <div id="armory-track-fill" class="armory-track-fill" style="width: 41.6%"></div>
+          </div>
+        </div>
+
+        <div class="modal-section-label">MILESTONES & WEAPONS</div>
+        <div id="milestones-list" class="milestones-list"></div>
+
+        <div class="modal-section-label">ACTIVE UNIT RANKS</div>
+        <div id="ranks-grid" class="ranks-grid"></div>
+      </div>
+    </div>
+
+    <!-- Virtualized 10,406-Follower Roster Drawer -->
+    <div id="roster-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="roster-title">
+      <div class="modal-sheet modal-sheet-tall">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">ZERO-OVERLAP PARADE GRID</div>
+            <h2 id="roster-title" class="modal-title">All <span id="roster-total-num">10,406</span> Followers</h2>
+          </div>
+          <button id="close-roster-btn" class="btn-close-modal" type="button" aria-label="Close roster">✕</button>
+        </div>
+
+        <div class="roster-filter-row">
+          <div class="input-wrap">
+            <span class="at-prefix">@</span>
+            <input
+              id="roster-filter-input"
+              type="text"
+              inputmode="text"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Filter all 10,406 followers..."
+              aria-label="Filter 10,406 followers"
+            />
+            <button id="clear-roster-filter-btn" class="btn-clear hidden" type="button" aria-label="Clear filter">✕</button>
+          </div>
+          <div id="roster-match-count" class="roster-match-count">10,406 shown</div>
+        </div>
+
+        <div id="roster-scroll" class="roster-scroll" tabindex="0">
+          <div id="roster-spacer" class="roster-spacer">
+            <div id="roster-items" class="roster-items"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Loading Splash -->
     <div id="loading-overlay" class="loading-overlay">
       <div class="loading-card">
@@ -117,7 +196,7 @@
           <span class="tc-green"></span>
         </div>
         <div class="loading-title">INDIA KI FAUJ</div>
-        <div class="loading-sub">Deploying 342+ Jawans on Zero-Overlap Border Base...</div>
+        <div class="loading-sub">Deploying 10,406 Jawans on Zero-Overlap Border Base...</div>
       </div>
     </div>
 

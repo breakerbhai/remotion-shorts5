@@ -11,6 +11,7 @@ import {
   type TankHandle,
 } from "../../src/kit/military";
 import { BattlefieldFX } from "./fx";
+import { NEXT_UNLOCK_GOAL } from "./milestones";
 import { BorderPopulation, type SoldierAgent } from "./npcAI";
 
 function makeLaunchpadSignTexture(count: number, goal: number): THREE.CanvasTexture {
@@ -20,22 +21,22 @@ function makeLaunchpadSignTexture(count: number, goal: number): THREE.CanvasText
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#18181B";
   ctx.fillRect(0, 0, 512, 192);
-  ctx.strokeStyle = count >= goal ? "#22C55E" : "#EF4444";
+  ctx.strokeStyle = "#22C55E";
   ctx.lineWidth = 10;
   ctx.strokeRect(8, 8, 496, 176);
 
-  ctx.fillStyle = count >= goal ? "#4ADE80" : "#EF4444";
-  ctx.font = "900 34px Arial Black, Impact, sans-serif";
+  ctx.fillStyle = "#4ADE80";
+  ctx.font = "900 30px Arial Black, Impact, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(count >= goal ? "🔓 LAUNCHPAD UNLOCKED" : "🔒 COMMAND LOCK ACTIVE", 256, 66);
+  ctx.fillText("🔓 S-400 + BRAHMOS + RAFALE", 256, 62);
 
   ctx.fillStyle = "#FACC15";
-  ctx.font = "900 30px Arial Black, Impact, sans-serif";
-  ctx.fillText("BRAHMOS + RAFALE", 256, 118);
+  ctx.font = "900 28px Arial Black, Impact, sans-serif";
+  ctx.fillText("10K+ UNLOCKED · NEXT: AGNI-5", 256, 114);
 
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "bold 24px Arial, sans-serif";
-  ctx.fillText(`${count} / ${goal} FOLLOWERS`, 256, 160);
+  ctx.fillText(`${count.toLocaleString("en-IN")} / ${goal.toLocaleString("en-IN")} FOLLOWERS`, 256, 158);
 
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -111,7 +112,7 @@ export class BorderWorld {
     this.scene.fog = new THREE.Fog("#C9B491", m.fogNear, m.fogFar);
     this.camera = new THREE.PerspectiveCamera(48, w / h, 0.3, m.skyRadius + 120);
 
-    this.desiredTarget.set(0, 1.4, (m.minZ + m.maxZ) * 0.38);
+    this.desiredTarget.set(0, 1.4, Math.min(18, (m.minZ + m.maxZ) * 0.25));
     this.camTarget.copy(this.desiredTarget);
     this.desiredDist = m.overviewDist;
     this.camDist = m.overviewDist;
@@ -237,7 +238,7 @@ export class BorderWorld {
     const ringGeo1 = new THREE.TorusGeometry(2.15, 0.07, 10, 40);
     const ringGeo2 = new THREE.TorusGeometry(1.65, 0.06, 10, 40);
     const lockMat = new THREE.MeshBasicMaterial({
-      color: m.totalNpcCount >= 500 ? "#22C55E" : "#EF4444",
+      color: "#22C55E",
       transparent: true,
       opacity: 0.65,
       side: THREE.DoubleSide,
@@ -251,7 +252,7 @@ export class BorderWorld {
     this.lockRing2.position.y = 2.5;
     launchpad.add(this.lockRing2);
 
-    this.signTex = makeLaunchpadSignTexture(m.totalNpcCount, 500);
+    this.signTex = makeLaunchpadSignTexture(m.totalNpcCount, NEXT_UNLOCK_GOAL);
     const signGeo = new THREE.PlaneGeometry(3.3, 1.24);
     const signMat = new THREE.MeshBasicMaterial({ map: this.signTex, side: THREE.DoubleSide });
     this.signMesh = new THREE.Mesh(signGeo, signMat);
@@ -329,7 +330,7 @@ export class BorderWorld {
   public resetOverview(): void {
     this.freeCam();
     const m = this.population.metrics;
-    this.desiredTarget.set(0, 1.4, (m.minZ + m.maxZ) * 0.38);
+    this.desiredTarget.set(0, 1.4, Math.min(18, (m.minZ + m.maxZ) * 0.25));
     this.desiredDist = m.overviewDist;
     this.camYaw = 0;
     this.camPitch = 0.44;
@@ -527,7 +528,7 @@ export class BorderWorld {
 
     this.updateTank(safeDt, elapsed);
     this.updateJetAndMissile(safeDt, elapsed);
-    this.population.update(safeDt, elapsed, this.camera, this.fx, this.focusedAgent);
+    this.population.update(safeDt, elapsed, this.camera, this.camTarget, this.fx, this.focusedAgent);
     this.fx.update(safeDt, elapsed);
 
     this.updateCameraTransform(Math.min(1, safeDt * 7.5));
