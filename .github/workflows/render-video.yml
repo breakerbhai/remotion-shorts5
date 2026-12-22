@@ -6,7 +6,7 @@ on:
       composition:
         description: "Remotion composition ID to render"
         required: true
-        default: "Day3IndiaKiFauj"
+        default: "Day4IndiaKiFauj"
         type: string
   push:
     paths:
@@ -47,7 +47,7 @@ jobs:
 
       - name: Render Chunk ${{ matrix.chunk }} (CPU / Swangle)
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day3IndiaKiFauj' }}
+          COMP: ${{ github.event.inputs.composition || 'Day4IndiaKiFauj' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
           TOTAL_CHUNKS: 4
         run: |
@@ -64,6 +64,8 @@ jobs:
             node scripts/gen-day2-india-sfx.mjs
           elif [ "$COMP" = "Day3IndiaKiFauj" ]; then
             node scripts/gen-day3-india-sfx.mjs
+          elif [ "$COMP" = "Day4IndiaKiFauj" ]; then
+            node scripts/gen-day4-india-sfx.mjs
           elif [ "$COMP" = "BridgeJumpShort" ]; then
             node scripts/gen-bridgejump-audio.mjs
           elif [ "$COMP" = "TankSnowmanShort" ]; then
@@ -150,7 +152,7 @@ jobs:
 
       - name: Merge chunks into final MP4
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day3IndiaKiFauj' }}
+          COMP: ${{ github.event.inputs.composition || 'Day4IndiaKiFauj' }}
         run: |
           set -euo pipefail
           mkdir -p out
