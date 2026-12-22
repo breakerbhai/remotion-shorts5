@@ -105,13 +105,35 @@ jobs:
           FIRST_COUNT=$(( OLD_C0_END + 1 ))
           REM_COUNT=$(( TOTAL_FRAMES - FIRST_COUNT ))
 
+          # Exact range of old 0-indexed chunk 1 (group 1, index 1)
+          G1_BASE=$(( FIRST_COUNT / 5 ))
+          G1_REM=$(( FIRST_COUNT % 5 ))
+          if [ 1 -lt "$G1_REM" ]; then
+            C1_START=$(( G1_BASE + 1 ))
+            C1_COUNT=$(( G1_BASE + 1 ))
+          else
+            C1_START=$(( G1_REM * (G1_BASE + 1) + (1 - G1_REM) * G1_BASE ))
+            C1_COUNT="$G1_BASE"
+          fi
+
+          # Exact range of old 0-indexed chunk 5 (group 2, index 0)
+          G2_BASE=$(( REM_COUNT / 5 ))
+          G2_REM=$(( REM_COUNT % 5 ))
+          C5_START="$FIRST_COUNT"
+          if [ 0 -lt "$G2_REM" ]; then
+            C5_COUNT=$(( G2_BASE + 1 ))
+          else
+            C5_COUNT="$G2_BASE"
+          fi
+
+          # Sub-chunks 0..4 cover old chunk 1; sub-chunks 5..9 cover old chunk 5
           if [ "$CHUNK_INDEX" -lt 5 ]; then
-            OFFSET=0
-            GROUP_COUNT="$FIRST_COUNT"
+            OFFSET="$C1_START"
+            GROUP_COUNT="$C1_COUNT"
             GROUP_IDX="$CHUNK_INDEX"
           else
-            OFFSET="$FIRST_COUNT"
-            GROUP_COUNT="$REM_COUNT"
+            OFFSET="$C5_START"
+            GROUP_COUNT="$C5_COUNT"
             GROUP_IDX=$(( CHUNK_INDEX - 5 ))
           fi
 
