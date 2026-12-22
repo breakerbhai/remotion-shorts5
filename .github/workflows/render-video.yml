@@ -98,47 +98,23 @@ jobs:
             exit 1
           fi
 
-          OLD_C0_END=$(( TOTAL_FRAMES / 4 ))
-          if [ "$OLD_C0_END" -ge "$TOTAL_FRAMES" ]; then
-            OLD_C0_END=$(( TOTAL_FRAMES - 1 ))
-          fi
-          FIRST_COUNT=$(( OLD_C0_END + 1 ))
-          REM_COUNT=$(( TOTAL_FRAMES - FIRST_COUNT ))
-
-          # Exact range of old 0-indexed chunk 1 (group 1, index 1)
-          G1_BASE=$(( FIRST_COUNT / 5 ))
-          G1_REM=$(( FIRST_COUNT % 5 ))
-          if [ 1 -lt "$G1_REM" ]; then
-            C1_START=$(( G1_BASE + 1 ))
-            C1_COUNT=$(( G1_BASE + 1 ))
-          else
-            C1_START=$(( G1_REM * (G1_BASE + 1) + (1 - G1_REM) * G1_BASE ))
-            C1_COUNT="$G1_BASE"
-          fi
-
-          # Exact range of old 0-indexed chunk 5 (group 2, index 0)
-          G2_BASE=$(( REM_COUNT / 5 ))
-          G2_REM=$(( REM_COUNT % 5 ))
-          C5_START="$FIRST_COUNT"
-          if [ 0 -lt "$G2_REM" ]; then
-            C5_COUNT=$(( G2_BASE + 1 ))
-          else
-            C5_COUNT="$G2_BASE"
-          fi
-
-          # Sub-chunks 0..4 cover old chunk 1; sub-chunks 5..9 cover old chunk 5
-          if [ "$CHUNK_INDEX" -lt 5 ]; then
-            OFFSET="$C1_START"
-            GROUP_COUNT="$C1_COUNT"
+          # Final remaining missing frames only:
+          # - Sub-chunks 0..7 split 107-171 (65 frames, ~8 frames each)
+          # - Sub-chunks 8..9 split 725-788 (64 frames, 32 frames each)
+          if [ "$CHUNK_INDEX" -lt 8 ]; then
+            OFFSET=107
+            GROUP_COUNT=65
+            GROUP_PARTS=8
             GROUP_IDX="$CHUNK_INDEX"
           else
-            OFFSET="$C5_START"
-            GROUP_COUNT="$C5_COUNT"
-            GROUP_IDX=$(( CHUNK_INDEX - 5 ))
+            OFFSET=725
+            GROUP_COUNT=64
+            GROUP_PARTS=2
+            GROUP_IDX=$(( CHUNK_INDEX - 8 ))
           fi
 
-          BASE=$(( GROUP_COUNT / 5 ))
-          REM=$(( GROUP_COUNT % 5 ))
+          BASE=$(( GROUP_COUNT / GROUP_PARTS ))
+          REM=$(( GROUP_COUNT % GROUP_PARTS ))
           if [ "$GROUP_IDX" -lt "$REM" ]; then
             START_FRAME=$(( OFFSET + GROUP_IDX * (BASE + 1) ))
             END_FRAME=$(( START_FRAME + BASE ))
@@ -162,8 +138,10 @@ jobs:
           xvfb-run -a npx remotion render out/bundle "$COMP" "out/chunk_${CHUNK_INDEX}.mp4" \
             --frames="${START_FRAME}-${END_FRAME}" \
             --gl=swangle \
+            --scale=0.5 \
             --image-format=jpeg \
-            --jpeg-quality=85 \
+            --jpeg-quality=50 \
+            --crf=28 \
             --concurrency=1 \
             --timeout=21000000
 
