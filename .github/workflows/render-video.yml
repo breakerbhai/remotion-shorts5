@@ -18,7 +18,7 @@ jobs:
   render:
     name: Render Chunk ${{ matrix.chunk }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
@@ -143,7 +143,7 @@ jobs:
             --image-format=jpeg \
             --jpeg-quality=85 \
             --concurrency=1 \
-            --timeout=2400000
+            --timeout=21000000
 
       - name: Upload chunk artifact
         uses: actions/upload-artifact@v4
@@ -157,7 +157,7 @@ jobs:
     name: Merge Chunks with FFmpeg
     needs: render
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 360
 
     steps:
       - name: Checkout repository
