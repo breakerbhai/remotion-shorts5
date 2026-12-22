@@ -110,15 +110,14 @@ jobs:
             exit 0
           fi
 
-          CPU_COUNT=$(nproc)
-          echo "Rendering $COMP frames ${START_FRAME}-${END_FRAME} of ${TOTAL_FRAMES} (chunk ${CHUNK_INDEX}/${TOTAL_CHUNKS}, concurrency=${CPU_COUNT})"
+          echo "Rendering $COMP frames ${START_FRAME}-${END_FRAME} of ${TOTAL_FRAMES} (chunk ${CHUNK_INDEX}/${TOTAL_CHUNKS}, concurrency=1)"
           xvfb-run -a npx remotion render out/bundle "$COMP" "out/chunk_${CHUNK_INDEX}.mp4" \
             --frames="${START_FRAME}-${END_FRAME}" \
             --gl=swangle \
             --image-format=jpeg \
             --jpeg-quality=85 \
-            --concurrency="${CPU_COUNT}" \
-            --timeout=180000
+            --concurrency=1 \
+            --timeout=300000
 
       - name: Upload chunk artifact
         uses: actions/upload-artifact@v4

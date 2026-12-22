@@ -65,7 +65,7 @@ export const ENEMY_HEAVY_GRID: ReadonlyArray<EnemyHeavyUnitSpec> = (() => {
       const z = ENEMY_HEAVY_ROWS[r];
       const kind: "tank" | "missile" = (r + c) % 2 === 0 ? "tank" : "missile";
       const faction: "pakistan" | "china" = x < 0 ? "pakistan" : "china";
-      const isHeroDetailed = r <= 1 && Math.abs(x) <= 40;
+      const isHeroDetailed = r === 0 && Math.abs(x) <= 20;
       list.push({
         id: `${faction}-${kind}-r${r}c${c}`,
         kind,

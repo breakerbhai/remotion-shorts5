@@ -324,13 +324,13 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const sun = new THREE.DirectionalLight("#FFE7BA", 1.85);
   sun.position.set(28, 42, 26);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(512, 512);
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 360;
-  sun.shadow.camera.left = -45;
-  sun.shadow.camera.right = 45;
-  sun.shadow.camera.top = 45;
-  sun.shadow.camera.bottom = -45;
+  sun.shadow.camera.far = 120;
+  sun.shadow.camera.left = -24;
+  sun.shadow.camera.right = 24;
+  sun.shadow.camera.top = 24;
+  sun.shadow.camera.bottom = -24;
   root.add(sun);
 
   const rimLight = new THREE.DirectionalLight("#FFB74D", 0.72);
@@ -356,7 +356,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   });
   root.add(battlefield.group);
 
-  const extGeo = new THREE.PlaneGeometry(plan.campGroundWidth, plan.campGroundDepth, 160, 160);
+  const extGeo = new THREE.PlaneGeometry(plan.campGroundWidth, plan.campGroundDepth, 64, 80);
   extGeo.rotateX(-Math.PI / 2);
   extGeo.translate(0, -0.02, plan.campCenterZ);
   const extPos = extGeo.getAttribute("position");
@@ -381,7 +381,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   extGround.receiveShadow = true;
   root.add(extGround);
 
-  const expandedSkyGeo = new THREE.SphereGeometry(plan.skyRadius, 32, 20);
+  const expandedSkyGeo = new THREE.SphereGeometry(plan.skyRadius, 20, 12);
   const expandedSkyMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color("#FFFFFF"),
     map: battlefield.textures.skyMap,
@@ -399,6 +399,8 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   for (let x = 31.5; x <= 168; x += 4.5) extFencePosts.push([x, fenceZ(x)]);
   const extPostGeo = new THREE.BoxGeometry(0.11, 1.65, 0.11);
   const extPostInst = new THREE.InstancedMesh(extPostGeo, rustMat, extFencePosts.length);
+  extPostInst.frustumCulled = true;
+  extPostInst.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, -12.5), 175);
   const fenceDummy = new THREE.Object3D();
   for (let i = 0; i < extFencePosts.length; i++) {
     const [fx, fz] = extFencePosts[i];
@@ -493,6 +495,8 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     mouth: "closed",
   });
   const usaSilhouetteTex = makeUsaSilhouetteSoldierTexture();
+  usaSilhouetteTex.generateMipmaps = false;
+  usaSilhouetteTex.minFilter = THREE.LinearFilter;
 
   const enemyCrowdMats = [
     new THREE.MeshBasicMaterial({ map: pakSoldierHandle.texture, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide }),
@@ -510,9 +514,24 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   pakInst.count = pakSlots.length;
   chinaInst.count = chinaSlots.length;
   usaInst.count = usaSlots.length;
-  pakInst.frustumCulled = false;
-  chinaInst.frustumCulled = false;
-  usaInst.frustumCulled = false;
+  const computeBatchSphere = (list: typeof pakSlots) => {
+    let mnX = Infinity, mxX = -Infinity, mnZ = Infinity, mxZ = -Infinity;
+    for (const s of list) {
+      if (s.x < mnX) mnX = s.x;
+      if (s.x > mxX) mxX = s.x;
+      if (s.z < mnZ) mnZ = s.z;
+      if (s.z > mxZ) mxZ = s.z;
+    }
+    const cx = (mnX + mxX) * 0.5;
+    const cz = (mnZ + mxZ) * 0.5;
+    return new THREE.Sphere(new THREE.Vector3(cx, 1.5, cz), Math.hypot((mxX - mnX) * 0.5, (mxZ - mnZ) * 0.5) + 5);
+  };
+  pakInst.frustumCulled = true;
+  chinaInst.frustumCulled = true;
+  usaInst.frustumCulled = true;
+  pakInst.boundingSphere = computeBatchSphere(pakSlots);
+  chinaInst.boundingSphere = computeBatchSphere(chinaSlots);
+  usaInst.boundingSphere = computeBatchSphere(usaSlots);
   root.add(pakInst, chinaInst, usaInst);
 
   // 4. Enemy Heavy Artillery Grid (72 units every 25m x 26m: 36 Tanks + 36 Standing Missile Launchers)
@@ -539,6 +558,8 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
               ? ["#3A4034", "#272C24", "#4D5446"]
               : ["#484F45", "#2E342D", "#5F685B"],
           headlightsOn: true,
+          castShadow: false,
+          receiveShadow: false,
           position: [spec.x, gy, spec.z],
           rotationY: Math.PI + (spec.x < 0 ? -0.08 : 0.08),
           scale: 0.96,
@@ -548,7 +569,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       } else {
         const stand = new THREE.Group();
         stand.position.set(spec.x, gy, spec.z);
-        const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, 0.5, 12), instPadMat);
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, 0.5, 10), instPadMat);
         pad.position.y = 0.25;
         const gantry = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, 0.45), instGantryMat);
         gantry.position.set(-0.9, 2.6, -0.35);
@@ -556,6 +577,8 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
         const mHandle = createMissile({
           serial: `ENM-${spec.row}${spec.col}`,
           isFiring: false,
+          castShadow: false,
+          receiveShadow: false,
           position: [0, 3.6, 0],
           rotation: [Math.PI / 2, 0, 0],
           scale: 2.3,
@@ -573,7 +596,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   // Lightweight InstancedMesh composite for deep/flank tanks (hull + turret + barrel)
   const instHullGeo = new THREE.BoxGeometry(3.1, 1.05, 5.4);
   const instTurretGeo = new THREE.BoxGeometry(2.1, 0.72, 2.5);
-  const instBarrelGeo = new THREE.CylinderGeometry(0.11, 0.13, 3.8, 8);
+  const instBarrelGeo = new THREE.CylinderGeometry(0.11, 0.13, 3.8, 6);
   instBarrelGeo.rotateX(Math.PI / 2);
   const instTankMat = new THREE.MeshStandardMaterial({ color: "#3D4439", roughness: 0.78, metalness: 0.3 });
 
@@ -583,6 +606,10 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   instTankHulls.count = instTankSpecs.length;
   instTankTurrets.count = instTankSpecs.length;
   instTankBarrels.count = instTankSpecs.length;
+  const enemyArtillerySphere = new THREE.Sphere(new THREE.Vector3(0, 3, -90), 175);
+  instTankHulls.boundingSphere = enemyArtillerySphere;
+  instTankTurrets.boundingSphere = enemyArtillerySphere;
+  instTankBarrels.boundingSphere = enemyArtillerySphere;
 
   const dummy = new THREE.Object3D();
   for (let i = 0; i < instTankSpecs.length; i++) {
@@ -608,10 +635,10 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   root.add(instTankHulls, instTankTurrets, instTankBarrels);
 
   // Lightweight InstancedMesh composite for deep/flank standing missiles (pad + gantry + body + warhead cone)
-  const instPadGeo = new THREE.CylinderGeometry(1.7, 2.0, 0.5, 10);
+  const instPadGeo = new THREE.CylinderGeometry(1.7, 2.0, 0.5, 8);
   const instGantryGeo = new THREE.BoxGeometry(0.45, 5.4, 0.45);
-  const instBodyGeo = new THREE.CylinderGeometry(0.48, 0.56, 6.2, 12);
-  const instConeGeo = new THREE.ConeGeometry(0.48, 1.85, 12);
+  const instBodyGeo = new THREE.CylinderGeometry(0.48, 0.56, 6.2, 8);
+  const instConeGeo = new THREE.ConeGeometry(0.48, 1.85, 8);
 
   const instPads = new THREE.InstancedMesh(instPadGeo, instPadMat, Math.max(1, instMissileSpecs.length));
   const instGantries = new THREE.InstancedMesh(instGantryGeo, instGantryMat, Math.max(1, instMissileSpecs.length));
@@ -621,6 +648,10 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   instGantries.count = instMissileSpecs.length;
   instBodies.count = instMissileSpecs.length;
   instCones.count = instMissileSpecs.length;
+  instPads.boundingSphere = enemyArtillerySphere;
+  instGantries.boundingSphere = enemyArtillerySphere;
+  instBodies.boundingSphere = enemyArtillerySphere;
+  instCones.boundingSphere = enemyArtillerySphere;
 
   for (let i = 0; i < instMissileSpecs.length; i++) {
     const sp = instMissileSpecs[i];
@@ -654,7 +685,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const usaSteelMat = new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.65, metalness: 0.55 });
   const usaRadarMat = new THREE.MeshStandardMaterial({ color: "#38BDF8", emissive: "#0284C7", emissiveIntensity: 0.4, roughness: 0.4 });
   const usaBaseGeo = new THREE.BoxGeometry(5.5, 1.4, 8.5);
-  const usaTubeGeo = new THREE.CylinderGeometry(0.45, 0.45, 8.2, 10);
+  const usaTubeGeo = new THREE.CylinderGeometry(0.45, 0.45, 8.2, 6);
   const usaRadarPanelGeo = new THREE.BoxGeometry(7.2, 5.2, 1.2);
   const usaRadarHeads: THREE.Group[] = [];
 
@@ -692,17 +723,67 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     root.add(grp);
   }
 
-  // 6. Enemy Air Force: 10 Fighter Jets + 3 B-2 Stealth Bombers
-  const enemyJets: FighterJetHandle[] = Array.from({ length: ENEMY_JET_COUNT }, (_, idx) => {
-    const jet = createFighterJet({
-      unitCode: `HOSTILE-${String(idx + 1).padStart(2, "0")}`,
-      camoColors:
-        idx >= 6
-          ? ["#1E293B", "#0F172A", "#334155", "#020617"] // USA stealth dark squadron
-          : ["#23272D", "#15181C", "#383E46", "#0D0F12"],
-      scale: 0.95,
-      afterburner: 1.4,
+  // 6. Enemy Air Force: 10 Fighter Jets (2 shared templates cloned -> 2 texture bundles instead of 10)
+  const cloneFighterFromTemplate = (tpl: FighterJetHandle): FighterJetHandle => {
+    tpl.canards.forEach((c, i) => {
+      c.name = `__canard_${i}`;
     });
+    tpl.afterburners.forEach((ab, i) => {
+      ab.name = `__ab_${i}`;
+    });
+    const clonedGroup = tpl.group.clone();
+    const canards = tpl.canards.map((_, i) => clonedGroup.getObjectByName(`__canard_${i}`)!).filter(Boolean);
+    const afterburners = tpl.afterburners
+      .map((_, i) => clonedGroup.getObjectByName(`__ab_${i}`) as THREE.Group)
+      .filter(Boolean);
+    return {
+      group: clonedGroup,
+      airframe: clonedGroup,
+      canards,
+      missileMounts: [],
+      afterburners,
+      textures: tpl.textures,
+      setFlightState: (st) => {
+        const ab = clamp(st.afterburner ?? st.throttle ?? 0.85, 0, 1.6);
+        const time = st.time ?? 0;
+        const defl = st.canardDeflection ?? 0;
+        for (const c of canards) c.rotation.x = defl;
+        for (let i = 0; i < afterburners.length; i++) {
+          const g = afterburners[i];
+          g.visible = ab > 0.04;
+          if (g.visible) {
+            const flicker = 0.93 + Math.sin(time * 32 + i * 1.4) * 0.07;
+            g.scale.set(0.85 + ab * 0.18, 0.85 + ab * 0.18, ab * flicker);
+          }
+        }
+      },
+    };
+  };
+
+  const hostileJetTemplate = createFighterJet({
+    unitCode: "HOSTILE-01",
+    camoColors: ["#23272D", "#15181C", "#383E46", "#0D0F12"],
+    scale: 0.95,
+    afterburner: 1.4,
+    castShadow: false,
+    receiveShadow: false,
+  });
+  const usaJetTemplate = createFighterJet({
+    unitCode: "USA-01",
+    camoColors: ["#1E293B", "#0F172A", "#334155", "#020617"],
+    scale: 0.95,
+    afterburner: 1.4,
+    castShadow: false,
+    receiveShadow: false,
+  });
+
+  const enemyJets: FighterJetHandle[] = Array.from({ length: ENEMY_JET_COUNT }, (_, idx) => {
+    const jet =
+      idx === 0
+        ? hostileJetTemplate
+        : idx === 6
+          ? usaJetTemplate
+          : cloneFighterFromTemplate(idx >= 6 ? usaJetTemplate : hostileJetTemplate);
     root.add(jet.group);
     return jet;
   });
@@ -713,15 +794,23 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     }
   );
 
-  const b2Bombers: Array<{ mesh: THREE.Group; ctrl: B2BomberController }> = [0, 1, 2].map((idx) => {
-    const b2 = createB2Bomber({
-      scale: idx === 0 ? 1.85 : 1.55,
-      flying: true,
-      showContrails: true,
-      attachRimLight: idx === 0,
-    });
-    root.add(b2);
-    return { mesh: b2, ctrl: b2.userData.b2Controller as B2BomberController };
+  const b2Template = createB2Bomber({
+    scale: 1.85,
+    flying: true,
+    showContrails: true,
+    attachRimLight: true,
+    castShadow: false,
+    receiveShadow: false,
+  });
+  root.add(b2Template);
+  const b2Bombers: Array<{ mesh: THREE.Group; ctrl: B2BomberController | null }> = [0, 1, 2].map((idx) => {
+    if (idx === 0) {
+      return { mesh: b2Template, ctrl: b2Template.userData.b2Controller as B2BomberController };
+    }
+    const wing = b2Template.clone();
+    wing.scale.setScalar(1.55);
+    root.add(wing);
+    return { mesh: wing, ctrl: null };
   });
 
   // 7. Scene 1 Incoming Enemy Missile Strike (frames 88..133)
@@ -979,10 +1068,10 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       posAttr.needsUpdate = true;
     }
 
-    // Billboard 20,000+ Enemy Infantry only when camera moves
+    // Billboard 20,000+ Enemy Infantry only when camera moves > 0.45m
     const camX = camera.position.x;
     const camZ = camera.position.z;
-    if (Math.abs(camX - lastEnemyCamX) > 0.02 || Math.abs(camZ - lastEnemyCamZ) > 0.02) {
+    if (Math.abs(camX - lastEnemyCamX) > 0.45 || Math.abs(camZ - lastEnemyCamZ) > 0.45) {
       lastEnemyCamX = camX;
       lastEnemyCamZ = camZ;
 
@@ -1046,7 +1135,11 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
         b2Bombers[i].mesh.position.copy(curV);
         b2LookVec.copy(curV).add(dir);
         b2Bombers[i].mesh.lookAt(b2LookVec);
-        updateB2Bomber(b2Bombers[i].mesh, t, { flying: true, bank: 0.14 });
+        if (b2Bombers[i].ctrl) {
+          updateB2Bomber(b2Bombers[i].mesh, t, { flying: true, bank: 0.14 });
+        } else {
+          b2Bombers[i].mesh.rotateZ(0.14);
+        }
       } else {
         b2Bombers[i].mesh.visible = false;
       }
@@ -1267,7 +1360,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     stormCloudMat.dispose();
     rafale1Ctrl.dispose();
     rafale2Ctrl.dispose();
-    for (const b of b2Bombers) b.ctrl.dispose();
+    for (const b of b2Bombers) b.ctrl?.dispose();
     frontCrowd.dispose();
     bgArmy.dispose();
     fx.dispose();

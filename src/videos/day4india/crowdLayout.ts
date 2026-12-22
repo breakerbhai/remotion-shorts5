@@ -381,6 +381,11 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
   const textures: THREE.CanvasTexture[] = [];
   const materials: THREE.MeshBasicMaterial[] = [];
 
+  const bgBoundingSphere = new THREE.Sphere(
+    new THREE.Vector3(0, 2, (plan.bgMinZ + plan.bgMaxZ) * 0.5),
+    Math.hypot(Math.max(Math.abs(plan.bgMinX), Math.abs(plan.bgMaxX)), (plan.bgMaxZ - plan.bgMinZ) * 0.5) + 6
+  );
+
   for (const cfg of variantConfigs) {
     const c = document.createElement("canvas");
     c.width = 256;
@@ -398,7 +403,8 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
     });
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
     textures.push(tex);
     materials.push(
@@ -416,24 +422,27 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
     const indices = buckets[v];
     const im = new THREE.InstancedMesh(geo, materials[v], Math.max(1, indices.length));
     im.count = indices.length;
-    im.frustumCulled = false;
+    im.frustumCulled = true;
+    im.boundingSphere = bgBoundingSphere.clone();
     group.add(im);
     readyMeshes.push({ mesh: im, indices });
   }
 
   const saluteMesh = new THREE.InstancedMesh(geo, materials[3], count);
   saluteMesh.count = count;
-  saluteMesh.frustumCulled = false;
+  saluteMesh.frustumCulled = true;
+  saluteMesh.boundingSphere = bgBoundingSphere.clone();
   saluteMesh.visible = false;
   group.add(saluteMesh);
 
-  const ATLAS_COLS = 10;
+  // Lightweight 1024x1024 atlases (8x64 = 512 banners/atlas -> 20 atlases, no mipmaps)
+  const ATLAS_COLS = 8;
   const ATLAS_ROWS = 64;
-  const CELL_W = 192;
-  const CELL_H = 32;
+  const CELL_W = 128;
+  const CELL_H = 16;
   const PER_ATLAS = ATLAS_COLS * ATLAS_ROWS;
-  const ATLAS_W = 2048;
-  const ATLAS_H = 2048;
+  const ATLAS_W = 1024;
+  const ATLAS_H = 1024;
   const numAtlases = Math.ceil(count / PER_ATLAS);
 
   const labelGeoBase = new THREE.PlaneGeometry(1.76, 0.3);
@@ -462,21 +471,21 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
       const py = row * CELL_H;
 
       ctx.fillStyle = "#FFFDF5";
-      ctx.fillRect(px + 2, py + 2, CELL_W - 4, CELL_H - 4);
+      ctx.fillRect(px + 1, py + 1, CELL_W - 2, CELL_H - 2);
       ctx.strokeStyle = "#111111";
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(px + 2.5, py + 2.5, CELL_W - 5, CELL_H - 5);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(px + 1.5, py + 1.5, CELL_W - 3, CELL_H - 3);
 
       ctx.fillStyle = "#FF9933";
-      ctx.fillRect(px + 6, py + 6, 4, 9);
+      ctx.fillRect(px + 3, py + 3, 3, 5);
       ctx.fillStyle = "#138808";
-      ctx.fillRect(px + 6, py + 17, 4, 9);
+      ctx.fillRect(px + 3, py + 8, 3, 5);
 
       ctx.fillStyle = "#111111";
-      ctx.font = "900 17px Arial, sans-serif";
+      ctx.font = "900 10px Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`@${slot.username}`.slice(0, 20), px + CELL_W * 0.5 + 4, py + CELL_H * 0.52, CELL_W - 18);
+      ctx.fillText(`@${slot.username}`.slice(0, 18), px + CELL_W * 0.5 + 3, py + CELL_H * 0.53, CELL_W - 12);
 
       uvRects[k * 4 + 0] = px / ATLAS_W;
       uvRects[k * 4 + 1] = 1 - (py + CELL_H) / ATLAS_H;
@@ -486,7 +495,8 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
     atlasTextures.push(tex);
 
@@ -513,7 +523,8 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
 
     const im = new THREE.InstancedMesh(bGeo, mat, batchCount);
     im.count = batchCount;
-    im.frustumCulled = false;
+    im.frustumCulled = true;
+    im.boundingSphere = bgBoundingSphere.clone();
     group.add(im);
     atlasMeshes.push({ mesh: im, startIdx, count: batchCount });
   }
@@ -565,8 +576,8 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
 
     if (
       lastSaluting === isSaluting &&
-      Math.abs(camX - lastCamX) < 0.015 &&
-      Math.abs(camZ - lastCamZ) < 0.015
+      Math.abs(camX - lastCamX) < 0.35 &&
+      Math.abs(camZ - lastCamZ) < 0.35
     ) {
       return;
     }
