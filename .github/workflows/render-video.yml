@@ -18,11 +18,11 @@ jobs:
   render:
     name: Render Chunk ${{ matrix.chunk }}
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
     steps:
       - name: Checkout repository
@@ -49,7 +49,7 @@ jobs:
         env:
           COMP: ${{ github.event.inputs.composition || 'Day4IndiaKiFauj' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
-          TOTAL_CHUNKS: 4
+          TOTAL_CHUNKS: 10
         run: |
           set -euo pipefail
           mkdir -p out
@@ -98,15 +98,38 @@ jobs:
             exit 1
           fi
 
-          CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
-          START_FRAME=$(( CHUNK_INDEX * CHUNK_SIZE ))
-          END_FRAME=$(( START_FRAME + CHUNK_SIZE - 1 ))
+          OLD_C0_END=$(( TOTAL_FRAMES / 4 ))
+          if [ "$OLD_C0_END" -ge "$TOTAL_FRAMES" ]; then
+            OLD_C0_END=$(( TOTAL_FRAMES - 1 ))
+          fi
+          FIRST_COUNT=$(( OLD_C0_END + 1 ))
+          REM_COUNT=$(( TOTAL_FRAMES - FIRST_COUNT ))
+
+          if [ "$CHUNK_INDEX" -lt 5 ]; then
+            OFFSET=0
+            GROUP_COUNT="$FIRST_COUNT"
+            GROUP_IDX="$CHUNK_INDEX"
+          else
+            OFFSET="$FIRST_COUNT"
+            GROUP_COUNT="$REM_COUNT"
+            GROUP_IDX=$(( CHUNK_INDEX - 5 ))
+          fi
+
+          BASE=$(( GROUP_COUNT / 5 ))
+          REM=$(( GROUP_COUNT % 5 ))
+          if [ "$GROUP_IDX" -lt "$REM" ]; then
+            START_FRAME=$(( OFFSET + GROUP_IDX * (BASE + 1) ))
+            END_FRAME=$(( START_FRAME + BASE ))
+          else
+            START_FRAME=$(( OFFSET + REM * (BASE + 1) + (GROUP_IDX - REM) * BASE ))
+            END_FRAME=$(( START_FRAME + BASE - 1 ))
+          fi
 
           if [ "$END_FRAME" -ge "$TOTAL_FRAMES" ]; then
             END_FRAME=$(( TOTAL_FRAMES - 1 ))
           fi
 
-          if [ "$START_FRAME" -ge "$TOTAL_FRAMES" ]; then
+          if [ "$START_FRAME" -gt "$END_FRAME" ] || [ "$START_FRAME" -ge "$TOTAL_FRAMES" ]; then
             echo "Chunk $CHUNK_INDEX has no frames to render (total=$TOTAL_FRAMES); skipping."
             exit 0
           fi
@@ -165,7 +188,7 @@ jobs:
           CHUNK_COUNT=0
           AUDIO_CHUNK_COUNT=0
 
-          for i in 0 1 2 3; do
+          for i in 0 1 2 3 4 5 6 7 8 9; do
             CHUNK="out/chunks/chunk_${i}.mp4"
             if [ -f "$CHUNK" ]; then
               echo "file 'chunk_${i}.mp4'" >> out/chunks/concat.txt
