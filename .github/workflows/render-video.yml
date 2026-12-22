@@ -18,11 +18,11 @@ jobs:
   render:
     name: Render Chunk ${{ matrix.chunk }}
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        chunk: [0, 1, 2, 3]
 
     steps:
       - name: Checkout repository
@@ -49,7 +49,7 @@ jobs:
         env:
           COMP: ${{ github.event.inputs.composition || 'Day4IndiaKiFauj' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
-          TOTAL_CHUNKS: 15
+          TOTAL_CHUNKS: 4
         run: |
           set -euo pipefail
           mkdir -p out
@@ -98,35 +98,9 @@ jobs:
             exit 1
           fi
 
-          HEAVY_FRAMES=213
-          if [ "$TOTAL_FRAMES" -lt "$HEAVY_FRAMES" ]; then
-            HEAVY_FRAMES="$TOTAL_FRAMES"
-          fi
-
-          if [ "$CHUNK_INDEX" -lt 5 ]; then
-            BASE=$(( HEAVY_FRAMES / 5 ))
-            REM=$(( HEAVY_FRAMES % 5 ))
-            if [ "$CHUNK_INDEX" -lt "$REM" ]; then
-              START_FRAME=$(( CHUNK_INDEX * (BASE + 1) ))
-              END_FRAME=$(( START_FRAME + BASE ))
-            else
-              START_FRAME=$(( REM * (BASE + 1) + (CHUNK_INDEX - REM) * BASE ))
-              END_FRAME=$(( START_FRAME + BASE - 1 ))
-            fi
-          else
-            REM_START="$HEAVY_FRAMES"
-            REM_TOTAL=$(( TOTAL_FRAMES - REM_START ))
-            REM_CHUNKS=$(( TOTAL_CHUNKS - 5 ))
-            REM_IDX=$(( CHUNK_INDEX - 5 ))
-            if [ "$REM_TOTAL" -le 0 ]; then
-              START_FRAME="$TOTAL_FRAMES"
-              END_FRAME="$TOTAL_FRAMES"
-            else
-              CHUNK_SIZE=$(( (REM_TOTAL + REM_CHUNKS - 1) / REM_CHUNKS ))
-              START_FRAME=$(( REM_START + REM_IDX * CHUNK_SIZE ))
-              END_FRAME=$(( START_FRAME + CHUNK_SIZE - 1 ))
-            fi
-          fi
+          CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
+          START_FRAME=$(( CHUNK_INDEX * CHUNK_SIZE ))
+          END_FRAME=$(( START_FRAME + CHUNK_SIZE - 1 ))
 
           if [ "$END_FRAME" -ge "$TOTAL_FRAMES" ]; then
             END_FRAME=$(( TOTAL_FRAMES - 1 ))
@@ -137,11 +111,7 @@ jobs:
             exit 0
           fi
 
-          if [ "$CHUNK_INDEX" -lt 5 ]; then
-            CONCURRENCY=1
-          else
-            CONCURRENCY=2
-          fi
+          CONCURRENCY=1
 
           echo "Rendering $COMP frames ${START_FRAME}-${END_FRAME} of ${TOTAL_FRAMES} (chunk ${CHUNK_INDEX}/${TOTAL_CHUNKS}, concurrency=${CONCURRENCY})"
           xvfb-run -a npx remotion render out/bundle "$COMP" "out/chunk_${CHUNK_INDEX}.mp4" \
@@ -149,8 +119,8 @@ jobs:
             --gl=swangle \
             --image-format=jpeg \
             --jpeg-quality=85 \
-            --concurrency="$CONCURRENCY" \
-            --timeout=10800000
+            --concurrency=1 \
+            --timeout=2400000
 
       - name: Upload chunk artifact
         uses: actions/upload-artifact@v4
@@ -164,7 +134,7 @@ jobs:
     name: Merge Chunks with FFmpeg
     needs: render
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -195,7 +165,7 @@ jobs:
           CHUNK_COUNT=0
           AUDIO_CHUNK_COUNT=0
 
-          for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
+          for i in 0 1 2 3; do
             CHUNK="out/chunks/chunk_${i}.mp4"
             if [ -f "$CHUNK" ]; then
               echo "file 'chunk_${i}.mp4'" >> out/chunks/concat.txt
