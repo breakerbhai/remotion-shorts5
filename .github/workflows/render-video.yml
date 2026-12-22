@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
     steps:
       - name: Checkout repository
@@ -49,7 +49,7 @@ jobs:
         env:
           COMP: ${{ github.event.inputs.composition || 'Day4IndiaKiFauj' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
-          TOTAL_CHUNKS: 10
+          TOTAL_CHUNKS: 15
         run: |
           set -euo pipefail
           mkdir -p out
@@ -98,9 +98,36 @@ jobs:
             exit 1
           fi
 
-          CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
-          START_FRAME=$(( CHUNK_INDEX * CHUNK_SIZE ))
-          END_FRAME=$(( START_FRAME + CHUNK_SIZE - 1 ))
+          HEAVY_FRAMES=213
+          if [ "$TOTAL_FRAMES" -lt "$HEAVY_FRAMES" ]; then
+            HEAVY_FRAMES="$TOTAL_FRAMES"
+          fi
+
+          if [ "$CHUNK_INDEX" -lt 5 ]; then
+            BASE=$(( HEAVY_FRAMES / 5 ))
+            REM=$(( HEAVY_FRAMES % 5 ))
+            if [ "$CHUNK_INDEX" -lt "$REM" ]; then
+              START_FRAME=$(( CHUNK_INDEX * (BASE + 1) ))
+              END_FRAME=$(( START_FRAME + BASE ))
+            else
+              START_FRAME=$(( REM * (BASE + 1) + (CHUNK_INDEX - REM) * BASE ))
+              END_FRAME=$(( START_FRAME + BASE - 1 ))
+            fi
+          else
+            REM_START="$HEAVY_FRAMES"
+            REM_TOTAL=$(( TOTAL_FRAMES - REM_START ))
+            REM_CHUNKS=$(( TOTAL_CHUNKS - 5 ))
+            REM_IDX=$(( CHUNK_INDEX - 5 ))
+            if [ "$REM_TOTAL" -le 0 ]; then
+              START_FRAME="$TOTAL_FRAMES"
+              END_FRAME="$TOTAL_FRAMES"
+            else
+              CHUNK_SIZE=$(( (REM_TOTAL + REM_CHUNKS - 1) / REM_CHUNKS ))
+              START_FRAME=$(( REM_START + REM_IDX * CHUNK_SIZE ))
+              END_FRAME=$(( START_FRAME + CHUNK_SIZE - 1 ))
+            fi
+          fi
+
           if [ "$END_FRAME" -ge "$TOTAL_FRAMES" ]; then
             END_FRAME=$(( TOTAL_FRAMES - 1 ))
           fi
@@ -162,7 +189,7 @@ jobs:
           CHUNK_COUNT=0
           AUDIO_CHUNK_COUNT=0
 
-          for i in 0 1 2 3 4 5 6 7 8 9; do
+          for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
             CHUNK="out/chunks/chunk_${i}.mp4"
             if [ -f "$CHUNK" ]; then
               echo "file 'chunk_${i}.mp4'" >> out/chunks/concat.txt
@@ -192,6 +219,7 @@ jobs:
           else
             AUDIO_FILE=""
             case "$COMP" in
+              Day4IndiaKiFauj) AUDIO_FILE="public/audio/day4_india_ki_fauj.mp3" ;;
               Day12Short) AUDIO_FILE="public/audio/day12_master.wav" ;;
               Day11Short) AUDIO_FILE="public/audio/day11_master.wav" ;;
               BridgeJumpShort) AUDIO_FILE="public/audio/bridgejump.wav" ;;

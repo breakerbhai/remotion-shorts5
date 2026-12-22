@@ -4,7 +4,7 @@
 // - Enemy infantry: >= 20,000 instanced jawans (Pakistan, China, and rear USA) with strict >= 2.15m zero-overlap
 //   and >= 3.4m clearance around every enemy tank and standing missile launcher on the 20-30m artillery grid.
 import * as THREE from "three";
-import { getBattlefieldGroundHeight, renderSoldier2D, type SoldierBrowMood, type SoldierLoadout } from "../../kit/military";
+import { renderSoldier2D, type SoldierBrowMood, type SoldierLoadout } from "../../kit/military";
 import {
   CHARACTER_RADIUS,
   SPACING_X,
@@ -16,7 +16,7 @@ import {
   type InstancedCrowdHandle,
   type NpcEntry,
 } from "../day2india/crowdLayout";
-import { ENEMY_HEAVY_GRID, type EnemyHeavyUnitSpec } from "./timeline";
+import { ENEMY_HEAVY_GRID, getDay4GroundHeight, type EnemyHeavyUnitSpec } from "./timeline";
 
 export {
   CHARACTER_RADIUS,
@@ -134,7 +134,7 @@ export function computeDay4ArmyPlan(
     const stagger = globalRow % 2 === 1 ? SPACING_X * 0.5 : 0;
     const x = -rowSpan * 0.5 + col * SPACING_X + stagger - (globalRow % 2 === 1 ? SPACING_X * 0.25 : 0);
     const z = bgMinZ + row * SPACING_Z;
-    const y = getBattlefieldGroundHeight(x, z);
+    const y = getDay4GroundHeight(x, z);
     const variantKey: 0 | 1 | 2 = i % 5 === 0 ? 1 : i % 3 === 0 ? 2 : 0;
     const nameplateYOffset = 2.12 + (globalRow % 2) * 0.36 + (col % 2) * 0.1;
 
@@ -235,7 +235,7 @@ export function computeDay4EnemyArmyPlan(
   const EX = 2.22;
   const EZ = 2.65;
   const Z_START = -31.5;
-  const USA_START_ROW = 96; // z <= -285m behind China & Pakistan
+  const USA_START_ROW = 68; // z <= -211.7m right behind China/Pakistan & USA flags/defense batteries
   const ARTILLERY_CLEARANCE = 3.4;
 
   const spanX = (ENEMY_COLS - 1) * EX;
@@ -287,7 +287,7 @@ export function computeDay4EnemyArmyPlan(
         row: r,
         col: c,
         x,
-        y: getBattlefieldGroundHeight(x, z),
+        y: getDay4GroundHeight(x, z),
         z,
         scale: 0.96 + seeded(idx, 17) * 0.06,
       };
@@ -422,6 +422,8 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
     const indices = buckets[v];
     const im = new THREE.InstancedMesh(geo, materials[v], Math.max(1, indices.length));
     im.count = indices.length;
+    im.castShadow = false;
+    im.receiveShadow = false;
     im.frustumCulled = true;
     im.boundingSphere = bgBoundingSphere.clone();
     group.add(im);
@@ -430,6 +432,8 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
 
   const saluteMesh = new THREE.InstancedMesh(geo, materials[3], count);
   saluteMesh.count = count;
+  saluteMesh.castShadow = false;
+  saluteMesh.receiveShadow = false;
   saluteMesh.frustumCulled = true;
   saluteMesh.boundingSphere = bgBoundingSphere.clone();
   saluteMesh.visible = false;
@@ -523,6 +527,8 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
 
     const im = new THREE.InstancedMesh(bGeo, mat, batchCount);
     im.count = batchCount;
+    im.castShadow = false;
+    im.receiveShadow = false;
     im.frustumCulled = true;
     im.boundingSphere = bgBoundingSphere.clone();
     group.add(im);

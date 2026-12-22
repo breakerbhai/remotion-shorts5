@@ -10,13 +10,14 @@ import * as THREE from "three";
 import followersData from "../../data/followers.json";
 import npcsData from "../../data/npcs.json";
 import {
+  BATTLEFIELD_PALETTE,
+  buildMountainRidgeGeometry,
   createB2Bomber,
   createBattlefield,
   createFighterJet,
   createIndianTank,
   createMissile,
   createRafaleJet,
-  getBattlefieldGroundHeight,
   periodicBlink,
   renderSoldier,
   renderSoldier2D,
@@ -50,10 +51,13 @@ import {
   HERO_POS,
   LAUNCHPAD_POS,
   MISSILE_IMPACT_FRAME,
+  MOUNTAIN_RIDGES,
   TANK_INDIA_POS,
   USA_DEFENSE_POSITIONS,
+  USA_FLAG_SPECS,
   b2BomberPosAt,
   enemyJetPosAt,
+  getDay4GroundHeight,
   incomingMissilePosAt,
   jasoosPosAt,
   rafaleLeadPosAt,
@@ -341,11 +345,13 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   jasoosSpot.position.set(2.25, 3.6, 2.4);
   root.add(jasoosSpot);
 
-  // 1. Base Arid Border Battlefield + Expanded 960m x 1280m Terrain & 1500m Sky Dome
+  // 1. Base Arid Border Battlefield + Expanded 960m x 1280m Flat Enemy Terrain & Far Mountain Ridges
   const battlefield = createBattlefield({
     showWatchtower: true,
     showTiranga: true,
     showOutpostTents: true,
+    showTerrain: false,
+    showMountains: false,
     dustIntensity: 0.55,
     inkOutlines: true,
   });
@@ -354,6 +360,9 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       obj.visible = false;
     }
   });
+  for (const veil of battlefield.dustVeils) {
+    veil.position.z -= 410;
+  }
   root.add(battlefield.group);
 
   const extGeo = new THREE.PlaneGeometry(plan.campGroundWidth, plan.campGroundDepth, 64, 80);
@@ -363,10 +372,27 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   for (let i = 0; i < extPos.count; i++) {
     const px = extPos.getX(i);
     const pz = extPos.getZ(i);
-    extPos.setY(i, getBattlefieldGroundHeight(px, pz) - 0.015);
+    extPos.setY(i, getDay4GroundHeight(px, pz) - 0.015);
   }
   extPos.needsUpdate = true;
   extGeo.computeVertexNormals();
+
+  // Far background mountain ridges placed strictly BEHIND all enemy infantry (-421m), artillery & USA flags
+  const ridgeMaterials = [
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeNear), roughness: 0.96, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeMid), roughness: 0.98, metalness: 0.0 }),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeFar), roughness: 0.99, metalness: 0.0 }),
+  ];
+  const ridgeGeos: THREE.BufferGeometry[] = [];
+  MOUNTAIN_RIDGES.forEach((mr, idx) => {
+    const rGeo = buildMountainRidgeGeometry(mr.width, mr.baseHeight, mr.peakVariance, mr.depth, mr.seed);
+    ridgeGeos.push(rGeo);
+    const rMesh = new THREE.Mesh(rGeo, ridgeMaterials[idx]);
+    rMesh.position.set(mr.x, mr.y, mr.z);
+    rMesh.castShadow = false;
+    rMesh.receiveShadow = false;
+    root.add(rMesh);
+  });
 
   const extGroundMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color("#FFFFFF"),
@@ -399,12 +425,14 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   for (let x = 31.5; x <= 168; x += 4.5) extFencePosts.push([x, fenceZ(x)]);
   const extPostGeo = new THREE.BoxGeometry(0.11, 1.65, 0.11);
   const extPostInst = new THREE.InstancedMesh(extPostGeo, rustMat, extFencePosts.length);
+  extPostInst.castShadow = false;
+  extPostInst.receiveShadow = false;
   extPostInst.frustumCulled = true;
   extPostInst.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, -12.5), 175);
   const fenceDummy = new THREE.Object3D();
   for (let i = 0; i < extFencePosts.length; i++) {
     const [fx, fz] = extFencePosts[i];
-    const fy = getBattlefieldGroundHeight(fx, fz);
+    const fy = getDay4GroundHeight(fx, fz);
     fenceDummy.position.set(fx, fy + 0.8, fz);
     fenceDummy.rotation.set(0.05, 0.08, 0.02);
     fenceDummy.updateMatrix();
@@ -422,7 +450,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   for (let i = 0; i < 21; i++) {
     const bx = -60 + i * 6.0;
     const bz = fenceZ(bx) + 0.45;
-    const by = getBattlefieldGroundHeight(bx, bz);
+    const by = getDay4GroundHeight(bx, bz);
     const mast = new THREE.Mesh(beaconMastGeo, beaconPoleMat);
     mast.position.set(bx, by + 0.85, bz);
     root.add(mast);
@@ -432,15 +460,15 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     beaconMeshes.push(bulb);
   }
 
-  // 2. Enemy Flags (Pakistan, China, and rear USA)
+  // 2. Enemy Flags (Pakistan, China, and prominent center-rear USA flags)
   const chinaFlagTex = makeFlagTexture("china");
   const pakFlagTex = makeFlagTexture("pakistan");
   const usaFlagTex = makeFlagTexture("usa");
   const poleMat = new THREE.MeshStandardMaterial({ color: "#2D3136", roughness: 0.65, metalness: 0.5 });
   const poleGeo = new THREE.CylinderGeometry(0.06, 0.09, 8.2, 8);
-  const flagGeoTemplate = new THREE.PlaneGeometry(3.4, 2.1, 10, 4);
-  flagGeoTemplate.translate(1.7, 0, 0);
-  const enemyFlagMeshes: Array<{ mesh: THREE.Mesh; phaseOffset: number }> = [];
+  const flagGeoTemplate = new THREE.PlaneGeometry(3.6, 2.2, 12, 4);
+  flagGeoTemplate.translate(1.8, 0, 0);
+  const enemyFlagMeshes: Array<{ mesh: THREE.Mesh; phaseOffset: number; scale: number }> = [];
 
   const flagSpecs: ReadonlyArray<{ kind: "pakistan" | "china" | "usa"; x: number; z: number; scale: number }> = [
     { kind: "pakistan", x: -64, z: -22, scale: 1.0 },
@@ -449,32 +477,30 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     { kind: "china", x: 4, z: -21, scale: 1.0 },
     { kind: "china", x: 24, z: -21, scale: 1.0 },
     { kind: "china", x: 64, z: -22, scale: 1.0 },
-    { kind: "usa", x: -55, z: -195, scale: 1.8 },
-    { kind: "usa", x: 0, z: -190, scale: 2.1 },
-    { kind: "usa", x: 55, z: -195, scale: 1.8 },
-    { kind: "usa", x: -28, z: -250, scale: 1.9 },
-    { kind: "usa", x: 28, z: -250, scale: 1.9 },
+    ...USA_FLAG_SPECS.map((uf) => ({ kind: "usa" as const, x: uf.x, z: uf.z, scale: uf.scale })),
   ];
 
   for (const [i, spec] of flagSpecs.entries()) {
-    const fy = getBattlefieldGroundHeight(spec.x, spec.z);
+    const fy = getDay4GroundHeight(spec.x, spec.z);
     const pole = new THREE.Mesh(poleGeo, poleMat);
-    pole.scale.set(1, spec.scale, 1);
+    pole.scale.set(spec.kind === "usa" ? 1.6 : 1, spec.scale, spec.kind === "usa" ? 1.6 : 1);
     pole.position.set(spec.x, fy + 4.1 * spec.scale, spec.z);
     root.add(pole);
 
     const fGeo = flagGeoTemplate.clone();
     const fMat = new THREE.MeshStandardMaterial({
       map: spec.kind === "china" ? chinaFlagTex : spec.kind === "pakistan" ? pakFlagTex : usaFlagTex,
-      roughness: 0.85,
+      roughness: 0.78,
+      emissive: spec.kind === "usa" ? "#1E293B" : "#000000",
+      emissiveIntensity: spec.kind === "usa" ? 0.16 : 0,
       side: THREE.DoubleSide,
     });
     const fMesh = new THREE.Mesh(fGeo, fMat);
     fMesh.scale.setScalar(spec.scale);
-    fMesh.position.set(spec.x, fy + 7.1 * spec.scale, spec.z);
-    fMesh.rotation.y = 0.22;
+    fMesh.position.set(spec.x, fy + 7.05 * spec.scale, spec.z);
+    fMesh.rotation.y = spec.kind === "usa" ? 0.14 : 0.22;
     root.add(fMesh);
-    enemyFlagMeshes.push({ mesh: fMesh, phaseOffset: i * 1.1 });
+    enemyFlagMeshes.push({ mesh: fMesh, phaseOffset: i * 1.1, scale: spec.scale });
   }
 
   // 3. 20,000+ Enemy Infantry (InstancedMesh: Pakistan + China + rear USA silhouettes)
@@ -526,6 +552,12 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     const cz = (mnZ + mxZ) * 0.5;
     return new THREE.Sphere(new THREE.Vector3(cx, 1.5, cz), Math.hypot((mxX - mnX) * 0.5, (mxZ - mnZ) * 0.5) + 5);
   };
+  pakInst.castShadow = false;
+  pakInst.receiveShadow = false;
+  chinaInst.castShadow = false;
+  chinaInst.receiveShadow = false;
+  usaInst.castShadow = false;
+  usaInst.receiveShadow = false;
   pakInst.frustumCulled = true;
   chinaInst.frustumCulled = true;
   usaInst.frustumCulled = true;
@@ -546,7 +578,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const instMissileTipMat = new THREE.MeshStandardMaterial({ color: "#DC2626", roughness: 0.4, metalness: 0.3 });
 
   for (const spec of ENEMY_HEAVY_GRID) {
-    const gy = getBattlefieldGroundHeight(spec.x, spec.z);
+    const gy = getDay4GroundHeight(spec.x, spec.z);
     if (spec.isHeroDetailed) {
       if (spec.kind === "tank") {
         const handle = createIndianTank({
@@ -614,7 +646,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const dummy = new THREE.Object3D();
   for (let i = 0; i < instTankSpecs.length; i++) {
     const sp = instTankSpecs[i];
-    const ty = getBattlefieldGroundHeight(sp.x, sp.z);
+    const ty = getDay4GroundHeight(sp.x, sp.z);
     dummy.position.set(sp.x, ty + 0.62, sp.z);
     dummy.rotation.set(0, Math.PI, 0);
     dummy.scale.set(1, 1, 1);
@@ -655,7 +687,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
 
   for (let i = 0; i < instMissileSpecs.length; i++) {
     const sp = instMissileSpecs[i];
-    const my = getBattlefieldGroundHeight(sp.x, sp.z);
+    const my = getDay4GroundHeight(sp.x, sp.z);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
 
@@ -690,7 +722,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const usaRadarHeads: THREE.Group[] = [];
 
   for (const uSpec of USA_DEFENSE_POSITIONS) {
-    const uy = getBattlefieldGroundHeight(uSpec.x, uSpec.z);
+    const uy = getDay4GroundHeight(uSpec.x, uSpec.z);
     const grp = new THREE.Group();
     grp.position.set(uSpec.x, uy, uSpec.z);
     const base = new THREE.Mesh(usaBaseGeo, usaSteelMat);
@@ -763,7 +795,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const hostileJetTemplate = createFighterJet({
     unitCode: "HOSTILE-01",
     camoColors: ["#23272D", "#15181C", "#383E46", "#0D0F12"],
-    scale: 0.95,
+    scale: 1.55,
     afterburner: 1.4,
     castShadow: false,
     receiveShadow: false,
@@ -771,7 +803,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const usaJetTemplate = createFighterJet({
     unitCode: "USA-01",
     camoColors: ["#1E293B", "#0F172A", "#334155", "#020617"],
-    scale: 0.95,
+    scale: 1.55,
     afterburner: 1.4,
     castShadow: false,
     receiveShadow: false,
@@ -795,7 +827,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   );
 
   const b2Template = createB2Bomber({
-    scale: 1.85,
+    scale: 2.75,
     flying: true,
     showContrails: true,
     attachRimLight: true,
@@ -808,7 +840,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       return { mesh: b2Template, ctrl: b2Template.userData.b2Controller as B2BomberController };
     }
     const wing = b2Template.clone();
-    wing.scale.setScalar(1.55);
+    wing.scale.setScalar(2.3);
     root.add(wing);
     return { mesh: wing, ctrl: null };
   });
@@ -828,13 +860,13 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     baNumber: "↑ 04B 21902X",
     showTiranga: true,
     headlightsOn: true,
-    position: [TANK_INDIA_POS[0], getBattlefieldGroundHeight(TANK_INDIA_POS[0], TANK_INDIA_POS[1]), TANK_INDIA_POS[1]],
+    position: [TANK_INDIA_POS[0], getDay4GroundHeight(TANK_INDIA_POS[0], TANK_INDIA_POS[1]), TANK_INDIA_POS[1]],
     rotationY: 0.22,
     scale: 0.92,
   });
   root.add(indiaTank.group);
 
-  const heroY = getBattlefieldGroundHeight(HERO_POS[0], HERO_POS[1]);
+  const heroY = getDay4GroundHeight(HERO_POS[0], HERO_POS[1]);
   const hero = renderSoldier(root, {
     faction: "india",
     loadout: "rifle",
@@ -853,7 +885,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     brow: "proud",
     mouth: "closed",
     username: "@gumnaam_a_333",
-    position: [2.25, getBattlefieldGroundHeight(2.25, 0.25), 0.25],
+    position: [2.25, getDay4GroundHeight(2.25, 0.25), 0.25],
   });
   jasoosSoldier.group.visible = false;
 
@@ -910,7 +942,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
 
   // S-400 + BrahMos Launchpad
   const launchpad = new THREE.Group();
-  const lpy = getBattlefieldGroundHeight(LAUNCHPAD_POS[0], LAUNCHPAD_POS[1]);
+  const lpy = getDay4GroundHeight(LAUNCHPAD_POS[0], LAUNCHPAD_POS[1]);
   launchpad.position.set(LAUNCHPAD_POS[0], lpy, LAUNCHPAD_POS[1]);
   root.add(launchpad);
 
@@ -934,7 +966,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
 
   // Towering Agni-5 ICBM Display + Silhouette Unlock Preview Ring (Scene 5)
   const agniStand = new THREE.Group();
-  const agniY = getBattlefieldGroundHeight(AGNI5_POS[0], AGNI5_POS[1]);
+  const agniY = getDay4GroundHeight(AGNI5_POS[0], AGNI5_POS[1]);
   agniStand.position.set(AGNI5_POS[0], agniY, AGNI5_POS[1]);
   root.add(agniStand);
 
@@ -975,22 +1007,22 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const rafale2Ctrl = rafale2.userData.rafaleController as RafaleJetController;
   root.add(rafale1, rafale2);
 
-  // Storm cloud layer for America Reveal (Scene 4)
+  // Storm cloud layer for America Reveal (Scene 4) — floating high above enemy skies
   const stormTex = makeStormCloudTexture();
   const stormGroup = new THREE.Group();
   stormGroup.visible = false;
   root.add(stormGroup);
-  const stormCloudGeo = new THREE.PlaneGeometry(46, 16);
+  const stormCloudGeo = new THREE.PlaneGeometry(54, 18);
   const stormCloudMat = new THREE.MeshBasicMaterial({
     map: stormTex,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.82,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
   for (let c = 0; c < 14; c++) {
     const cloud = new THREE.Mesh(stormCloudGeo, stormCloudMat);
-    cloud.position.set(-110 + c * 18, 22 + (c % 3) * 4.5, -180 - (c % 4) * 18);
+    cloud.position.set(-115 + c * 18, 56 + (c % 3) * 5.0, -180 - (c % 4) * 20);
     stormGroup.add(cloud);
   }
 
@@ -1023,7 +1055,8 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       expandedSkyMat.color.set("#4C5A70");
       jasoosSpot.intensity = 0;
       stormGroup.visible = true;
-      stormGroup.position.x = Math.sin(t * 0.35) * 4.0;
+      stormGroup.position.x = Math.sin(t * 0.35) * 6.0;
+      stormGroup.position.y = Math.cos(t * 0.5) * 1.1;
     } else if (inCliffhanger) {
       sceneFog.color.copy(cliffhangerFogColor);
       sceneFog.near = 35;
@@ -1057,13 +1090,16 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     beaconMat.color.setRGB(blinkOn ? 1.0 * pulse : 0.25, blinkOn ? 0.12 : 0.05, 0.08);
     for (const b of beaconMeshes) b.scale.setScalar(blinkOn ? 0.9 + pulse * 0.35 : 0.75);
 
-    // Waving enemy + USA flags
+    // Smooth multi-harmonic anime waving for enemy + USA flags
     for (const ef of enemyFlagMeshes) {
       const posAttr = ef.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
       for (let i = 0; i < posAttr.count; i++) {
         const vx = posAttr.getX(i);
         const vy = posAttr.getY(i);
-        posAttr.setZ(i, Math.sin(vx * 2.2 - t * 4.2 + ef.phaseOffset + vy * 0.6) * 0.18 * (vx / 3.4));
+        const wave =
+          Math.sin(vx * 2.1 - t * 3.8 + ef.phaseOffset + vy * 0.55) * 0.2 +
+          Math.sin(vx * 4.3 - t * 6.2 + ef.phaseOffset) * 0.06;
+        posAttr.setZ(i, wave * (vx / 3.6));
       }
       posAttr.needsUpdate = true;
     }
@@ -1105,7 +1141,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       ur.rotation.y = Math.sin(t * 0.85) * 0.65;
     }
 
-    // 10 Enemy Fighter Jets continuous patrols
+    // 10 Enemy Fighter Jets continuous smooth patrols
     for (let j = 0; j < enemyJets.length; j++) {
       const jet = enemyJets[j];
       const cur = enemyJetPosFns[j](frame);
@@ -1116,8 +1152,8 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
         const dir = cur.clone().sub(prev).normalize();
         jetLookVec.copy(cur).sub(dir);
         jet.group.lookAt(jetLookVec);
-        jet.group.rotateZ(0.14);
-        jet.setFlightState({ throttle: 1.0, afterburner: 1.4, canardDeflection: 0.1, time: t });
+        jet.group.rotateZ(0.14 + Math.sin(t * 1.4 + j * 0.7) * 0.09);
+        jet.setFlightState({ throttle: 1.0, afterburner: 1.45, canardDeflection: 0.1, time: t });
       } else {
         jet.group.visible = false;
       }
@@ -1242,7 +1278,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     // Golden Jasoos (@gumnaam_a_333) Entry + Secret Intel Dossier + Golden Badge
     const jp = jasoosPosAt(frame);
     if (jp) {
-      const jy = getBattlefieldGroundHeight(jp[0], jp[1]);
+      const jy = getDay4GroundHeight(jp[0], jp[1]);
       const running = frame < 535;
       const jBob = running ? Math.abs(Math.sin(frame * 0.42)) * 0.14 : 0;
       jasoosSoldier.group.visible = true;
@@ -1298,6 +1334,8 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const dispose = () => {
     scene.remove(root);
     scene.fog = null;
+    for (const rg of ridgeGeos) rg.dispose();
+    for (const rm of ridgeMaterials) rm.dispose();
     extGeo.dispose();
     extGroundMat.dispose();
     expandedSkyGeo.dispose();

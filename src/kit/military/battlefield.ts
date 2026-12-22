@@ -42,6 +42,8 @@ export interface BattlefieldOptions {
   showWatchtower?: boolean;
   showTiranga?: boolean;
   showOutpostTents?: boolean;
+  showTerrain?: boolean;
+  showMountains?: boolean;
   inkOutlines?: boolean;
   inkColor?: string;
   dustIntensity?: number; // 0..1
@@ -423,7 +425,7 @@ function buildJaggedRockGeometry(seed: number): THREE.BufferGeometry {
 /**
  * Distant jagged mountain ridge mesh extruded into a long 3D range strip.
  */
-function buildMountainRidgeGeometry(
+export function buildMountainRidgeGeometry(
   width: number,
   baseHeight: number,
   peakVariance: number,
@@ -522,6 +524,7 @@ export function createBattlefield(options: BattlefieldOptions = {}): Battlefield
   });
   const terrain = new THREE.Mesh(terrainGeo, groundMat);
   terrain.receiveShadow = recv;
+  terrain.visible = options.showTerrain !== false;
   root.add(terrain);
 
   // Materials for fortifications, rocks, obstacles, watchtower & horizon ridges
@@ -853,56 +856,58 @@ export function createBattlefield(options: BattlefieldOptions = {}): Battlefield
   }
 
   // 8. Layered Distant Barren Rocky Mountain Horizon (Aerial Perspective)
-  const nearRidgeMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeNear),
-    roughness: 0.96,
-    metalness: 0.02,
-  });
-  const midRidgeMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeMid),
-    roughness: 0.98,
-    metalness: 0.0,
-  });
-  const farRidgeMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeFar),
-    roughness: 0.99,
-    metalness: 0.0,
-  });
+  if (options.showMountains !== false) {
+    const nearRidgeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeNear),
+      roughness: 0.96,
+      metalness: 0.02,
+    });
+    const midRidgeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeMid),
+      roughness: 0.98,
+      metalness: 0.0,
+    });
+    const farRidgeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeFar),
+      roughness: 0.99,
+      metalness: 0.0,
+    });
 
-  addEnvMesh(
-    root,
-    buildMountainRidgeGeometry(240, 9.5, 13.5, 12, 13),
-    nearRidgeMat,
-    null,
-    [-6, -0.5, -62],
-    [0, 0, 0],
-    [1, 1, 1],
-    false,
-    recv,
-    38
-  );
-  addEnvMesh(
-    root,
-    buildMountainRidgeGeometry(235, 16.5, 16.5, 14, 37),
-    midRidgeMat,
-    null,
-    [10, -1.0, -92],
-    [0, 0, 0],
-    [1, 1, 1],
-    false,
-    false
-  );
-  addEnvMesh(
-    root,
-    buildMountainRidgeGeometry(300, 24.0, 21.0, 16, 71),
-    farRidgeMat,
-    null,
-    [0, -1.5, -124],
-    [0, 0, 0],
-    [1, 1, 1],
-    false,
-    false
-  );
+    addEnvMesh(
+      root,
+      buildMountainRidgeGeometry(240, 9.5, 13.5, 12, 13),
+      nearRidgeMat,
+      null,
+      [-6, -0.5, -62],
+      [0, 0, 0],
+      [1, 1, 1],
+      false,
+      recv,
+      38
+    );
+    addEnvMesh(
+      root,
+      buildMountainRidgeGeometry(235, 16.5, 16.5, 14, 37),
+      midRidgeMat,
+      null,
+      [10, -1.0, -92],
+      [0, 0, 0],
+      [1, 1, 1],
+      false,
+      false
+    );
+    addEnvMesh(
+      root,
+      buildMountainRidgeGeometry(300, 24.0, 21.0, 16, 71),
+      farRidgeMat,
+      null,
+      [0, -1.5, -124],
+      [0, 0, 0],
+      [1, 1, 1],
+      false,
+      false
+    );
+  }
 
   // 9. Dusty Golden-Hour Sky Dome + Low-Lying Horizon Dust Veils
   const skyGeo = new THREE.SphereGeometry(220, 32, 20);

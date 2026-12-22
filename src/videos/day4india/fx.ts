@@ -247,8 +247,8 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
           pos.y + (seeded(i, 63 + j) - 0.5) * 0.16 * ageNorm + ageNorm * 0.2,
           pos.z + (seeded(i, 65 + j) - 0.5) * 0.24 * ageNorm
         );
-        jt.sprite.scale.setScalar(0.55 + ageNorm * 1.75);
-        jt.mat.opacity = (1 - ageNorm) * 0.46;
+        jt.sprite.scale.setScalar(0.95 + ageNorm * 2.45);
+        jt.mat.opacity = (1 - ageNorm) * 0.62;
       }
     }
   };
