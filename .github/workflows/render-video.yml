@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
     steps:
       - name: Checkout repository
@@ -49,7 +49,7 @@ jobs:
         env:
           COMP: ${{ github.event.inputs.composition || 'Day4IndiaKiFauj' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
-          TOTAL_CHUNKS: 4
+          TOTAL_CHUNKS: 10
         run: |
           set -euo pipefail
           mkdir -p out
@@ -110,14 +110,14 @@ jobs:
             exit 0
           fi
 
-          echo "Rendering $COMP frames ${START_FRAME}-${END_FRAME} of ${TOTAL_FRAMES} (chunk ${CHUNK_INDEX}/${TOTAL_CHUNKS}, concurrency=1)"
+          echo "Rendering $COMP frames ${START_FRAME}-${END_FRAME} of ${TOTAL_FRAMES} (chunk ${CHUNK_INDEX}/${TOTAL_CHUNKS}, concurrency=2)"
           xvfb-run -a npx remotion render out/bundle "$COMP" "out/chunk_${CHUNK_INDEX}.mp4" \
             --frames="${START_FRAME}-${END_FRAME}" \
             --gl=swangle \
             --image-format=jpeg \
             --jpeg-quality=85 \
-            --concurrency=1 \
-            --timeout=300000
+            --concurrency=2 \
+            --timeout=240000
 
       - name: Upload chunk artifact
         uses: actions/upload-artifact@v4
@@ -162,7 +162,7 @@ jobs:
           CHUNK_COUNT=0
           AUDIO_CHUNK_COUNT=0
 
-          for i in 0 1 2 3; do
+          for i in 0 1 2 3 4 5 6 7 8 9; do
             CHUNK="out/chunks/chunk_${i}.mp4"
             if [ -f "$CHUNK" ]; then
               echo "file 'chunk_${i}.mp4'" >> out/chunks/concat.txt
