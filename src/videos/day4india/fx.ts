@@ -177,10 +177,10 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
     enemyJetPosFns: ReadonlyArray<(f: number) => THREE.Vector3 | null>,
     enemyTankDustPositions: ReadonlyArray<THREE.Vector3>
   ) => {
-    // Update Scene 1 Explosion (frames 132..230)
-    if (frame >= MISSILE_IMPACT_FRAME && frame < 230) {
+    // Update Scene 1 Explosion (frames 106..190 @ 24fps)
+    if (frame >= MISSILE_IMPACT_FRAME && frame < 190) {
       blastGroup.visible = true;
-      const dt = (frame - MISSILE_IMPACT_FRAME) / 30; // seconds since impact
+      const dt = (frame - MISSILE_IMPACT_FRAME) / 24; // seconds since impact
       const flashU = clamp(1 - dt / 0.45, 0, 1);
       blastLight.intensity = flashU * 14.0;
       coreMesh.visible = flashU > 0.02;
@@ -210,8 +210,8 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
       blastGroup.visible = false;
     }
 
-    // Tank dust active during enemy pans (S2, S4, S6)
-    const dustActive = (frame >= 175 && frame < 460) || (frame >= 775 && frame < 1090) || (frame >= 1375 && frame < 1540);
+    // Tank dust active during enemy pans (S2, S4, S6 @ 24fps)
+    const dustActive = (frame >= 140 && frame < 368) || (frame >= 620 && frame < 872) || (frame >= 1100 && frame < 1236);
     for (let i = 0; i < tankDust.length; i++) {
       const td = tankDust[i];
       const pos = enemyTankDustPositions[td.tankIdx];
@@ -219,7 +219,7 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
         td.mat.opacity = 0;
         continue;
       }
-      const cycle = (frame / 32 + td.phase) % 1;
+      const cycle = (frame / 26 + td.phase) % 1;
       td.sprite.position.set(
         pos.x + (i % 2 === 0 ? -1.0 : 1.0) + Math.sin(i * 2.1) * 0.35,
         pos.y + 0.25 + cycle * 1.15,

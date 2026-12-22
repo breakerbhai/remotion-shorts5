@@ -1,4 +1,4 @@
-// Day4IndiaKiFauj · 1080x1920, 30fps, 2130 frames (71.0s)
+// Day4IndiaKiFauj · 720x1280 (9:16 720p), 24fps, 1704 frames (71.0s)
 // ACESFilmicToneMapping + #556A7D backdrop + Day 4 voiceover + SFX bed
 import React, { useEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from "remotion";
@@ -15,7 +15,7 @@ import {
 import { createDay4World } from "./world";
 import { Overlays } from "./Overlays";
 
-export { DAY4_INDIA_FPS, DAY4_INDIA_FRAMES };
+export { DAY4_INDIA_FPS, DAY4_INDIA_FRAMES, VIDEO_WIDTH as DAY4_INDIA_WIDTH, VIDEO_HEIGHT as DAY4_INDIA_HEIGHT };
 
 const SceneInner: React.FC = () => {
   const frame = useCurrentFrame();

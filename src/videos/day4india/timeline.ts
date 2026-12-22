@@ -1,33 +1,35 @@
 // 7-Scene Timeline & Anime-Smooth Continuous Camera Choreography for Day4IndiaKiFauj
-// (1080x1920, 30fps, 2130 frames = 71.0s) synced to public/audio/day4_india_ki_fauj.mp3.
+// (720x1280, 24fps, 1704 frames = 71.0s) synced to public/audio/day4_india_ki_fauj.mp3.
+// Every shot changes angle/trajectory every 2.5s - 3.5s (<= 84 frames).
 import { getBattlefieldGroundHeight } from "../../kit/military";
-export const DAY4_INDIA_FPS = 30;
-export const DAY4_INDIA_FRAMES = 2130;
-export const VIDEO_WIDTH = 1080;
-export const VIDEO_HEIGHT = 1920;
+
+export const DAY4_INDIA_FPS = 24;
+export const DAY4_INDIA_FRAMES = 1704;
+export const VIDEO_WIDTH = 720;
+export const VIDEO_HEIGHT = 1280;
 
 export const CUTS = {
-  // 1. 00:00 - 00:06 (0..180): Hook + Missile Strike behind Hero
+  // 1. 00:00 - 00:06 (0..144): Hook + Missile Strike behind Hero
   S1_START: 0,
-  S1_END: 180,
-  // 2. 00:06 - 00:15 (180..450): 1 Lakh Threat / 20,000+ Enemy Rendered
-  S2_START: 180,
-  S2_END: 450,
-  // 3. 00:15 - 00:26 (450..780): Golden Jasoos (@gumnaam_a_333) Entry + Secret Intel
-  S3_START: 450,
-  S3_END: 780,
-  // 4. 00:26 - 00:36 (780..1080): America Reveal behind China + Pakistan
-  S4_START: 780,
-  S4_END: 1080,
-  // 5. 00:36 - 00:46 (1080..1380): Mid-Video CTA (10,406 / 25,000 + Agni-5 Unlock Preview)
-  S5_START: 1080,
-  S5_END: 1380,
-  // 6. 00:46 - 00:58 (1380..1740): Face-Off (10,406 vs 20,000+) & Day 5 File Cliffhanger
-  S6_START: 1380,
-  S6_END: 1740,
-  // 7. 00:58 - 01:11 (1740..2130): Comment Bait ("KIS DESH KO BULAYEIN?") & JAI HIND! Close
-  S7_START: 1740,
-  S7_END: 2130,
+  S1_END: 144,
+  // 2. 00:06 - 00:15 (144..360): 1 Lakh Threat / Massive Enemy Army + Tanks + Jets
+  S2_START: 144,
+  S2_END: 360,
+  // 3. 00:15 - 00:26 (360..624): Golden Jasoos (@gumnaam_a_333) Entry + Secret Intel
+  S3_START: 360,
+  S3_END: 624,
+  // 4. 00:26 - 00:36 (624..864): America Reveal behind China + Pakistan (3 Flags + B-2 Bomber)
+  S4_START: 624,
+  S4_END: 864,
+  // 5. 00:36 - 00:46 (864..1104): Mid-Video CTA (15,000 / 25,000 + Agni-5 Unlock Preview)
+  S5_START: 864,
+  S5_END: 1104,
+  // 6. 00:46 - 00:58 (1104..1392): Face-Off (15,000 vs 1,00,000+) & Day 5 File Cliffhanger
+  S6_START: 1104,
+  S6_END: 1392,
+  // 7. 00:58 - 01:11 (1392..1704): Comment Bait ("KIS DESH KO BULAYEIN?") & JAI HIND! Close
+  S7_START: 1392,
+  S7_END: 1704,
 } as const;
 
 export const HERO_POS: readonly [number, number] = [-1.45, 0.25];
@@ -38,8 +40,8 @@ export const TANK_INDIA_POS: readonly [number, number] = [-6.2, -2.6];
 export const WATCHTOWER_POS: readonly [number, number] = [-11.4, -10.8];
 export const TIRANGA_POS: readonly [number, number] = [-7.8, -9.4];
 
-// Enemy missile strike target directly behind Hero in Scene 1 (~4.4s / frame 132)
-export const MISSILE_IMPACT_FRAME = 132;
+// Enemy missile strike target directly behind Hero in Scene 1 (~4.42s / frame 106)
+export const MISSILE_IMPACT_FRAME = 106;
 export const MISSILE_STRIKE_START: readonly [number, number, number] = [1.8, 16.0, -28.0];
 export const MISSILE_STRIKE_END: readonly [number, number, number] = [-1.1, 0.25, -5.8];
 
@@ -100,16 +102,36 @@ export const USA_DEFENSE_POSITIONS: ReadonlyArray<{
   { id: "usa-launcher-deep-e", kind: "launcher", x: 48, z: -202 },
 ];
 
-// USA Flags placed clearly behind China/Pakistan center-rear line with zero mountains in front
-export const USA_FLAG_SPECS: ReadonlyArray<{ x: number; z: number; scale: number }> = [
-  { x: -42, z: -170, scale: 2.8 },
-  { x: 0, z: -164, scale: 3.4 },
-  { x: 42, z: -170, scale: 2.8 },
-  { x: -22, z: -192, scale: 3.0 },
-  { x: 22, z: -192, scale: 3.0 },
+// Prominent China, Pakistan, and USA flags stationed so all 3 countries appear together in Scene 4
+export const ENEMY_FLAG_SPECS: ReadonlyArray<{
+  kind: "pakistan" | "china" | "usa";
+  x: number;
+  z: number;
+  scale: number;
+}> = [
+  // Front-border flags
+  { kind: "pakistan", x: -64, z: -22, scale: 1.0 },
+  { kind: "pakistan", x: -24, z: -21, scale: 1.0 },
+  { kind: "pakistan", x: -4, z: -21, scale: 1.0 },
+  { kind: "china", x: 4, z: -21, scale: 1.0 },
+  { kind: "china", x: 24, z: -21, scale: 1.0 },
+  { kind: "china", x: 64, z: -22, scale: 1.0 },
+  // Mid-field towering Pakistan & China banners visible in Scene 4 alongside USA flags
+  { kind: "pakistan", x: -22, z: -138, scale: 2.5 },
+  { kind: "china", x: 22, z: -138, scale: 2.5 },
+  // Towering USA flags behind China + Pakistan
+  { kind: "usa", x: -42, z: -170, scale: 2.8 },
+  { kind: "usa", x: 0, z: -162, scale: 3.6 },
+  { kind: "usa", x: 42, z: -170, scale: 2.8 },
+  { kind: "usa", x: -22, z: -192, scale: 3.0 },
+  { kind: "usa", x: 22, z: -192, scale: 3.0 },
 ];
 
-// All background mountains placed FAR BEHIND the entire 20,935 enemy army (minZ ~ -421m) & USA forces
+export const USA_FLAG_SPECS: ReadonlyArray<{ x: number; z: number; scale: number }> = ENEMY_FLAG_SPECS.filter(
+  (f) => f.kind === "usa"
+).map(({ x, z, scale }) => ({ x, z, scale }));
+
+// All background mountains placed FAR BEHIND the entire enemy army & USA forces
 export const MOUNTAIN_RIDGES = [
   { id: "near", width: 1120, baseHeight: 14, peakVariance: 13, depth: 18, seed: 13, x: -12, y: -0.5, z: -470 },
   { id: "mid", width: 1280, baseHeight: 19, peakVariance: 15, depth: 22, seed: 37, x: 16, y: -0.8, z: -520 },
@@ -123,6 +145,15 @@ export interface CameraState {
   target: [number, number, number];
   fov: number;
   roll: number;
+}
+
+export interface FocusBlurTarget {
+  active: boolean;
+  worldPoint: [number, number, number];
+  clearRadiusPct: number;
+  blurPx: number;
+  fogNear: number;
+  fogFar: number;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -145,8 +176,8 @@ const smooth = easeInOutCubic;
 
 /**
  * Day 4 ground elevation: preserves Indian foreground plain & border berm (`z >= -16`),
- * then smoothly flattens the central & enemy staging plain (`z <= -28`) so all 20,935 enemy
- * soldiers, 72 heavy artillery units, and USA flags have unobstructed camera sightlines.
+ * then smoothly flattens the central & enemy staging plain (`z <= -28`) so all enemy
+ * soldiers, 72 heavy artillery units, and 3 country flags have unobstructed camera sightlines.
  */
 export function getDay4GroundHeight(x: number, z: number): number {
   const base = getBattlefieldGroundHeight(x, z);
@@ -164,10 +195,10 @@ function lerp3(
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 }
 
-/** Incoming enemy missile curve during Scene 1 (frames 88..134) with accelerating plunge arc. */
+/** Incoming enemy missile curve during Scene 1 (frames 70..107) with accelerating plunge arc. */
 export function incomingMissilePosAt(frame: number): [number, number, number] | null {
-  if (frame < 88 || frame > MISSILE_IMPACT_FRAME + 1) return null;
-  const rawU = clamp((frame - 88) / (MISSILE_IMPACT_FRAME - 88), 0, 1);
+  if (frame < 70 || frame > MISSILE_IMPACT_FRAME + 1) return null;
+  const rawU = clamp((frame - 70) / (MISSILE_IMPACT_FRAME - 70), 0, 1);
   const u = lerp(rawU, easeInQuad(rawU), 0.25);
   const arcY = Math.sin(rawU * Math.PI) * 2.8;
   return [
@@ -177,18 +208,18 @@ export function incomingMissilePosAt(frame: number): [number, number, number] | 
   ];
 }
 
-/** Golden Jasoos (@gumnaam_a_333) position: runs back from border in S3A (450..535), stands at JASOOS_POS after. */
+/** Golden Jasoos (@gumnaam_a_333) position: runs back from border in S3A (360..428), stands at JASOOS_POS after. */
 export function jasoosPosAt(frame: number): [number, number] | null {
   if (frame < CUTS.S3_START) return null;
-  if (frame < 535) {
-    const u = easeInOutQuart((frame - CUTS.S3_START) / 85);
+  if (frame < 428) {
+    const u = easeInOutQuart((frame - CUTS.S3_START) / 68);
     return [lerp(-0.2, JASOOS_POS[0], u), lerp(-10.5, JASOOS_POS[1], u)];
   }
   return [JASOOS_POS[0], JASOOS_POS[1]];
 }
 
 /**
- * 10 Enemy Fighter Jets flying at high altitude (66m..78m, >= +26m above MAX_MOUNTAIN_PEAK_Y=40m)
+ * 10 Enemy Fighter Jets flying at high altitude (66m..80m, >= +26m above MAX_MOUNTAIN_PEAK_Y=40m)
  * so no aircraft ever clips into terrain or mountains, while >= 2 jets stay visibly overhead in all enemy pans.
  */
 export const ENEMY_JET_COUNT = 10;
@@ -226,28 +257,112 @@ export function b2BomberPosAt(idx: number, frame: number): [number, number, numb
     [26, 2.8, -18],
   ];
   const off = offsets[idx % offsets.length];
-  if (frame >= 780 && frame <= 1085) {
-    const u = easeInOutCubic((frame - 780) / 305);
+  if (frame >= 624 && frame <= 868) {
+    const u = easeInOutCubic((frame - 624) / 244);
     return [lerp(56, -42, u) + off[0], 73.0 + Math.sin(u * Math.PI) * 3.0 + off[1], lerp(-215, -145, u) + off[2]];
   }
-  if (frame >= 1380 && frame <= 1560) {
-    const u = easeInOutCubic((frame - 1380) / 180);
+  if (frame >= 1104 && frame <= 1248) {
+    const u = easeInOutCubic((frame - 1104) / 144);
     return [lerp(-35, 35, u) + off[0], 76.0 + Math.sin(u * Math.PI) * 2.5 + off[1], lerp(-200, -165, u) + off[2]];
   }
   return null;
 }
 
-/** Twin IAF Rafale fighter jets flying over India side in S6B & S7B (y = 48m..54m). */
+/** Twin IAF Rafale fighter jets flying over India side in S6B & S7C/7D (y = 48m..54m). */
 export function rafaleLeadPosAt(frame: number): [number, number, number] | null {
-  if (frame >= 1530 && frame <= 1625) {
-    const u = easeInOutCubic((frame - 1530) / 95);
+  if (frame >= 1224 && frame <= 1300) {
+    const u = easeInOutCubic((frame - 1224) / 76);
     return [lerp(-28, 28, u), 48.0 + Math.sin(u * Math.PI) * 3.2, lerp(-6, 18, u)];
   }
-  if (frame >= 1980 && frame <= 2130) {
-    const u = easeInOutCubic((frame - 1980) / 150);
+  if (frame >= 1584 && frame <= 1704) {
+    const u = easeInOutCubic((frame - 1584) / 120);
     return [lerp(-32, 32, u), 50.0 + Math.sin(u * Math.PI) * 3.6, lerp(-8, 12, u)];
   }
   return null;
+}
+
+/** Focus-only detail & shallow-DoF background blur metadata for world fog & Overlays radial blur. */
+export function getFocusBlurAt(frame: number): FocusBlurTarget {
+  const hx = HERO_POS[0];
+  const hz = HERO_POS[1];
+  const jx = JASOOS_POS[0];
+  const jz = JASOOS_POS[1];
+
+  // Scene 1: Focus on Hero @indiakifauj with blurred background (open radius slightly at missile blast)
+  if (frame < CUTS.S2_START) {
+    const blastOpen = frame >= 74 ? 30 : 21;
+    return {
+      active: true,
+      worldPoint: [hx, 1.35, hz],
+      clearRadiusPct: blastOpen,
+      blurPx: 7.5,
+      fogNear: 14,
+      fogFar: 95,
+    };
+  }
+  // Scene 3 (360..624): Golden Jasoos sharp focus + blurred background
+  if (frame >= CUTS.S3_START && frame < CUTS.S4_START) {
+    const jp = jasoosPosAt(frame) ?? JASOOS_POS;
+    return {
+      active: true,
+      worldPoint: [jp[0], 1.45, jp[1]],
+      clearRadiusPct: frame < 432 ? 26 : 22,
+      blurPx: 8.5,
+      fogNear: 12,
+      fogFar: 75,
+    };
+  }
+  // Scene 5A (864..948): Focus on Hero + CTA; Scene 5C (1024..1104): Agni-5 silhouette focus
+  if (frame >= CUTS.S5_START && frame < 948) {
+    return {
+      active: true,
+      worldPoint: [hx, 1.35, hz],
+      clearRadiusPct: 24,
+      blurPx: 6.5,
+      fogNear: 22,
+      fogFar: 130,
+    };
+  }
+  if (frame >= 1024 && frame < CUTS.S6_START) {
+    return {
+      active: true,
+      worldPoint: [AGNI5_POS[0], 3.8, AGNI5_POS[1]],
+      clearRadiusPct: 28,
+      blurPx: 6.0,
+      fogNear: 28,
+      fogFar: 155,
+    };
+  }
+  // Scene 6C/6D (1260..1392): Golden Jasoos cliffhanger focus
+  if (frame >= 1260 && frame < CUTS.S7_START) {
+    return {
+      active: true,
+      worldPoint: [jx, 1.45, jz],
+      clearRadiusPct: 22,
+      blurPx: 8.5,
+      fogNear: 14,
+      fogFar: 72,
+    };
+  }
+  // Scene 7A/7B (1392..1552): Hero speaking close-up focus
+  if (frame >= CUTS.S7_START && frame < 1552) {
+    return {
+      active: true,
+      worldPoint: [hx, 1.35, hz],
+      clearRadiusPct: 24,
+      blurPx: 7.0,
+      fogNear: 24,
+      fogFar: 145,
+    };
+  }
+  return {
+    active: false,
+    worldPoint: [0, 2, -60],
+    clearRadiusPct: 100,
+    blurPx: 0,
+    fogNear: 220,
+    fogFar: 1180,
+  };
 }
 
 export function day4Camera(frame: number): CameraState {
@@ -257,22 +372,22 @@ export function day4Camera(frame: number): CameraState {
   const jz = JASOOS_POS[1];
 
   // =========================================================================
-  // SCENE 1 (0..180): Hook + Missile Strike
-  //   1A (0..92): Clean Hero close-up (@indiakifauj), opening frames uncluttered
-  //   1B (92..132): Pull back slightly & tilt up to catch incoming enemy missile behind Hero
-  //   1C (132..180): Explosion directly behind Hero + heavy decaying camera shake
+  // SCENE 1 (0..144): Hook + Missile Strike behind Hero
+  //   1A (0..74, 3.08s): Hero close-up push-in (@indiakifauj)
+  //   1B (74..106, 1.33s): Orbit right & tilt up catching incoming missile
+  //   1C (106..144, 1.58s): Explosion directly behind Hero + decaying camera shake
   // =========================================================================
   if (frame < CUTS.S2_START) {
-    const hookShake = frame < 36 ? Math.pow(1 - frame / 36, 1.4) * 0.75 : 0;
+    const hookShake = frame < 28 ? Math.pow(1 - frame / 28, 1.4) * 0.75 : 0;
     const blastShake =
-      frame >= MISSILE_IMPACT_FRAME ? Math.pow(clamp(1 - (frame - MISSILE_IMPACT_FRAME) / 46, 0, 1), 1.35) * 1.8 : 0;
+      frame >= MISSILE_IMPACT_FRAME ? Math.pow(clamp(1 - (frame - MISSILE_IMPACT_FRAME) / 36, 0, 1), 1.35) * 1.85 : 0;
     const shake = Math.max(hookShake, blastShake);
-    const sx = Math.sin(frame * 2.9) * 0.14 * shake;
-    const sy = Math.cos(frame * 3.7) * 0.09 * shake;
-    const sRoll = Math.sin(frame * 3.3) * 2.6 * shake;
+    const sx = Math.sin(frame * 3.1) * 0.14 * shake;
+    const sy = Math.cos(frame * 3.9) * 0.09 * shake;
+    const sRoll = Math.sin(frame * 3.5) * 2.6 * shake;
 
-    if (frame < 92) {
-      const u = smooth(frame / 92);
+    if (frame < 74) {
+      const u = smooth(frame / 74);
       return {
         pos: [lerp(hx - 0.35, hx + 0.35, u) + sx, lerp(1.62, 1.54, u) + sy, lerp(hz + 2.55, hz + 2.25, u)],
         target: [hx, lerp(1.42, 1.48, u), hz],
@@ -281,7 +396,7 @@ export function day4Camera(frame: number): CameraState {
       };
     }
     if (frame < MISSILE_IMPACT_FRAME) {
-      const u = smooth((frame - 92) / (MISSILE_IMPACT_FRAME - 92));
+      const u = smooth((frame - 74) / (MISSILE_IMPACT_FRAME - 74));
       return {
         pos: [lerp(hx + 0.35, hx + 1.05, u) + sx, lerp(1.54, 1.42, u) + sy, lerp(hz + 2.25, hz + 2.55, u)],
         target: [lerp(hx, hx + 0.15, u), lerp(1.48, 1.95, u), lerp(hz, hz - 3.2, u)],
@@ -299,14 +414,14 @@ export function day4Camera(frame: number): CameraState {
   }
 
   // =========================================================================
-  // SCENE 2 (180..450): 1 Lakh Threat / 20,000+ Rendered
-  //   2A (180..270): Silky quartic whip-pan to enemy border framing front tanks, missiles & high-altitude jets
-  //   2B (270..365): High wide pull-back revealing 20,000+ enemy sea + 20-30m grid + jets overhead
-  //   2C (365..450): Sweeping aerial pan across enemy skyline with multiple jets & contrails
+  // SCENE 2 (144..360): 1 Lakh Threat / Massive Enemy Army
+  //   2A (144..216, 3.0s): Quartic whip-pan to enemy border framing tanks, missiles & jets
+  //   2B (216..288, 3.0s): High wide pull-back revealing 1,00,000+ enemy illusion + jets
+  //   2C (288..360, 3.0s): Sweeping aerial pan across enemy skyline with jets overhead
   // =========================================================================
   if (frame < CUTS.S3_START) {
-    if (frame < 270) {
-      const u = easeInOutQuart((frame - 180) / 90);
+    if (frame < 216) {
+      const u = easeInOutQuart((frame - 144) / 72);
       return {
         pos: lerp3([-14.0, 14.0, 4.0], [16.0, 22.0, 2.0], u),
         target: lerp3([-4.0, 24.0, -76.0], [4.0, 26.0, -96.0], u),
@@ -314,8 +429,8 @@ export function day4Camera(frame: number): CameraState {
         roll: lerp(-1.8, 1.0, u),
       };
     }
-    if (frame < 365) {
-      const u = easeInOutCubic((frame - 270) / 95);
+    if (frame < 288) {
+      const u = easeInOutCubic((frame - 216) / 72);
       return {
         pos: lerp3([16.0, 22.0, 2.0], [-28.0, 42.0, 18.0], u),
         target: lerp3([4.0, 26.0, -96.0], [0.0, 22.0, -125.0], u),
@@ -323,7 +438,7 @@ export function day4Camera(frame: number): CameraState {
         roll: lerp(1.0, 0, u),
       };
     }
-    const u = easeInOutCubic((frame - 365) / 85);
+    const u = easeInOutCubic((frame - 288) / 72);
     return {
       pos: lerp3([-28.0, 42.0, 18.0], [32.0, 28.0, -6.0], u),
       target: lerp3([0.0, 22.0, -125.0], [0.0, 26.0, -110.0], u),
@@ -333,90 +448,102 @@ export function day4Camera(frame: number): CameraState {
   }
 
   // =========================================================================
-  // SCENE 3 (450..780): Golden Jasoos (@gumnaam_a_333) Entry
-  //   3A (450..540): Quartic whip-pan back to India side watching @gumnaam_a_333 sprint across border
-  //   3B (540..660): Clear close-up on @gumnaam_a_333 + secret dossier + Golden Jasoos badge
-  //   3C (660..780): Smooth two-shot orbit framing @gumnaam_a_333 & Hero reacting to secret intel
+  // SCENE 3 (360..624): Golden Jasoos (@gumnaam_a_333) Entry
+  //   3A (360..432, 3.0s): Whip-pan back to India side watching @gumnaam_a_333 sprint in
+  //   3B (432..516, 3.5s): Sharp close-up on @gumnaam_a_333 + GOLDEN JASOOS badge
+  //   3C (516..570, 2.25s): Orbit to Top Secret dossier in Golden Jasoos's hand
+  //   3D (570..624, 2.25s): Two-shot pull-back framing @gumnaam_a_333 & Hero
   // =========================================================================
   if (frame < CUTS.S4_START) {
     const jp = jasoosPosAt(frame) ?? JASOOS_POS;
-    const breatheX = Math.sin((frame - CUTS.S3_START) * 0.045) * 0.06;
-    const breatheY = Math.cos((frame - CUTS.S3_START) * 0.06) * 0.04;
-    if (frame < 540) {
-      const u = easeInOutQuart((frame - 450) / 90);
+    const breatheX = Math.sin((frame - CUTS.S3_START) * 0.055) * 0.05;
+    const breatheY = Math.cos((frame - CUTS.S3_START) * 0.07) * 0.035;
+    if (frame < 432) {
+      const u = easeInOutQuart((frame - 360) / 72);
       return {
-        pos: lerp3([10.5, 4.8, -16.0], [jp[0] + 1.4, 1.85, jp[1] + 2.4], u),
-        target: [jp[0], 1.38, jp[1]],
-        fov: lerp(56, 46, u),
+        pos: lerp3([10.5, 4.8, -16.0], [jp[0] + 1.35, 1.95, jp[1] + 3.25], u),
+        target: [jp[0], 1.72, jp[1]],
+        fov: lerp(56, 49, u),
         roll: lerp(-1.5, 0, u),
       };
     }
-    if (frame < 660) {
-      const u = easeInOutCubic((frame - 540) / 120);
+    if (frame < 516) {
+      const u = easeInOutCubic((frame - 432) / 84);
       return {
-        pos: lerp3([jp[0] + 1.4, 1.85, jp[1] + 2.4], [jp[0] - 0.65, 1.92, jp[1] + 2.45], u).map((v, i) =>
-          i === 0 ? v + breatheX : i === 1 ? v + breatheY : v
-        ) as [number, number, number],
-        target: lerp3([jp[0], 1.45, jp[1]], [jp[0], 2.08, jp[1]], u),
-        fov: lerp(46, 42, u),
+        pos: [
+          lerp(jp[0] + 1.35, jp[0] - 0.55, u) + breatheX,
+          lerp(1.95, 2.05, u) + breatheY,
+          lerp(jp[1] + 3.25, jp[1] + 3.15, u),
+        ],
+        target: lerp3([jp[0], 1.72, jp[1]], [jp[0], 2.02, jp[1]], u),
+        fov: lerp(49, 46, u),
         roll: 0,
       };
     }
-    const u = easeInOutCubic((frame - 660) / 120);
+    if (frame < 570) {
+      const u = easeInOutCubic((frame - 516) / 54);
+      return {
+        pos: lerp3([jp[0] - 0.55, 2.05, jp[1] + 3.15], [jp[0] + 0.95, 1.75, jp[1] + 2.65], u),
+        target: lerp3([jp[0], 2.02, jp[1]], [jp[0] + 0.25, 1.65, jp[1]], u),
+        fov: lerp(46, 47, u),
+        roll: lerp(0, -1.2, u),
+      };
+    }
+    const u = easeInOutCubic((frame - 570) / 54);
     return {
-      pos: lerp3([jp[0] - 0.65, 1.92, jp[1] + 2.45], [0.4, 2.25, -4.6], u),
-      target: lerp3([jp[0], 2.08, jp[1]], [0.35, 1.55, 0.25], u),
-      fov: lerp(42, 54, u),
-      roll: 0,
+      pos: lerp3([jp[0] + 0.95, 1.75, jp[1] + 2.65], [0.4, 2.25, -4.6], u),
+      target: lerp3([jp[0] + 0.25, 1.65, jp[1]], [0.35, 1.55, 0.25], u),
+      fov: lerp(47, 54, u),
+      roll: lerp(-1.2, 0, u),
     };
   }
 
   // =========================================================================
-  // SCENE 4 (780..1080): America Reveal
-  //   4A (780..870): Quartic pan to China + Pakistan line + USA flags & jets overhead
-  //   4B (870..980): Continuous crane push to USA flags & THAAD defense batteries (zero snap)
-  //   4C (980..1080): Sweeping upward anime reveal framing USA flags + defense grid + B-2 stealth bombers & jets
+  // SCENE 4 (624..864): America Reveal (China + Pakistan + USA Flags + B-2 Bomber)
+  //   4A (624..704, 3.33s): Pan to China + Pakistan + USA flags together on enemy plain
+  //   4B (704..784, 3.33s): Sweeping crane push across all 3 flags & USA THAAD defense grid
+  //   4C (784..864, 3.33s): Upward reveal framing 3 flags + B-2 Stealth Bombers overhead
   // =========================================================================
   if (frame < CUTS.S5_START) {
-    if (frame < 870) {
-      const u = easeInOutQuart((frame - 780) / 90);
+    if (frame < 704) {
+      const u = easeInOutQuart((frame - 624) / 80);
       return {
-        pos: lerp3([-24.0, 18.0, 2.0], [18.0, 26.0, -38.0], u),
-        target: lerp3([-4.0, 18.0, -82.0], [2.0, 22.0, -145.0], u),
-        fov: lerp(62, 66, u),
+        pos: lerp3([-26.0, 22.0, 2.0], [18.0, 26.0, -34.0], u),
+        target: lerp3([-2.0, 18.0, -120.0], [0.0, 22.0, -155.0], u),
+        fov: lerp(64, 67, u),
         roll: lerp(-1.2, 0.6, u),
       };
     }
-    if (frame < 980) {
-      const u = easeInOutCubic((frame - 870) / 110);
+    if (frame < 784) {
+      const u = easeInOutCubic((frame - 704) / 80);
       return {
-        pos: lerp3([18.0, 26.0, -38.0], [-18.0, 28.0, -64.0], u),
-        target: lerp3([2.0, 22.0, -145.0], [0.0, 24.0, -176.0], u),
-        fov: lerp(66, 67, u),
+        pos: lerp3([18.0, 26.0, -34.0], [-20.0, 28.0, -56.0], u),
+        target: lerp3([0.0, 22.0, -155.0], [0.0, 24.0, -166.0], u),
+        fov: lerp(67, 68, u),
         roll: lerp(0.6, 0, u),
       };
     }
-    const u = easeInOutCubic((frame - 980) / 100);
+    const u = easeInOutCubic((frame - 784) / 80);
     const b2 = b2BomberPosAt(0, frame) ?? [0, 74, -165];
     return {
-      pos: lerp3([-18.0, 28.0, -64.0], [22.0, 32.0, -56.0], u),
-      target: lerp3([0.0, 24.0, -176.0], [b2[0] * 0.2, 42.0, -168.0], u),
-      fov: lerp(67, 68, u),
+      pos: lerp3([-20.0, 28.0, -56.0], [22.0, 32.0, -52.0], u),
+      target: lerp3([0.0, 24.0, -166.0], [b2[0] * 0.2, 42.0, -164.0], u),
+      fov: lerp(68, 69, u),
       roll: lerp(0, -1.0, u),
     };
   }
 
   // =========================================================================
-  // SCENE 5 (1080..1380): Mid-Video CTA (10,406 / 25,000 + Agni-5 Unlock Preview)
-  //   5A (1080..1205): Dynamic smooth push-in on Hero + 10,406 army behind him
-  //   5B (1205..1285): Quartic whip-pan across Arjun tank & S-400 pad toward Agni-5
-  //   5C (1285..1380): Dramatic low-to-high tilt along towering Agni-5 ICBM silhouette
+  // SCENE 5 (864..1104): Mid-Video CTA (15,000 / 25,000 + Agni-5 Unlock Preview)
+  //   5A (864..948, 3.50s): Push-in on Hero + 15,000 Indian army behind him
+  //   5B (948..1024, 3.17s): Whip-pan across Arjun tank & S-400 pad toward Agni-5
+  //   5C (1024..1104, 3.33s): Low-to-high tilt along towering Agni-5 ICBM silhouette
   // =========================================================================
   if (frame < CUTS.S6_START) {
     const ax = AGNI5_POS[0];
     const az = AGNI5_POS[1];
-    if (frame < 1205) {
-      const u = easeInOutCubic((frame - 1080) / 125);
+    if (frame < 948) {
+      const u = easeInOutCubic((frame - 864) / 84);
       return {
         pos: lerp3([hx + 0.6, 1.9, hz - 5.2], [hx - 0.35, 1.65, hz - 2.9], u),
         target: lerp3([hx, 1.5, hz + 6.0], [hx, 1.48, hz + 2.0], u),
@@ -424,8 +551,8 @@ export function day4Camera(frame: number): CameraState {
         roll: 0,
       };
     }
-    if (frame < 1285) {
-      const u = easeInOutQuart((frame - 1205) / 80);
+    if (frame < 1024) {
+      const u = easeInOutQuart((frame - 948) / 76);
       return {
         pos: lerp3([hx - 0.35, 1.65, hz - 2.9], [ax - 4.2, 1.8, az + 6.2], u),
         target: lerp3([hx, 1.48, hz + 2.0], [ax, 2.2, az], u),
@@ -433,7 +560,7 @@ export function day4Camera(frame: number): CameraState {
         roll: lerp(0, -1.2, u),
       };
     }
-    const u = easeInOutCubic((frame - 1285) / 95);
+    const u = easeInOutCubic((frame - 1024) / 80);
     return {
       pos: lerp3([ax - 4.2, 1.8, az + 6.2], [ax + 3.2, 3.4, az + 5.8], u),
       target: lerp3([ax, 2.2, az], [ax, 5.6, az], u),
@@ -443,23 +570,24 @@ export function day4Camera(frame: number): CameraState {
   }
 
   // =========================================================================
-  // SCENE 6 (1380..1740): Face-Off & Cliffhanger
-  //   6A (1380..1530): Epic high wide shot comparing India 10,406 vs 20,000+ enemy, USA flags & jets overhead
-  //   6B (1530..1620): Sweeping track over lone India line + high Rafale flyover
-  //   6C (1620..1740): Dark tense push-in on @gumnaam_a_333's Day 5 final secret file
+  // SCENE 6 (1104..1392): Face-Off & Cliffhanger (4 sub-shots <= 3.5s each)
+  //   6A (1104..1188, 3.50s): High wide drone shot comparing India 15k vs 1 Lakh enemy
+  //   6B (1188..1260, 3.00s): Sweeping track over lone India line + Rafale flyover
+  //   6C (1260..1326, 2.75s): Push-in onto @gumnaam_a_333 holding secret file
+  //   6D (1326..1392, 2.75s): Tight dutch-tilt close-up on glowing ? cliffhanger file
   // =========================================================================
   if (frame < CUTS.S7_START) {
-    if (frame < 1530) {
-      const u = easeInOutCubic((frame - 1380) / 150);
+    if (frame < 1188) {
+      const u = easeInOutCubic((frame - 1104) / 84);
       return {
-        pos: lerp3([-26.0, 62.0, 118.0], [-12.0, 72.0, 148.0], u),
-        target: lerp3([0.0, 18.0, -35.0], [0.0, 22.0, -55.0], u),
+        pos: lerp3([-26.0, 62.0, 118.0], [-10.0, 72.0, 148.0], u),
+        target: lerp3([0.0, 18.0, -35.0], [0.0, 22.0, -58.0], u),
         fov: lerp(66, 68, u),
         roll: 0,
       };
     }
-    if (frame < 1620) {
-      const u = easeInOutCubic((frame - 1530) / 90);
+    if (frame < 1260) {
+      const u = easeInOutCubic((frame - 1188) / 72);
       return {
         pos: lerp3([-12.0, 14.0, -12.0], [18.0, 28.0, -18.0], u),
         target: lerp3([0.0, 6.0, 18.0], [0.0, 8.0, 55.0], u),
@@ -467,35 +595,64 @@ export function day4Camera(frame: number): CameraState {
         roll: lerp(-1.5, 1.0, u),
       };
     }
-    const u = easeInOutQuart((frame - 1620) / 120);
+    if (frame < 1326) {
+      const u = easeInOutQuart((frame - 1260) / 66);
+      return {
+        pos: lerp3([jx + 1.4, 2.15, jz + 4.4], [jx + 0.35, 1.78, jz + 2.65], u),
+        target: lerp3([jx, 1.5, jz], [jx + 0.12, 1.52, jz], u),
+        fov: lerp(50, 42, u),
+        roll: lerp(0, -0.8, u),
+      };
+    }
+    const u = easeInOutCubic((frame - 1326) / 66);
     return {
-      pos: lerp3([jx + 1.2, 2.1, jz + 4.4], [jx - 0.15, 1.65, jz + 2.2], u),
-      target: lerp3([jx, 1.5, jz], [jx, 1.55, jz], u),
-      fov: lerp(50, 38, u),
-      roll: lerp(0, -1.4, u),
+      pos: lerp3([jx + 0.35, 1.78, jz + 2.65], [jx - 0.25, 1.62, jz + 2.15], u),
+      target: lerp3([jx + 0.12, 1.52, jz], [jx, 1.58, jz], u),
+      fov: lerp(42, 37, u),
+      roll: lerp(-0.8, -1.8, u),
     };
   }
 
   // =========================================================================
-  // SCENE 7 (1740..2130): Comment Bait & Close
-  //   7A (1740..1950): Hero speaking/pointing close-up ("KIS DESH KO BULAYEIN?")
-  //   7B (1950..2130): Final grand crane-up over Hero, @gumnaam_a_333, 10,406 army & Tiranga -> JAI HIND!
+  // SCENE 7 (1392..1704): Comment Bait & JAI HIND! Close (4 sub-shots <= 3.33s each)
+  //   7A (1392..1472, 3.33s): Hero close-up right-to-left arc ("KIS DESH KO BULAYEIN?")
+  //   7B (1472..1552, 3.33s): Reverse tilt-up framing Hero & Indian jawans rallying
+  //   7C (1552..1628, 3.17s): Pull-back over Tiranga & Rafale flyover
+  //   7D (1628..1704, 3.17s): Grand crane-up over entire 15,000 army & Tiranga -> JAI HIND!
   // =========================================================================
-  if (frame < 1950) {
-    const u = easeInOutCubic((frame - 1740) / 210);
-    const swayY = Math.sin((frame - 1740) * 0.05) * 0.04;
+  if (frame < 1472) {
+    const u = easeInOutCubic((frame - 1392) / 80);
+    const swayY = Math.sin((frame - 1392) * 0.06) * 0.035;
     return {
-      pos: [lerp(hx + 1.3, hx - 1.1, u), lerp(1.75, 1.85, u) + swayY, lerp(hz - 3.9, hz - 3.5, u)],
-      target: lerp3([hx, 1.48, hz + 3.0], [hx + 0.1, 1.52, hz + 6.0], u),
-      fov: lerp(50, 46, u),
-      roll: lerp(0.8, -0.8, u),
+      pos: [lerp(hx + 1.3, hx - 0.3, u), lerp(1.75, 1.82, u) + swayY, lerp(hz - 3.9, hz - 3.2, u)],
+      target: lerp3([hx, 1.48, hz + 3.0], [hx + 0.05, 1.52, hz + 5.0], u),
+      fov: lerp(50, 45, u),
+      roll: lerp(0.8, -0.4, u),
     };
   }
-  const u = easeInOutCubic((frame - 1950) / (CUTS.S7_END - 1950));
+  if (frame < 1552) {
+    const u = easeInOutCubic((frame - 1472) / 80);
+    return {
+      pos: lerp3([hx - 0.3, 1.82, hz - 3.2], [hx - 1.4, 2.15, hz - 4.2], u),
+      target: lerp3([hx + 0.05, 1.52, hz + 5.0], [0.0, 1.8, hz + 12.0], u),
+      fov: lerp(45, 52, u),
+      roll: lerp(-0.4, 0.7, u),
+    };
+  }
+  if (frame < 1628) {
+    const u = easeInOutCubic((frame - 1552) / 76);
+    return {
+      pos: lerp3([-8.5, 4.2, -13.5], [-14.0, 16.0, -24.0], u),
+      target: lerp3([-2.0, 3.0, -2.0], [0.0, 4.2, 18.0], u),
+      fov: lerp(54, 62, u),
+      roll: lerp(0.7, 0, u),
+    };
+  }
+  const u = easeInOutCubic((frame - 1628) / (CUTS.S7_END - 1628));
   return {
-    pos: lerp3([-8.5, 4.2, -13.5], [-20.0, 30.0, -38.0], u),
-    target: lerp3([-2.0, 3.0, -2.0], [0.0, 4.0, 32.0], u),
-    fov: lerp(54, 66, u),
+    pos: lerp3([-14.0, 16.0, -24.0], [-20.0, 30.0, -38.0], u),
+    target: lerp3([0.0, 4.2, 18.0], [0.0, 4.5, 34.0], u),
+    fov: lerp(62, 66, u),
     roll: 0,
   };
 }

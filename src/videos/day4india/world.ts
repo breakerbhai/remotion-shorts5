@@ -38,6 +38,8 @@ import {
   computeDay4EnemyArmyPlan,
   createBackgroundArmy10k,
   createInstancedIndianCrowd,
+  makeHorizonBattalionTexture,
+  makeSoftSoldierSilhouetteTexture,
   type Day4ArmyPlan,
   type Day4EnemyPlan,
   type NpcEntry,
@@ -46,6 +48,7 @@ import { createDay4Fx, type Day4FxHandle } from "./fx";
 import {
   AGNI5_POS,
   CUTS,
+  ENEMY_FLAG_SPECS,
   ENEMY_HEAVY_GRID,
   ENEMY_JET_COUNT,
   HERO_POS,
@@ -54,10 +57,10 @@ import {
   MOUNTAIN_RIDGES,
   TANK_INDIA_POS,
   USA_DEFENSE_POSITIONS,
-  USA_FLAG_SPECS,
   b2BomberPosAt,
   enemyJetPosAt,
   getDay4GroundHeight,
+  getFocusBlurAt,
   incomingMissilePosAt,
   jasoosPosAt,
   rafaleLeadPosAt,
@@ -470,15 +473,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   flagGeoTemplate.translate(1.8, 0, 0);
   const enemyFlagMeshes: Array<{ mesh: THREE.Mesh; phaseOffset: number; scale: number }> = [];
 
-  const flagSpecs: ReadonlyArray<{ kind: "pakistan" | "china" | "usa"; x: number; z: number; scale: number }> = [
-    { kind: "pakistan", x: -64, z: -22, scale: 1.0 },
-    { kind: "pakistan", x: -24, z: -21, scale: 1.0 },
-    { kind: "pakistan", x: -4, z: -21, scale: 1.0 },
-    { kind: "china", x: 4, z: -21, scale: 1.0 },
-    { kind: "china", x: 24, z: -21, scale: 1.0 },
-    { kind: "china", x: 64, z: -22, scale: 1.0 },
-    ...USA_FLAG_SPECS.map((uf) => ({ kind: "usa" as const, x: uf.x, z: uf.z, scale: uf.scale })),
-  ];
+  const flagSpecs = ENEMY_FLAG_SPECS;
 
   for (const [i, spec] of flagSpecs.entries()) {
     const fy = getDay4GroundHeight(spec.x, spec.z);
@@ -503,7 +498,10 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     enemyFlagMeshes.push({ mesh: fMesh, phaseOffset: i * 1.1, scale: spec.scale });
   }
 
-  // 3. 20,000+ Enemy Infantry (InstancedMesh: Pakistan + China + rear USA silhouettes)
+  // 3. 1,00,000+ Enemy Army Smart LOD:
+  //    - Front 24 rows (pakFrontInst, chinaFrontInst): crisp detailed soldier textures
+  //    - Mid/far rows (pakFarInst, chinaFarInst, usaInst): lightweight soft silhouette LOD
+  //    - Deep horizon ranks (horizonInst): 1,120 wide battalion strips (~84,000 distant silhouettes)
   const enemyCrowdGeo = new THREE.PlaneGeometry(1.6, 2.0);
   enemyCrowdGeo.translate(0, 1.0, 0);
   const pakSoldierHandle = renderSoldier(new THREE.Group(), {
@@ -524,23 +522,45 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   usaSilhouetteTex.generateMipmaps = false;
   usaSilhouetteTex.minFilter = THREE.LinearFilter;
 
+  const pakFarSilTex = makeSoftSoldierSilhouetteTexture("#3A4034", "#1F241C");
+  const chinaFarSilTex = makeSoftSoldierSilhouetteTexture("#434A42", "#212620");
+  const horizonTex = makeHorizonBattalionTexture();
+
   const enemyCrowdMats = [
     new THREE.MeshBasicMaterial({ map: pakSoldierHandle.texture, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide }),
     new THREE.MeshBasicMaterial({ map: chinaSoldierHandle.texture, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide }),
-    new THREE.MeshBasicMaterial({ map: usaSilhouetteTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ map: usaSilhouetteTex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ map: pakFarSilTex, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ map: chinaFarSilTex, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ map: horizonTex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide }),
   ];
 
-  const pakSlots = enemyPlan.slots.filter((s) => s.faction === "pakistan");
-  const chinaSlots = enemyPlan.slots.filter((s) => s.faction === "china");
+  const pakFrontSlots = enemyPlan.slots.filter((s) => s.faction === "pakistan" && s.lodTier === "front");
+  const pakFarSlots = enemyPlan.slots.filter((s) => s.faction === "pakistan" && s.lodTier === "far");
+  const chinaFrontSlots = enemyPlan.slots.filter((s) => s.faction === "china" && s.lodTier === "front");
+  const chinaFarSlots = enemyPlan.slots.filter((s) => s.faction === "china" && s.lodTier === "far");
   const usaSlots = enemyPlan.slots.filter((s) => s.faction === "usa");
+  const horizonRanks = enemyPlan.horizonRanks;
 
-  const pakInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[0], Math.max(1, pakSlots.length));
-  const chinaInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[1], Math.max(1, chinaSlots.length));
+  const pakFrontInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[0], Math.max(1, pakFrontSlots.length));
+  const chinaFrontInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[1], Math.max(1, chinaFrontSlots.length));
   const usaInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[2], Math.max(1, usaSlots.length));
-  pakInst.count = pakSlots.length;
-  chinaInst.count = chinaSlots.length;
+  const pakFarInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[3], Math.max(1, pakFarSlots.length));
+  const chinaFarInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[4], Math.max(1, chinaFarSlots.length));
+
+  const horizonGeo = new THREE.PlaneGeometry(1.0, 1.0);
+  horizonGeo.translate(0, 0.5, 0);
+  const horizonInst = new THREE.InstancedMesh(horizonGeo, enemyCrowdMats[5], Math.max(1, horizonRanks.length));
+
+  pakFrontInst.count = pakFrontSlots.length;
+  chinaFrontInst.count = chinaFrontSlots.length;
   usaInst.count = usaSlots.length;
-  const computeBatchSphere = (list: typeof pakSlots) => {
+  pakFarInst.count = pakFarSlots.length;
+  chinaFarInst.count = chinaFarSlots.length;
+  horizonInst.count = horizonRanks.length;
+
+  const computeBatchSphere = (list: ReadonlyArray<{ x: number; z: number }>) => {
+    if (list.length === 0) return new THREE.Sphere(new THREE.Vector3(0, 1.5, -100), 10);
     let mnX = Infinity, mxX = -Infinity, mnZ = Infinity, mxZ = -Infinity;
     for (const s of list) {
       if (s.x < mnX) mnX = s.x;
@@ -550,21 +570,36 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     }
     const cx = (mnX + mxX) * 0.5;
     const cz = (mnZ + mxZ) * 0.5;
-    return new THREE.Sphere(new THREE.Vector3(cx, 1.5, cz), Math.hypot((mxX - mnX) * 0.5, (mxZ - mnZ) * 0.5) + 5);
+    return new THREE.Sphere(new THREE.Vector3(cx, 1.5, cz), Math.hypot((mxX - mnX) * 0.5, (mxZ - mnZ) * 0.5) + 8);
   };
-  pakInst.castShadow = false;
-  pakInst.receiveShadow = false;
-  chinaInst.castShadow = false;
-  chinaInst.receiveShadow = false;
-  usaInst.castShadow = false;
-  usaInst.receiveShadow = false;
-  pakInst.frustumCulled = true;
-  chinaInst.frustumCulled = true;
-  usaInst.frustumCulled = true;
-  pakInst.boundingSphere = computeBatchSphere(pakSlots);
-  chinaInst.boundingSphere = computeBatchSphere(chinaSlots);
-  usaInst.boundingSphere = computeBatchSphere(usaSlots);
-  root.add(pakInst, chinaInst, usaInst);
+
+  for (const [inst, src] of [
+    [pakFrontInst, pakFrontSlots],
+    [chinaFrontInst, chinaFrontSlots],
+    [usaInst, usaSlots],
+    [pakFarInst, pakFarSlots],
+    [chinaFarInst, chinaFarSlots],
+    [horizonInst, horizonRanks],
+  ] as const) {
+    inst.castShadow = false;
+    inst.receiveShadow = false;
+    inst.frustumCulled = true;
+    inst.boundingSphere = computeBatchSphere(src);
+  }
+
+  // Static orientation for deep horizon battalion ranks facing +Z camera
+  const hDummy = new THREE.Object3D();
+  for (let i = 0; i < horizonRanks.length; i++) {
+    const hr = horizonRanks[i];
+    hDummy.position.set(hr.x, hr.y, hr.z);
+    hDummy.rotation.set(0, 0, 0);
+    hDummy.scale.set(hr.scaleX, hr.scaleY, 1);
+    hDummy.updateMatrix();
+    horizonInst.setMatrixAt(i, hDummy.matrix);
+  }
+  horizonInst.instanceMatrix.needsUpdate = true;
+
+  root.add(pakFrontInst, chinaFrontInst, pakFarInst, chinaFarInst, usaInst, horizonInst);
 
   // 4. Enemy Heavy Artillery Grid (72 units every 25m x 26m: 36 Tanks + 36 Standing Missile Launchers)
   const heroEnemyTanks: Array<{ handle: TankHandle; spec: (typeof ENEMY_HEAVY_GRID)[number]; dustVec: THREE.Vector3 }> = [];
@@ -1037,13 +1072,14 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   let lastEnemyCamZ = Number.NaN;
 
   const update = (frame: number, camera: THREE.PerspectiveCamera) => {
-    const t = frame / 30;
+    const t = frame / 24;
     const rms = VO_RMS[clamp(frame, 0, VO_RMS.length - 1)] ?? 0;
 
-    // Atmosphere transitions
+    // Atmosphere & focus-only depth fog transitions (24fps)
     const inStorm = frame >= CUTS.S4_START && frame < CUTS.S5_START;
-    const inCliffhanger = frame >= 1620 && frame < CUTS.S7_START;
-    const inGoldenSweep = frame >= 1950;
+    const inCliffhanger = frame >= 1260 && frame < CUTS.S7_START;
+    const inGoldenSweep = frame >= 1584;
+    const focus = getFocusBlurAt(frame);
 
     if (inStorm) {
       sceneFog.color.copy(stormFogColor);
@@ -1059,23 +1095,23 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       stormGroup.position.y = Math.cos(t * 0.5) * 1.1;
     } else if (inCliffhanger) {
       sceneFog.color.copy(cliffhangerFogColor);
-      sceneFog.near = 35;
-      sceneFog.far = 180;
+      sceneFog.near = 24;
+      sceneFog.far = 110;
       sun.intensity = 0.42;
       hemi.intensity = 0.4;
       rimLight.intensity = 1.25;
       expandedSkyMat.color.set("#4D232A");
-      jasoosSpot.intensity = 4.6 + Math.sin(frame * 0.3) * 0.7;
+      jasoosSpot.intensity = 4.6 + Math.sin(frame * 0.35) * 0.7;
       stormGroup.visible = false;
     } else {
       sceneFog.color.copy(defaultFogColor);
-      sceneFog.near = plan.fogNear;
-      sceneFog.far = plan.fogFar;
+      sceneFog.near = focus.active ? focus.fogNear : plan.fogNear;
+      sceneFog.far = focus.active ? focus.fogFar : plan.fogFar;
       sun.intensity = inGoldenSweep ? 2.25 : 1.85;
       hemi.intensity = inGoldenSweep ? 1.15 : 0.98;
       rimLight.intensity = inGoldenSweep ? 1.65 : 0.75;
       expandedSkyMat.color.set(inGoldenSweep ? "#FFEAC2" : "#FFFFFF");
-      jasoosSpot.intensity = frame >= 530 && frame < CUTS.S4_START ? 2.8 : 0;
+      jasoosSpot.intensity = frame >= 424 && frame < CUTS.S4_START ? 3.2 : 0;
       stormGroup.visible = false;
     }
 
@@ -1086,7 +1122,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
 
     // Blinking border beacons
     const blinkOn = frame < CUTS.S3_START || (frame >= CUTS.S4_START && frame < CUTS.S5_START);
-    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(frame * 0.55));
+    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(frame * 0.68));
     beaconMat.color.setRGB(blinkOn ? 1.0 * pulse : 0.25, blinkOn ? 0.12 : 0.05, 0.08);
     for (const b of beaconMeshes) b.scale.setScalar(blinkOn ? 0.9 + pulse * 0.35 : 0.75);
 
@@ -1104,14 +1140,26 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       posAttr.needsUpdate = true;
     }
 
-    // Billboard 20,000+ Enemy Infantry only when camera moves > 0.45m
+    // Scene-aware visibility & billboard LOD culling for fast CPU Swangle rendering
     const camX = camera.position.x;
     const camZ = camera.position.z;
-    if (Math.abs(camX - lastEnemyCamX) > 0.45 || Math.abs(camZ - lastEnemyCamZ) > 0.45) {
+    const enemyFacingVisible =
+      (frame >= CUTS.S2_START && frame < CUTS.S3_START) ||
+      (frame >= CUTS.S4_START && frame < CUTS.S5_START) ||
+      (frame >= CUTS.S6_START && frame < 1188);
+
+    pakFrontInst.visible = enemyFacingVisible;
+    chinaFrontInst.visible = enemyFacingVisible;
+    pakFarInst.visible = enemyFacingVisible;
+    chinaFarInst.visible = enemyFacingVisible;
+    usaInst.visible = enemyFacingVisible;
+    horizonInst.visible = enemyFacingVisible;
+
+    if (enemyFacingVisible && (Math.abs(camX - lastEnemyCamX) > 0.55 || Math.abs(camZ - lastEnemyCamZ) > 0.55)) {
       lastEnemyCamX = camX;
       lastEnemyCamZ = camZ;
 
-      const writeBatch = (im: THREE.InstancedMesh, list: typeof pakSlots) => {
+      const writeBatch = (im: THREE.InstancedMesh, list: typeof pakFrontSlots) => {
         const arr = im.instanceMatrix.array as Float32Array;
         for (let i = 0; i < list.length; i++) {
           const s = list[i];
@@ -1119,8 +1167,10 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
         }
         im.instanceMatrix.needsUpdate = true;
       };
-      writeBatch(pakInst, pakSlots);
-      writeBatch(chinaInst, chinaSlots);
+      writeBatch(pakFrontInst, pakFrontSlots);
+      writeBatch(chinaFrontInst, chinaFrontSlots);
+      writeBatch(pakFarInst, pakFarSlots);
+      writeBatch(chinaFarInst, chinaFarSlots);
       writeBatch(usaInst, usaSlots);
     }
 
@@ -1251,7 +1301,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       heroPose = "ready";
       heroLoadout = "rifle";
       heroBrow = "proud";
-    } else if (frame < 1950) {
+    } else if (frame < 1472) {
       heroPose = "point";
       heroLoadout = "none";
       heroBrow = "proud";
@@ -1269,7 +1319,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       pose: heroPose,
       brow: heroBrow,
       mouth: talk(rms),
-      blink: periodicBlink(frame, 30, 7),
+      blink: periodicBlink(frame, 24, 7),
       frame,
       windPhase: t * 2.4,
       username: "@indiakifauj",
@@ -1279,33 +1329,33 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     const jp = jasoosPosAt(frame);
     if (jp) {
       const jy = getDay4GroundHeight(jp[0], jp[1]);
-      const running = frame < 535;
-      const jBob = running ? Math.abs(Math.sin(frame * 0.42)) * 0.14 : 0;
+      const running = frame < 428;
+      const jBob = running ? Math.abs(Math.sin(frame * 0.5)) * 0.14 : 0;
       jasoosSoldier.group.visible = true;
       jasoosSoldier.group.position.set(jp[0], jy + jBob, jp[1]);
       jasoosSoldier.group.lookAt(camX, jy + jBob, camZ);
       jasoosSoldier.update({
         faction: "india",
         loadout: "none",
-        pose: running ? "march" : frame >= 1950 ? "salute" : "ready",
+        pose: running ? "march" : frame >= 1584 ? "salute" : "ready",
         brow: "proud",
-        mouth: frame >= 535 && frame < CUTS.S4_START ? talk(rms * 0.5) : "closed",
-        blink: periodicBlink(frame, 30, 23),
+        mouth: frame >= 428 && frame < CUTS.S4_START ? talk(rms * 0.5) : "closed",
+        blink: periodicBlink(frame, 24, 23),
         frame,
         windPhase: t * 2.6,
         username: "@gumnaam_a_333",
       });
       dossierMesh.visible = !inGoldenSweep;
 
-      const showJasoosBadge = (frame >= 525 && frame < CUTS.S4_START) || (frame >= 1620 && frame < CUTS.S7_START);
+      const showJasoosBadge = (frame >= 420 && frame < CUTS.S4_START) || (frame >= 1260 && frame < CUTS.S7_START);
       jasoosBadgeGroup.visible = showJasoosBadge;
       glowDisc.visible = showJasoosBadge;
       if (showJasoosBadge) {
         glowDisc.position.set(jp[0], jy + 0.06, jp[1]);
-        glowDiscMat.opacity = 0.38 + 0.22 * Math.sin(frame * 0.32);
-        jasoosBadgeGroup.position.set(jp[0], jy + 2.92 + Math.sin(frame * 0.18) * 0.07, jp[1]);
-        jasoosBadgeGroup.rotation.y = (frame - 525) * 0.07;
-        badgeHalo.rotation.z = frame * 0.06;
+        glowDiscMat.opacity = 0.38 + 0.22 * Math.sin(frame * 0.38);
+        jasoosBadgeGroup.position.set(jp[0], jy + 2.86 + Math.sin(frame * 0.22) * 0.06, jp[1]);
+        jasoosBadgeGroup.rotation.y = (frame - 420) * 0.075;
+        badgeHalo.rotation.z = frame * 0.075;
       }
     } else {
       jasoosSoldier.group.visible = false;
@@ -1313,10 +1363,15 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       glowDisc.visible = false;
     }
 
-    // Update all 10,406 Indian Army Soldiers
-    const isCrowdSaluting = (frame >= 650 && frame < CUTS.S4_START) || frame >= 1950;
-    frontCrowd.update(camera, isCrowdSaluting, frame);
-    bgArmy.update(camera, isCrowdSaluting, frame);
+    // Update all 15,000 Indian Army Soldiers (hide nameplates during pure enemy scans for fast render)
+    const isCrowdSaluting = (frame >= 520 && frame < CUTS.S4_START) || frame >= 1584;
+    const showIndiaCrowd = !enemyFacingVisible || frame >= CUTS.S6_START;
+    frontCrowd.group.visible = showIndiaCrowd;
+    bgArmy.group.visible = showIndiaCrowd;
+    if (showIndiaCrowd) {
+      frontCrowd.update(camera, isCrowdSaluting, frame);
+      bgArmy.update(camera, isCrowdSaluting, frame, !focus.active || frame >= CUTS.S5_START);
+    }
 
     // Agni-5 silhouette unlock ring pulse (Scene 5)
     const inS5 = frame >= CUTS.S5_START && frame < CUTS.S6_START;
@@ -1357,7 +1412,11 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       (ef.mesh.material as THREE.Material).dispose();
     }
     enemyCrowdGeo.dispose();
+    horizonGeo.dispose();
     usaSilhouetteTex.dispose();
+    pakFarSilTex.dispose();
+    chinaFarSilTex.dispose();
+    horizonTex.dispose();
     for (const m of enemyCrowdMats) m.dispose();
     instPadMat.dispose();
     instGantryMat.dispose();
