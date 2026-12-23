@@ -310,14 +310,14 @@ export function createIncomingExplosionRig(): IncomingExplosionHandle {
   root.add(incoming.group);
 
   const explosionGroup = new THREE.Group();
-  explosionGroup.position.set(-1.5, 0.4, -3.8);
+  explosionGroup.position.set(-1.6, 0.4, -0.5);
   root.add(explosionGroup);
 
   const coreMat = new THREE.MeshBasicMaterial({ color: "#FFF7CC", transparent: true, opacity: 1 });
-  const fireMat = new THREE.MeshBasicMaterial({ color: "#FF6B1A", transparent: true, opacity: 0.95 });
-  const redMat = new THREE.MeshBasicMaterial({ color: "#DC2626", transparent: true, opacity: 0.9 });
-  const smokeMat = new THREE.MeshStandardMaterial({ color: "#272320", roughness: 0.95, transparent: true, opacity: 0.9 });
-  const ringMat = new THREE.MeshBasicMaterial({ color: "#FDBA74", transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+  const fireMat = new THREE.MeshBasicMaterial({ color: "#FF6B1A", transparent: true, opacity: 0.85 });
+  const redMat = new THREE.MeshBasicMaterial({ color: "#DC2626", transparent: true, opacity: 0.72 });
+  const smokeMat = new THREE.MeshStandardMaterial({ color: "#342F2B", roughness: 0.95, transparent: true, opacity: 0.82 });
+  const ringMat = new THREE.MeshBasicMaterial({ color: "#FDBA74", transparent: true, opacity: 0.85, side: THREE.DoubleSide });
 
   const coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 1), coreMat);
   const fireMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), fireMat);
@@ -344,9 +344,9 @@ export function createIncomingExplosionRig(): IncomingExplosionHandle {
       const sx = -10.5;
       const sy = 15.0;
       const sz = -25.0;
-      const ex = -1.5;
+      const ex = -1.6;
       const ey = 0.55;
-      const ez = -3.8;
+      const ez = -0.5;
       const px = sx + (ex - sx) * u;
       const py = sy + (ey - sy) * (u * u * 0.7 + u * 0.3);
       const pz = sz + (ez - sz) * u;
@@ -461,35 +461,31 @@ export function createCrowdSilhouetteTexture(side: "india" | "enemy"): THREE.Can
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
 
-  const uniform = side === "india" ? "#556440" : "#3E453B";
-  const gear = side === "india" ? "#344123" : "#252A23";
-  const ink = "#111111";
+  const uniform = side === "india" ? "#6C7D52" : "#5D6657";
+  const gear = side === "india" ? "#465532" : "#3E453B";
+  const ink = "#1C1E1B";
 
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 5;
   ctx.lineJoin = "round";
 
-  // Legs
   ctx.fillStyle = uniform;
   ctx.fillRect(38, 146, 18, 88);
   ctx.strokeRect(38, 146, 18, 88);
   ctx.fillRect(72, 146, 18, 88);
   ctx.strokeRect(72, 146, 18, 88);
 
-  // Torso
   ctx.fillRect(32, 76, 64, 74);
   ctx.strokeRect(32, 76, 64, 74);
 
-  // Head + helmet/beret
   ctx.fillStyle = gear;
   ctx.beginPath();
   ctx.arc(64, 48, 22, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Diagonal rifle silhouette
-  ctx.strokeStyle = "#181A18";
-  ctx.lineWidth = 7;
+  ctx.strokeStyle = "#242723";
+  ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(22, 118);
   ctx.lineTo(106, 82);
@@ -499,4 +495,69 @@ export function createCrowdSilhouetteTexture(side: "india" | "enemy"): THREE.Can
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
+}
+
+/**
+ * Enhances Golden Jasoos (@gumnaam_a_333) Soldier canvas with a distinct
+ * golden/amber tactical stealth vest, glowing beret trim, gold sash, and rim halo.
+ */
+export function decorateGoldenJasoosCanvas(
+  canvas: HTMLCanvasElement,
+  texture: THREE.CanvasTexture
+): void {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const cx = canvas.width * 0.5;
+  const cy = canvas.height * 0.92;
+  const sc = 1.12;
+  const torsoTop = cy - 232 * sc;
+
+  ctx.save();
+  // Soft crisp golden tactical vest plate & shoulder straps
+  ctx.fillStyle = "#F59E0B";
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.roundRect(cx - 38 * sc, torsoTop + 14 * sc, 76 * sc, 80 * sc, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Bright gold chest chevron & pockets
+  ctx.fillStyle = "#FDE047";
+  for (const px of [-28, -8, 12]) {
+    ctx.beginPath();
+    ctx.roundRect(cx + px * sc, torsoTop + 56 * sc, 16 * sc, 26 * sc, 3);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Distinct "JASOOS" gold chest tag
+  ctx.fillStyle = "#111111";
+  ctx.beginPath();
+  ctx.roundRect(cx - 28 * sc, torsoTop + 21 * sc, 56 * sc, 18 * sc, 4);
+  ctx.fill();
+  ctx.fillStyle = "#FDE047";
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("JASOOS", cx, torsoTop + 30 * sc);
+
+  // Golden stealth beret crown trim & star glow
+  const headY = torsoTop - 64 * sc;
+  ctx.fillStyle = "#FACC15";
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(cx - 28 * sc, headY - 46 * sc, 15 * sc, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#B45309";
+  ctx.beginPath();
+  ctx.arc(cx - 28 * sc, headY - 46 * sc, 7 * sc, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  texture.needsUpdate = true;
 }

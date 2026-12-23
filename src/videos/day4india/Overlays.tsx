@@ -14,6 +14,7 @@ import {
   getDay4Scene,
   getActiveSubtitle,
 } from "./timeline";
+import { JASOOS_POS } from "./crowdLayout";
 
 const INK = "#111111";
 
@@ -27,7 +28,7 @@ const cardStyle = (bg: string, accent = INK): React.CSSProperties => ({
 function projectWorldPoint(
   worldPos: [number, number, number],
   frame: number
-): { x: number; y: number } {
+): { x: number; y: number; visible: boolean } {
   const camState = day4Camera(frame);
   const cam = new THREE.PerspectiveCamera(
     camState.fov,
@@ -40,10 +41,10 @@ function projectWorldPoint(
   cam.updateMatrixWorld();
 
   const v = new THREE.Vector3(...worldPos).project(cam);
-  return {
-    x: (v.x * 0.5 + 0.5) * DAY4_INDIA_WIDTH,
-    y: (-v.y * 0.5 + 0.5) * DAY4_INDIA_HEIGHT,
-  };
+  const x = (v.x * 0.5 + 0.5) * DAY4_INDIA_WIDTH;
+  const y = (-v.y * 0.5 + 0.5) * DAY4_INDIA_HEIGHT;
+  const visible = v.z > -1 && v.z < 1 && x >= 150 && x <= 930 && y >= 140 && y <= 1650;
+  return { x, y, visible };
 }
 
 const ChinaFlagSvg: React.FC<{ width?: number; height?: number }> = ({
@@ -141,10 +142,12 @@ export const Day4Overlays: React.FC = () => {
   const scene = getDay4Scene(frame);
   const subtitle = getActiveSubtitle(frame);
 
-  // Project Golden Jasoos head top [2.8, 2.02, 0.8] for crisp overhead badge alignment in Scene 3
-  const jasoosScreen = projectWorldPoint([2.8, 2.02, 0.8], frame);
-  const jasoosBadgeX = Math.max(220, Math.min(860, jasoosScreen.x));
-  const jasoosBadgeY = Math.max(150, Math.min(480, jasoosScreen.y - 135));
+  // Project Golden Jasoos head top [JASOOS_POS.x, 2.02, JASOOS_POS.z] for overhead badge ONLY when on screen in Scene 3
+  const jasoosScreen = projectWorldPoint([JASOOS_POS.x, 2.02, JASOOS_POS.z], frame);
+  const showGoldenJasoosBadge =
+    scene.id === "golden_jasoos" && frame < 756 && jasoosScreen.visible;
+  const jasoosBadgeX = Math.max(240, Math.min(840, jasoosScreen.x));
+  const jasoosBadgeY = Math.max(210, Math.min(540, jasoosScreen.y - 95));
 
   const alertFlash = frame % 16 < 8;
   const pulseScale = 1 + Math.sin(frame * 0.25) * 0.035;
@@ -173,17 +176,21 @@ export const Day4Overlays: React.FC = () => {
         </span>
       </div>
 
-      {/* SCENE 1: EMERGENCY ALERT + BLAST IMPACT RAYS */}
+      {/* SCENE 1: EMERGENCY ALERT (MAX 0.38 RED OPACITY) + BLAST IMPACT RAYS */}
       {scene.id === "hook_missile" && (
         <>
           <div
             style={{
               position: "absolute",
-              top: 140,
+              top: 124,
               left: "50%",
               transform: `translateX(-50%) scale(${pulseScale})`,
-              padding: "14px 36px",
-              ...cardStyle(alertFlash ? "#DC2626" : "#991B1B"),
+              padding: "12px 32px",
+              ...cardStyle(
+                alertFlash ? "rgba(220, 38, 38, 0.38)" : "rgba(153, 27, 27, 0.32)",
+                "#FACC15"
+              ),
+              boxShadow: "4px 4px 0px rgba(17, 17, 17, 0.65)",
               display: "flex",
               alignItems: "center",
               gap: 14,
@@ -191,8 +198,8 @@ export const Day4Overlays: React.FC = () => {
           >
             <div
               style={{
-                width: 22,
-                height: 22,
+                width: 20,
+                height: 20,
                 borderRadius: "50%",
                 backgroundColor: "#FACC15",
                 border: "3px solid #111111",
@@ -201,7 +208,7 @@ export const Day4Overlays: React.FC = () => {
             <span
               style={{
                 color: "#FFFFFF",
-                fontSize: 44,
+                fontSize: 40,
                 fontWeight: 900,
                 letterSpacing: 3,
                 WebkitTextStroke: "1.5px #111111",
@@ -283,8 +290,8 @@ export const Day4Overlays: React.FC = () => {
         </div>
       )}
 
-      {/* SCENE 3: CRISP UNBLURRED GOLDEN JASOOS BADGE ABOVE @gumnaam_a_333 + TOP SECRET ICON */}
-      {scene.id === "golden_jasoos" && (
+      {/* SCENE 3: CRISP UNBLURRED GOLDEN JASOOS BADGE ABOVE @gumnaam_a_333 ONLY WHEN ON SCREEN */}
+      {showGoldenJasoosBadge && (
         <div
           style={{
             position: "absolute",
@@ -294,26 +301,26 @@ export const Day4Overlays: React.FC = () => {
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 10,
+            gap: 8,
           }}
         >
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 14,
-              padding: "12px 26px",
+              gap: 12,
+              padding: "10px 22px",
               ...cardStyle("#FACC15"),
             }}
           >
-            <TopSecretFileSvg size={54} />
+            <TopSecretFileSvg size={44} />
             <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.05 }}>
               <span
                 style={{
                   color: "#111111",
-                  fontSize: 38,
+                  fontSize: 32,
                   fontWeight: 900,
-                  letterSpacing: 1.5,
+                  letterSpacing: 1.2,
                 }}
               >
                 GOLDEN JASOOS
@@ -321,7 +328,7 @@ export const Day4Overlays: React.FC = () => {
               <span
                 style={{
                   color: "#991B1B",
-                  fontSize: 24,
+                  fontSize: 21,
                   fontWeight: 900,
                   fontFamily: "monospace",
                 }}
@@ -334,10 +341,10 @@ export const Day4Overlays: React.FC = () => {
             style={{
               width: 0,
               height: 0,
-              borderLeft: "14px solid transparent",
-              borderRight: "14px solid transparent",
-              borderTop: "18px solid #111111",
-              marginTop: -10,
+              borderLeft: "12px solid transparent",
+              borderRight: "12px solid transparent",
+              borderTop: "16px solid #111111",
+              marginTop: -8,
             }}
           />
         </div>
@@ -564,24 +571,25 @@ export const Day4Overlays: React.FC = () => {
             <div
               style={{
                 position: "absolute",
-                top: 300,
+                top: 274,
                 left: "50%",
                 transform: `translateX(-50%) scale(${pulseScale})`,
-                padding: "16px 30px",
+                padding: "10px 22px",
+                maxWidth: 540,
                 ...cardStyle("#FFFBEB", "#FACC15"),
-                boxShadow: "0px 0px 0px 4px #111111, 8px 8px 0px #111111",
+                boxShadow: "0px 0px 0px 3px #111111, 6px 6px 0px #111111",
                 display: "flex",
                 alignItems: "center",
-                gap: 18,
+                gap: 14,
               }}
             >
-              <TopSecretFileSvg size={76} question />
+              <TopSecretFileSvg size={48} question />
               <div style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ color: "#DC2626", fontSize: 24, fontWeight: 900 }}>
+                <span style={{ color: "#DC2626", fontSize: 19, fontWeight: 900 }}>
                   KAL SAB PALAT DEGA
                 </span>
-                <span style={{ color: "#111111", fontSize: 36, fontWeight: 900 }}>
-                  AAKHIRI RAAZ: ?
+                <span style={{ color: "#111111", fontSize: 27, fontWeight: 900 }}>
+                  TOP SECRET : ?
                 </span>
               </div>
             </div>

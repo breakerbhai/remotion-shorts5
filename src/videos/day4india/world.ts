@@ -30,6 +30,7 @@ import {
   ENEMY_FLAGS,
   INDIA_TANKS,
   AGNI5_SITE,
+  JASOOS_POS,
   ENEMY_ARMY_SILHOUETTES,
   INDIA_ARMY_SILHOUETTES,
   type DetailedSoldierSlot,
@@ -43,6 +44,7 @@ import {
   createIncomingExplosionRig,
   createSecretFileProp,
   createCrowdSilhouetteTexture,
+  decorateGoldenJasoosCanvas,
   type WavingFlagHandle,
 } from "./fx";
 
@@ -85,7 +87,18 @@ export const Day4World: React.FC = () => {
     });
 
     const secretFile = createSecretFileProp();
-    secretFile.position.set(2.8, 1.32, 1.05);
+    secretFile.position.set(JASOOS_POS.x - 0.35, 1.28, JASOOS_POS.z + 0.35);
+
+    // Distinct glowing golden ring pedestal under Golden Jasoos (@gumnaam_a_333)
+    const jasoosHaloMat = new THREE.MeshBasicMaterial({
+      color: "#FACC15",
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+    });
+    const jasoosHalo = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.92, 32), jasoosHaloMat);
+    jasoosHalo.rotation.x = -Math.PI / 2;
+    jasoosHalo.position.set(JASOOS_POS.x, 0.08, JASOOS_POS.z);
 
     const enemyTanks: TankHandle[] = ENEMY_TANKS.map((t, idx) =>
       createIndianTank({
@@ -205,6 +218,7 @@ export const Day4World: React.FC = () => {
       battlefield,
       soldiers,
       secretFile,
+      jasoosHalo,
       enemyTanks,
       indiaTanks,
       enemyMissiles,
@@ -289,20 +303,27 @@ export const Day4World: React.FC = () => {
         windPhase: timeSec * 1.5,
         username: slot.username,
       });
+
+      if (isJasoos) {
+        decorateGoldenJasoosCanvas(handle.canvas, handle.texture);
+      }
     }
+
+    worldObjects.jasoosHalo.visible = frame >= 450 && frame < 1775;
+    worldObjects.jasoosHalo.scale.setScalar(1.0 + Math.sin(timeSec * 4.0) * 0.08);
 
     const showFile = (frame >= 450 && frame < 765) || (frame >= 1595 && frame < 1775);
     worldObjects.secretFile.visible = showFile;
     if (showFile) {
       const hover = Math.sin(timeSec * 3.5) * 0.035;
       if (frame >= 1680 && frame < 1775) {
-        worldObjects.secretFile.position.set(2.8, 1.3 + hover, 1.15);
+        worldObjects.secretFile.position.set(JASOOS_POS.x - 0.35, 1.25 + hover, JASOOS_POS.z + 0.35);
         worldObjects.secretFile.rotation.set(0, 0.06, Math.sin(timeSec * 2.0) * 0.03);
-        worldObjects.secretFile.scale.setScalar(1.35);
+        worldObjects.secretFile.scale.setScalar(0.8);
       } else {
-        worldObjects.secretFile.position.set(2.25, 1.15 + hover, 1.15);
-        worldObjects.secretFile.rotation.set(0, -0.2, 0);
-        worldObjects.secretFile.scale.setScalar(0.95);
+        worldObjects.secretFile.position.set(JASOOS_POS.x - 0.45, 1.15 + hover, JASOOS_POS.z + 0.3);
+        worldObjects.secretFile.rotation.set(0, -0.15, 0);
+        worldObjects.secretFile.scale.setScalar(0.75);
       }
     }
 
@@ -338,8 +359,8 @@ export const Day4World: React.FC = () => {
       if (showRafales) {
         const loop = ((frame - 1750 + idx * 110) % 220) / 220;
         const rx = -8.5 + loop * 17.5 + idx * 2.1;
-        const rz = 9.5 - loop * 22.0;
-        const ry = 4.6 + loop * 2.2 + idx * 0.9;
+        const rz = 12.0 - loop * 22.0;
+        const ry = 4.2 + loop * 2.1 + idx * 0.85;
         raf.position.set(rx, ry, rz);
         raf.rotation.set(0.14, -0.62, -0.22);
         updateRafaleJet(raf, timeSec, {
@@ -395,9 +416,9 @@ export const Day4World: React.FC = () => {
     }),
     frame >= 450 && frame < 765
       ? React.createElement("pointLight", {
-          position: [3.2, 3.2, 2.4],
-          intensity: 14,
-          distance: 9,
+          position: [JASOOS_POS.x + 0.5, 3.2, JASOOS_POS.z + 1.6],
+          intensity: 16,
+          distance: 10,
           color: "#FACC15",
         })
       : null,
@@ -407,6 +428,7 @@ export const Day4World: React.FC = () => {
     React.createElement("primitive", { object: worldObjects.agni5.group }),
     React.createElement("primitive", { object: worldObjects.explosionRig.group }),
     React.createElement("primitive", { object: worldObjects.secretFile }),
+    React.createElement("primitive", { object: worldObjects.jasoosHalo }),
     React.createElement("primitive", { object: worldObjects.b2Bomber }),
     ...worldObjects.soldiers.map((s) =>
       React.createElement("primitive", { key: s.slot.id, object: s.handle.group })
