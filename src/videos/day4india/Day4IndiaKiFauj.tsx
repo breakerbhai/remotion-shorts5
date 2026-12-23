@@ -1,5 +1,5 @@
-// Day4IndiaKiFauj · 720x1280 (9:16 720p), 24fps, 1704 frames (71.0s)
-// ACESFilmicToneMapping + #556A7D backdrop + Day 4 voiceover + SFX bed
+// Day4IndiaKiFauj · 1080x1920 (9:16 Full HD), 30fps, 2160 frames (72.00s)
+// High-contrast ACESFilmicToneMapping + Dark Storm-Navy (#070D18) + Day 4 voiceover + SFX bed
 import React, { useEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -26,7 +26,7 @@ const SceneInner: React.FC = () => {
 
   useEffect(() => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.08;
+    gl.toneMappingExposure = 1.18;
     return () => {
       world.dispose();
     };
@@ -55,7 +55,7 @@ const SceneInner: React.FC = () => {
 
 export const Day4IndiaKiFauj: React.FC = () => {
   return (
-    <AbsoluteFill style={{ backgroundColor: "#556A7D" }}>
+    <AbsoluteFill style={{ backgroundColor: "#070D18" }}>
       <ThreeCanvas
         width={VIDEO_WIDTH}
         height={VIDEO_HEIGHT}

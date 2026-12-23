@@ -1,10 +1,11 @@
-// 7-Scene Kinetic HUD & Focus-Blur Layer for Day4IndiaKiFauj (1704 frames @ 24fps, 720x1280):
+// 7-Scene High-Contrast War-Room HUD, Film Grain & Focus-Blur Layer for Day4IndiaKiFauj (2160 frames @ 30fps, 1080x1920):
 // - Shallow-DoF radial background blur centered on Hero / Golden Jasoos / Agni-5
+// - Dynamic Teal-Navy vs Crimson-Amber cinematic color grade, deep vignette & subtle film grain
 // - Red strobe EMERGENCY! EMERGENCY! + missile impact flash
-// - 1 Lakh Threat Radar HUD
+// - 1 Lakh Threat Tactical Radar HUD
 // - Crisp projected "GOLDEN JASOOS" badge + glowing Top Secret File icon directly above @gumnaam_a_333
 // - China + Pakistan + USA 3-flags alert HUD
-// - 15,000 / 25,000 Counter + Follow / Share / Red-Heart HUD + Agni-5 silhouette unlock preview
+// - 15,000 / 25,000 Counter + Follow / Share / Red-Heart HUD + Agni-5 lock preview
 // - Face-Off (15,000 vs 1,00,000+) & glowing "?" secret file cliffhanger
 // - 2-Option Poll + JAI HIND! close
 import React from "react";
@@ -21,6 +22,9 @@ import {
   getFocusBlurAt,
   jasoosPosAt,
 } from "./timeline";
+
+// Subtle 160x160 SVG fractal noise pattern for cinematic film grain (zero runtime CPU cost)
+const FILM_GRAIN_SVG = `url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E")`;
 
 function projectToScreenPct(
   camState: ReturnType<typeof day4Camera>,
@@ -68,56 +72,61 @@ export const Overlays: React.FC = () => {
   const s6Pop = spring({ frame: Math.max(0, frame - CUTS.S6_START), fps, config: { damping: 13, stiffness: 185 } });
   const s7Pop = spring({ frame: Math.max(0, frame - CUTS.S7_START), fps, config: { damping: 13, stiffness: 190 } });
 
-  // Missile impact flash in Scene 1
+  // Missile impact flash in Scene 1 (30fps: frame 132..147)
   const impactFlash =
-    frame >= MISSILE_IMPACT_FRAME && frame < MISSILE_IMPACT_FRAME + 12
-      ? Math.pow(1 - (frame - MISSILE_IMPACT_FRAME) / 12, 1.8) * 0.72
+    frame >= MISSILE_IMPACT_FRAME && frame < MISSILE_IMPACT_FRAME + 15
+      ? Math.pow(1 - (frame - MISSILE_IMPACT_FRAME) / 15, 1.8) * 0.78
       : 0;
 
-  // Red strobe on emergencies & threats
+  const inS6Cliffhanger = frame >= 1578 && frame < CUTS.S7_START;
+
+  // Red strobe on emergencies & threats (30fps phase)
   const redStrobe = inS1
-    ? 0.16 + 0.24 * Math.abs(Math.sin(frame * 0.62))
+    ? 0.14 + 0.22 * Math.abs(Math.sin(frame * 0.5))
     : inS2
-      ? 0.1 + 0.15 * Math.abs(Math.sin(frame * 0.52))
+      ? 0.08 + 0.14 * Math.abs(Math.sin(frame * 0.42))
       : inS4
-        ? 0.14 + 0.2 * Math.abs(Math.sin(frame * 0.6))
-        : frame >= 1260 && frame < CUTS.S7_START
-          ? 0.22 + 0.1 * Math.sin(frame * 0.38)
+        ? 0.12 + 0.18 * Math.abs(Math.sin(frame * 0.48))
+        : inS6Cliffhanger
+          ? 0.2 + 0.1 * Math.sin(frame * 0.3)
           : 0;
 
-  const radarAngle = (frame * 7.0) % 360;
+  const radarAngle = (frame * 5.6) % 360;
   const indiaTargetCount = 15000;
   const targetPct = Math.min(100, (indiaTargetCount / 25000) * 100);
   const progressFill = inS5
-    ? interpolate(frame, [CUTS.S5_START + 8, CUTS.S5_START + 72], [0, targetPct], {
+    ? interpolate(frame, [CUTS.S5_START + 10, CUTS.S5_START + 90], [0, targetPct], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
       })
     : targetPct;
-  const agniPop = spring({ frame: Math.max(0, frame - 968), fps, config: { damping: 12, stiffness: 205 } });
+  const agniPop = spring({ frame: Math.max(0, frame - 1245), fps, config: { damping: 12, stiffness: 205 } });
 
-  const inS6Cliffhanger = frame >= 1260 && frame < CUTS.S7_START;
-  const showJai = frame >= 1584;
-  const jaiPop = spring({ frame: Math.max(0, frame - 1584), fps, config: { damping: 12, stiffness: 195 } });
+  const showJai = frame >= 1980;
+  const jaiPop = spring({ frame: Math.max(0, frame - 1980), fps, config: { damping: 12, stiffness: 195 } });
   const sweepX = showJai
-    ? interpolate(frame, [1584, 1704], [-45, 135], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+    ? interpolate(frame, [1980, CUTS.S7_END], [-45, 135], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
     : -45;
-  const commentBlink = Math.sin(frame * 0.56) > -0.25 ? 1 : 0.35;
+  const commentBlink = Math.sin(frame * 0.45) > -0.25 ? 1 : 0.35;
 
   // Projected screen coordinate directly above Golden Jasoos (@gumnaam_a_333)
-  const showJasoosOverlay = (frame >= 420 && frame < CUTS.S4_START) || inS6Cliffhanger;
+  const showJasoosOverlay = (frame >= 522 && frame < CUTS.S4_START) || inS6Cliffhanger;
   const jp = jasoosPosAt(frame) ?? JASOOS_POS;
   const jGround = getDay4GroundHeight(jp[0], jp[1]);
   const jasoosBadgeProj = showJasoosOverlay ? projectToScreenPct(camState, [jp[0], jGround + 2.52, jp[1]]) : null;
 
   const blurMask =
     focus.active && focusProj?.visible
-      ? `radial-gradient(ellipse ${focus.clearRadiusPct * 1.4}% ${focus.clearRadiusPct}% at ${focusProj.xPct.toFixed(1)}% ${focusProj.yPct.toFixed(1)}%, transparent 0%, transparent 52%, rgba(0,0,0,0.82) 82%, black 100%)`
+      ? `radial-gradient(ellipse ${focus.clearRadiusPct * 1.4}% ${focus.clearRadiusPct}% at ${focusProj.xPct.toFixed(1)}% ${focusProj.yPct.toFixed(1)}%, transparent 0%, transparent 50%, rgba(0,0,0,0.84) 80%, black 100%)`
       : undefined;
+
+  const enemyGrade = inS1 || inS2 || inS4 || inS6;
+  const grainOffsetX = ((frame * 37) % 160);
+  const grainOffsetY = ((frame * 53) % 160);
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      {/* Focus-Only Shallow Depth-of-Field Background Blur (unscaled native 720x1280) */}
+      {/* Focus-Only Shallow Depth-of-Field Background Blur (native 1080x1920) */}
       {focus.active && focusProj?.visible && blurMask && (
         <AbsoluteFill
           style={{
@@ -128,6 +137,36 @@ export const Overlays: React.FC = () => {
           }}
         />
       )}
+
+      {/* Dynamic Teal-Navy vs. Crimson-Amber Cinematic Color Grade */}
+      <AbsoluteFill
+        style={{
+          background: enemyGrade
+            ? "linear-gradient(180deg, rgba(14, 24, 42, 0.22) 0%, rgba(0,0,0,0) 42%, rgba(153, 27, 27, 0.20) 100%)"
+            : "linear-gradient(180deg, rgba(8, 30, 52, 0.24) 0%, rgba(0,0,0,0) 45%, rgba(234, 88, 12, 0.14) 100%)",
+          mixBlendMode: "soft-light",
+        }}
+      />
+
+      {/* Deep Cinematic Vignette */}
+      <AbsoluteFill
+        style={{
+          background:
+            "radial-gradient(ellipse 90% 80% at 50% 48%, rgba(0,0,0,0) 56%, rgba(4,8,16,0.62) 100%)",
+        }}
+      />
+
+      {/* Subtle Animated Film Grain */}
+      <AbsoluteFill
+        style={{
+          backgroundImage: FILM_GRAIN_SVG,
+          backgroundRepeat: "repeat",
+          backgroundSize: "160px 160px",
+          backgroundPosition: `${grainOffsetX}px ${grainOffsetY}px`,
+          opacity: 0.065,
+          mixBlendMode: "overlay",
+        }}
+      />
 
       {/* Crisp Projected "GOLDEN JASOOS" Badge + Glowing Top Secret File hovering directly above @gumnaam_a_333 */}
       {showJasoosOverlay && jasoosBadgeProj?.visible && (
@@ -140,30 +179,30 @@ export const Overlays: React.FC = () => {
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 6,
+            gap: 8,
           }}
         >
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 8,
+              gap: 12,
               background: "linear-gradient(135deg, #FEF08A 0%, #F59E0B 55%, #B45309 100%)",
-              border: "3px solid #111111",
-              boxShadow: "0 0 22px rgba(250,204,21,0.88), 0 6px 14px rgba(0,0,0,0.65)",
-              borderRadius: 14,
-              padding: "6px 14px",
+              border: "4px solid #111111",
+              boxShadow: "0 0 28px rgba(250,204,21,0.92), 0 8px 18px rgba(0,0,0,0.75)",
+              borderRadius: 18,
+              padding: "9px 20px",
             }}
           >
-            <span style={{ fontSize: 18 }}>👑</span>
+            <span style={{ fontSize: 24 }}>👑</span>
             <div style={{ textAlign: "left", lineHeight: 1.1 }}>
               <div
                 style={{
                   fontFamily: "Arial Black, Impact, sans-serif",
-                  fontSize: 16,
+                  fontSize: 22,
                   fontWeight: 900,
                   color: "#111111",
-                  letterSpacing: 0.8,
+                  letterSpacing: 1.0,
                 }}
               >
                 GOLDEN JASOOS
@@ -171,7 +210,7 @@ export const Overlays: React.FC = () => {
               <div
                 style={{
                   fontFamily: "monospace",
-                  fontSize: 13,
+                  fontSize: 18,
                   fontWeight: 900,
                   color: "#7F1D1D",
                 }}
@@ -183,19 +222,19 @@ export const Overlays: React.FC = () => {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 4,
+                gap: 6,
                 background: "#991B1B",
-                border: "2px solid #111111",
-                borderRadius: 8,
-                padding: "3px 7px",
-                boxShadow: `0 0 ${10 + 6 * Math.sin(frame * 0.45)}px rgba(250,204,21,0.95)`,
+                border: "3px solid #111111",
+                borderRadius: 10,
+                padding: "4px 10px",
+                boxShadow: `0 0 ${12 + 7 * Math.sin(frame * 0.36)}px rgba(250,204,21,0.95)`,
               }}
             >
-              <span style={{ fontSize: 14 }}>📁</span>
+              <span style={{ fontSize: 18 }}>📁</span>
               <span
                 style={{
                   fontFamily: "Arial Black, sans-serif",
-                  fontSize: 10,
+                  fontSize: 14,
                   fontWeight: 900,
                   color: "#FEF08A",
                 }}
@@ -208,39 +247,29 @@ export const Overlays: React.FC = () => {
             style={{
               width: 0,
               height: 0,
-              borderLeft: "8px solid transparent",
-              borderRight: "8px solid transparent",
-              borderTop: "10px solid #111111",
-              marginTop: -6,
+              borderLeft: "11px solid transparent",
+              borderRight: "11px solid transparent",
+              borderTop: "14px solid #111111",
+              marginTop: -8,
             }}
           />
         </div>
       )}
 
-      {/* 1080x1920 design layout scaled cleanly 2/3x to 720x1280 */}
+      {/* Native 1080x1920 Tactical HUD Layer */}
       <div
         style={{
           width: 1080,
           height: 1920,
           position: "relative",
-          transform: "scale(0.6666667)",
-          transformOrigin: "top left",
         }}
       >
-        {/* Vignette */}
-        <AbsoluteFill
-          style={{
-            background:
-              "radial-gradient(ellipse 92% 82% at 50% 48%, rgba(0,0,0,0) 64%, rgba(12,10,8,0.34) 100%)",
-          }}
-        />
-
         {/* Red Strobe Alert */}
         {redStrobe > 0 && (
           <AbsoluteFill
             style={{
-              boxShadow: `inset 0 0 120px rgba(239, 68, 68, ${redStrobe * 1.45})`,
-              background: `radial-gradient(circle at 50% 50%, rgba(220,38,38,0) 50%, rgba(220,38,38,${redStrobe}) 100%)`,
+              boxShadow: `inset 0 0 140px rgba(239, 68, 68, ${redStrobe * 1.45})`,
+              background: `radial-gradient(circle at 50% 50%, rgba(220,38,38,0) 48%, rgba(220,38,38,${redStrobe}) 100%)`,
             }}
           />
         )}
@@ -254,12 +283,12 @@ export const Overlays: React.FC = () => {
           />
         )}
 
-        {/* Radar Grid Overlay on Enemy Scans (S2 & S4) */}
+        {/* Tactical Crimson Radar Grid Overlay on Enemy Scans (S2 & S4) */}
         {(inS2 || inS4) && (
           <AbsoluteFill
             style={{
               backgroundImage:
-                "linear-gradient(rgba(239,68,68,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.16) 1px, transparent 1px)",
+                "linear-gradient(rgba(239,68,68,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.14) 1px, transparent 1px)",
               backgroundSize: "90px 90px",
             }}
           >
@@ -273,14 +302,14 @@ export const Overlays: React.FC = () => {
                 marginLeft: -360,
                 marginTop: -360,
                 borderRadius: "50%",
-                border: "3px solid rgba(239,68,68,0.52)",
-                background: `conic-gradient(from ${radarAngle}deg, rgba(239,68,68,0.3) 0deg, rgba(239,68,68,0) 54deg, rgba(239,68,68,0) 360deg)`,
+                border: "3px solid rgba(239,68,68,0.48)",
+                background: `conic-gradient(from ${radarAngle}deg, rgba(239,68,68,0.28) 0deg, rgba(239,68,68,0) 54deg, rgba(239,68,68,0) 360deg)`,
               }}
             />
           </AbsoluteFill>
         )}
 
-        {/* SCENE 1 (0..144): EMERGENCY! EMERGENCY! */}
+        {/* SCENE 1 (0..180): EMERGENCY! EMERGENCY! */}
         {inS1 && (
           <div
             style={{
@@ -295,9 +324,9 @@ export const Overlays: React.FC = () => {
           >
             <div
               style={{
-                background: "linear-gradient(135deg, #DC2626 0%, #7F1D1D 100%)",
+                background: "linear-gradient(135deg, #DC2626 0%, #450A0A 100%)",
                 border: "5px solid #111111",
-                boxShadow: "0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px #FCA5A5",
+                boxShadow: "0 14px 32px rgba(0,0,0,0.78), inset 0 0 0 3px #FCA5A5",
                 borderRadius: 24,
                 padding: "16px 34px",
                 textAlign: "center",
@@ -331,7 +360,7 @@ export const Overlays: React.FC = () => {
           </div>
         )}
 
-        {/* SCENE 2 (144..360): 1 LAKH THREAT */}
+        {/* SCENE 2 (180..450): 1 LAKH THREAT */}
         {inS2 && (
           <>
             <div
@@ -347,9 +376,9 @@ export const Overlays: React.FC = () => {
             >
               <div
                 style={{
-                  background: "linear-gradient(135deg, #991B1B 0%, #18181B 100%)",
+                  background: "linear-gradient(135deg, #991B1B 0%, #090D16 100%)",
                   border: "5px solid #111111",
-                  boxShadow: "0 12px 28px rgba(0,0,0,0.7), inset 0 0 0 3px #F87171",
+                  boxShadow: "0 14px 32px rgba(0,0,0,0.8), inset 0 0 0 3px #F87171",
                   borderRadius: 24,
                   padding: "16px 32px",
                   textAlign: "center",
@@ -394,7 +423,7 @@ export const Overlays: React.FC = () => {
             >
               <div
                 style={{
-                  background: "rgba(17, 17, 17, 0.9)",
+                  background: "rgba(9, 13, 22, 0.92)",
                   border: "4px solid #EF4444",
                   borderRadius: 18,
                   padding: "12px 26px",
@@ -409,7 +438,7 @@ export const Overlays: React.FC = () => {
           </>
         )}
 
-        {/* SCENE 3 (360..624): GOLDEN JASOOS ENTRY (@gumnaam_a_333) */}
+        {/* SCENE 3 (450..774): GOLDEN JASOOS ENTRY (@gumnaam_a_333) */}
         {inS3 && (
           <>
             <div
@@ -427,7 +456,7 @@ export const Overlays: React.FC = () => {
                 style={{
                   background: "linear-gradient(135deg, #78350F 0%, #FACC15 50%, #92400E 100%)",
                   border: "5px solid #111111",
-                  boxShadow: "0 14px 34px rgba(250,204,21,0.5), inset 0 0 0 3px #FFFBEB",
+                  boxShadow: "0 14px 36px rgba(250,204,21,0.55), inset 0 0 0 3px #FFFBEB",
                   borderRadius: 24,
                   padding: "16px 32px",
                   textAlign: "center",
@@ -470,7 +499,7 @@ export const Overlays: React.FC = () => {
             >
               <div
                 style={{
-                  background: "rgba(24, 24, 27, 0.92)",
+                  background: "rgba(9, 13, 22, 0.94)",
                   border: "4px solid #FACC15",
                   borderRadius: 20,
                   padding: "12px 26px",
@@ -485,7 +514,7 @@ export const Overlays: React.FC = () => {
           </>
         )}
 
-        {/* SCENE 4 (624..864): AMERICA REVEAL (3 ENEMY FLAGS + B-2 BOMBER) */}
+        {/* SCENE 4 (774..1113): AMERICA REVEAL (3 ENEMY FLAGS + B-2 BOMBER) */}
         {inS4 && (
           <>
             <div
@@ -501,9 +530,9 @@ export const Overlays: React.FC = () => {
             >
               <div
                 style={{
-                  background: "linear-gradient(135deg, #1E3A8A 0%, #991B1B 100%)",
+                  background: "linear-gradient(135deg, #0F172A 0%, #991B1B 100%)",
                   border: "5px solid #111111",
-                  boxShadow: "0 14px 32px rgba(0,0,0,0.75), inset 0 0 0 3px #FACC15",
+                  boxShadow: "0 14px 36px rgba(0,0,0,0.82), inset 0 0 0 3px #FACC15",
                   borderRadius: 24,
                   padding: "16px 30px",
                   textAlign: "center",
@@ -548,9 +577,9 @@ export const Overlays: React.FC = () => {
             >
               <div
                 style={{
-                  background: "rgba(15, 23, 42, 0.92)",
+                  background: "rgba(7, 13, 24, 0.94)",
                   border: "4px solid #38BDF8",
-                  boxShadow: "0 0 28px rgba(56,189,248,0.55)",
+                  boxShadow: "0 0 28px rgba(56,189,248,0.6)",
                   borderRadius: 20,
                   padding: "12px 26px",
                   textAlign: "center",
@@ -564,7 +593,7 @@ export const Overlays: React.FC = () => {
           </>
         )}
 
-        {/* SCENE 5 (864..1104): MID-VIDEO CTA (15,000 / 25,000 + FOLLOW/SHARE/HEART + AGNI-5) */}
+        {/* SCENE 5 (1113..1390): MID-VIDEO CTA (15,000 / 25,000 + FOLLOW/SHARE/HEART + AGNI-5) */}
         {inS5 && (
           <>
             <div
@@ -582,7 +611,7 @@ export const Overlays: React.FC = () => {
                 style={{
                   background: "linear-gradient(135deg, #FF9933 0%, #EA580C 100%)",
                   border: "5px solid #111111",
-                  boxShadow: "0 14px 30px rgba(0,0,0,0.65), inset 0 0 0 3px #FFFBEB",
+                  boxShadow: "0 14px 32px rgba(0,0,0,0.75), inset 0 0 0 3px #FFFBEB",
                   borderRadius: 24,
                   padding: "16px 32px",
                   textAlign: "center",
@@ -622,9 +651,9 @@ export const Overlays: React.FC = () => {
                 bottom: 295,
                 left: 60,
                 right: 60,
-                background: "rgba(17, 17, 17, 0.94)",
+                background: "rgba(7, 13, 24, 0.95)",
                 border: "4px solid #111111",
-                boxShadow: "0 12px 30px rgba(0,0,0,0.68), inset 0 0 0 2px #FF9933",
+                boxShadow: "0 14px 32px rgba(0,0,0,0.78), inset 0 0 0 2px #38BDF8",
                 borderRadius: 22,
                 padding: "18px 24px",
                 transform: `scale(${s5Pop})`,
@@ -642,7 +671,7 @@ export const Overlays: React.FC = () => {
                 style={{
                   width: "100%",
                   height: 28,
-                  background: "#27272A",
+                  background: "#1E293B",
                   borderRadius: 14,
                   border: "3px solid #111111",
                   overflow: "hidden",
@@ -659,7 +688,7 @@ export const Overlays: React.FC = () => {
               </div>
             </div>
 
-            {frame >= 968 && (
+            {frame >= 1245 && (
               <div
                 style={{
                   position: "absolute",
@@ -675,7 +704,7 @@ export const Overlays: React.FC = () => {
                   style={{
                     background: "linear-gradient(135deg, #FDE047 0%, #D97706 100%)",
                     border: "5px solid #111111",
-                    boxShadow: "0 10px 26px rgba(0,0,0,0.7)",
+                    boxShadow: "0 12px 28px rgba(0,0,0,0.78)",
                     borderRadius: 20,
                     padding: "12px 26px",
                     textAlign: "center",
@@ -690,7 +719,7 @@ export const Overlays: React.FC = () => {
           </>
         )}
 
-        {/* SCENE 6 (1104..1392): FACE-OFF & DAY 5 CLIFFHANGER */}
+        {/* SCENE 6 (1390..1764): FACE-OFF & DAY 5 CLIFFHANGER */}
         {inS6 && (
           <>
             <div
@@ -707,12 +736,12 @@ export const Overlays: React.FC = () => {
               <div
                 style={{
                   background: inS6Cliffhanger
-                    ? "linear-gradient(135deg, #450A0A 0%, #18181B 100%)"
-                    : "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
+                    ? "linear-gradient(135deg, #450A0A 0%, #090D16 100%)"
+                    : "linear-gradient(135deg, #090D16 0%, #1E293B 100%)",
                   border: "5px solid #111111",
                   boxShadow: inS6Cliffhanger
-                    ? "0 14px 32px rgba(239,68,68,0.45), inset 0 0 0 3px #FACC15"
-                    : "0 12px 28px rgba(0,0,0,0.7), inset 0 0 0 3px #FF9933",
+                    ? "0 14px 36px rgba(239,68,68,0.5), inset 0 0 0 3px #FACC15"
+                    : "0 14px 32px rgba(0,0,0,0.78), inset 0 0 0 3px #FF9933",
                   borderRadius: 24,
                   padding: "16px 30px",
                   textAlign: "center",
@@ -758,9 +787,9 @@ export const Overlays: React.FC = () => {
               >
                 <div
                   style={{
-                    background: "rgba(17,17,17,0.92)",
+                    background: "rgba(9, 13, 22, 0.94)",
                     border: "4px solid #EF4444",
-                    boxShadow: "0 0 28px rgba(250,204,21,0.5)",
+                    boxShadow: "0 0 28px rgba(250,204,21,0.55)",
                     borderRadius: 20,
                     padding: "12px 28px",
                     textAlign: "center",
@@ -775,7 +804,7 @@ export const Overlays: React.FC = () => {
           </>
         )}
 
-        {/* SCENE 7 (1392..1704): 2-OPTION POLL & JAI HIND! CLOSE */}
+        {/* SCENE 7 (1764..2160): 2-OPTION POLL & JAI HIND! CLOSE */}
         {inS7 && (
           <>
             {showJai && (
@@ -799,9 +828,9 @@ export const Overlays: React.FC = () => {
             >
               <div
                 style={{
-                  background: "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
+                  background: "linear-gradient(135deg, #090D16 0%, #1E293B 100%)",
                   border: "5px solid #111111",
-                  boxShadow: "0 14px 30px rgba(0,0,0,0.7), inset 0 0 0 3px #FF9933",
+                  boxShadow: "0 14px 32px rgba(0,0,0,0.78), inset 0 0 0 3px #FF9933",
                   borderRadius: 24,
                   padding: "18px 26px",
                   textAlign: "center",
@@ -890,7 +919,7 @@ export const Overlays: React.FC = () => {
                   style={{
                     background: "linear-gradient(180deg, #FF9933 0%, #FFFFFF 50%, #138808 100%)",
                     border: "5px solid #111111",
-                    boxShadow: "0 14px 30px rgba(0,0,0,0.72)",
+                    boxShadow: "0 14px 32px rgba(0,0,0,0.8)",
                     borderRadius: 22,
                     padding: "14px 44px",
                   }}

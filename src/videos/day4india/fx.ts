@@ -1,9 +1,9 @@
-// Procedural 3D VFX for Day4IndiaKiFauj:
+// Procedural 3D VFX for Day4IndiaKiFauj (30fps, 2160 frames):
 // - Scene 1 Missile Strike Fireball, Shockwave Ring, Debris Sparks & Smoke Plume behind Hero
-// - Tread dust puffs for front enemy tanks
+// - Crimson-lit Tread Dust puffs for the 6 front enemy tanks behind frontline jawans
 // - Contrail ribbons for the 10-jet enemy fighter squadron
 import * as THREE from "three";
-import { MISSILE_IMPACT_FRAME, MISSILE_STRIKE_END } from "./timeline";
+import { CUTS, DAY4_INDIA_FPS, MISSILE_IMPACT_FRAME, MISSILE_STRIKE_END } from "./timeline";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -44,24 +44,24 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
   group.name = "Day4BattlefieldVFX";
 
   const mittiTex = makeSoftSmokeTexture(
-    "rgba(196,172,134,0.72)",
-    "rgba(156,134,102,0.40)",
-    "rgba(120,102,78,0)"
+    "rgba(194,132,118,0.78)",
+    "rgba(136,72,66,0.44)",
+    "rgba(60,26,28,0)"
   );
   const contrailTex = makeSoftSmokeTexture(
-    "rgba(245,248,252,0.85)",
-    "rgba(218,226,236,0.45)",
-    "rgba(200,210,224,0)"
+    "rgba(226,240,255,0.88)",
+    "rgba(148,184,224,0.42)",
+    "rgba(100,130,170,0)"
   );
   const fireTex = makeSoftSmokeTexture(
     "rgba(255,248,185,1.0)",
-    "rgba(255,107,26,0.85)",
-    "rgba(180,30,10,0)"
+    "rgba(255,107,26,0.88)",
+    "rgba(180,28,12,0)"
   );
   const blastSmokeTex = makeSoftSmokeTexture(
-    "rgba(32,28,26,0.92)",
-    "rgba(64,56,52,0.62)",
-    "rgba(40,36,34,0)"
+    "rgba(24,22,26,0.94)",
+    "rgba(48,42,46,0.66)",
+    "rgba(22,20,24,0)"
   );
 
   // 1. Missile Strike Fireball, Shockwave Ring, Embers & Smoke Column behind Hero
@@ -70,7 +70,7 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
   blastGroup.visible = false;
   group.add(blastGroup);
 
-  const blastLight = new THREE.PointLight("#FF7A1A", 0, 28, 1.4);
+  const blastLight = new THREE.PointLight("#FF7A1A", 0, 32, 1.3);
   blastLight.position.set(0, 2.2, 0.5);
   blastGroup.add(blastLight);
 
@@ -138,7 +138,7 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
     });
   }
 
-  // 2. Tank Tread Dust
+  // 2. Tank Tread Dust (for all 6 front enemy tanks behind frontline jawans)
   const tankDust: Array<{ sprite: THREE.Sprite; mat: THREE.SpriteMaterial; phase: number; tankIdx: number }> = [];
   for (let tIdx = 0; tIdx < tankCount; tIdx++) {
     for (let i = 0; i < 5; i++) {
@@ -154,7 +154,7 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
     }
   }
 
-  // 3. Fighter Jet Contrails
+  // 3. Fighter Jet Contrails (scaled for 30fps)
   const jetTrails: Array<Array<{ sprite: THREE.Sprite; mat: THREE.SpriteMaterial; ageFrames: number }>> = [];
   for (let j = 0; j < jetCount; j++) {
     const trail: Array<{ sprite: THREE.Sprite; mat: THREE.SpriteMaterial; ageFrames: number }> = [];
@@ -167,7 +167,7 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
       });
       const sprite = new THREE.Sprite(mat);
       group.add(sprite);
-      trail.push({ sprite, mat, ageFrames: i * 1.4 });
+      trail.push({ sprite, mat, ageFrames: i * 1.75 });
     }
     jetTrails.push(trail);
   }
@@ -177,20 +177,20 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
     enemyJetPosFns: ReadonlyArray<(f: number) => THREE.Vector3 | null>,
     enemyTankDustPositions: ReadonlyArray<THREE.Vector3>
   ) => {
-    // Update Scene 1 Explosion (frames 106..190 @ 24fps)
-    if (frame >= MISSILE_IMPACT_FRAME && frame < 190) {
+    // Scene 1 Explosion (frames 132..237 @ 30fps = 3.5s)
+    if (frame >= MISSILE_IMPACT_FRAME && frame < MISSILE_IMPACT_FRAME + 105) {
       blastGroup.visible = true;
-      const dt = (frame - MISSILE_IMPACT_FRAME) / 24; // seconds since impact
+      const dt = (frame - MISSILE_IMPACT_FRAME) / DAY4_INDIA_FPS; // seconds since impact
       const flashU = clamp(1 - dt / 0.45, 0, 1);
-      blastLight.intensity = flashU * 14.0;
+      blastLight.intensity = flashU * 16.0;
       coreMesh.visible = flashU > 0.02;
-      coreMesh.scale.setScalar(0.6 + (1 - flashU) * 3.6);
+      coreMesh.scale.setScalar(0.6 + (1 - flashU) * 3.8);
       coreMat.opacity = flashU * 0.95;
 
       const ringU = clamp(dt / 0.75, 0, 1);
       shockRing.visible = ringU < 0.98;
-      shockRing.scale.setScalar(0.8 + ringU * 9.5);
-      ringMat.opacity = (1 - ringU) * 0.85;
+      shockRing.scale.setScalar(0.8 + ringU * 10.0);
+      ringMat.opacity = (1 - ringU) * 0.88;
 
       for (const fs of fireSprites) {
         const life = clamp(1 - dt / 1.15, 0, 1);
@@ -204,14 +204,17 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
         const rise = Math.pow(dt, 0.75);
         ss.sprite.position.set(ss.vx * rise, 0.8 + ss.vy * rise, ss.vz * rise);
         ss.sprite.scale.setScalar(ss.sc * (0.7 + rise * 1.4));
-        ss.mat.opacity = life * 0.78;
+        ss.mat.opacity = life * 0.8;
       }
     } else {
       blastGroup.visible = false;
     }
 
-    // Tank dust active during enemy pans (S2, S4, S6 @ 24fps)
-    const dustActive = (frame >= 140 && frame < 368) || (frame >= 620 && frame < 872) || (frame >= 1100 && frame < 1236);
+    // Tank tread dust active during enemy pans (S2, S4, S6A @ 30fps)
+    const dustActive =
+      (frame >= CUTS.S2_START - 5 && frame < CUTS.S3_START + 10) ||
+      (frame >= CUTS.S4_START - 5 && frame < CUTS.S5_START + 10) ||
+      (frame >= CUTS.S6_START - 5 && frame < 1490);
     for (let i = 0; i < tankDust.length; i++) {
       const td = tankDust[i];
       const pos = enemyTankDustPositions[td.tankIdx];
@@ -219,14 +222,14 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
         td.mat.opacity = 0;
         continue;
       }
-      const cycle = (frame / 26 + td.phase) % 1;
+      const cycle = (frame / 32 + td.phase) % 1;
       td.sprite.position.set(
-        pos.x + (i % 2 === 0 ? -1.0 : 1.0) + Math.sin(i * 2.1) * 0.35,
-        pos.y + 0.25 + cycle * 1.15,
-        pos.z - 1.4 - cycle * 1.3
+        pos.x + (i % 2 === 0 ? -1.15 : 1.15) + Math.sin(i * 2.1) * 0.35,
+        pos.y + 0.35 + cycle * 1.45,
+        pos.z - 1.6 - cycle * 1.5
       );
-      td.sprite.scale.setScalar(0.75 + cycle * 1.45);
-      td.mat.opacity = Math.sin(cycle * Math.PI) * 0.42;
+      td.sprite.scale.setScalar(0.95 + cycle * 1.85);
+      td.mat.opacity = Math.sin(cycle * Math.PI) * 0.56;
     }
 
     // Enemy Jet Contrails
@@ -248,7 +251,7 @@ export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle 
           pos.z + (seeded(i, 65 + j) - 0.5) * 0.24 * ageNorm
         );
         jt.sprite.scale.setScalar(0.95 + ageNorm * 2.45);
-        jt.mat.opacity = (1 - ageNorm) * 0.62;
+        jt.mat.opacity = (1 - ageNorm) * 0.65;
       }
     }
   };

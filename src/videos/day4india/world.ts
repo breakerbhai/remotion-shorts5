@@ -48,6 +48,7 @@ import { createDay4Fx, type Day4FxHandle } from "./fx";
 import {
   AGNI5_POS,
   CUTS,
+  DAY4_INDIA_FPS,
   ENEMY_FLAG_SPECS,
   ENEMY_HEAVY_GRID,
   ENEMY_JET_COUNT,
@@ -244,6 +245,67 @@ function makeUsaSilhouetteSoldierTexture(): THREE.CanvasTexture {
   return t;
 }
 
+function makeStormSkyTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext("2d")!;
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0.0, "#040812");
+  grad.addColorStop(0.28, "#070D18");
+  grad.addColorStop(0.54, "#0E1728");
+  grad.addColorStop(0.72, "#141F30");
+  grad.addColorStop(0.86, "#1E1826");
+  grad.addColorStop(1.0, "#090D16");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Volumetric storm cloud bands & dramatic cyan/crimson rim glow near horizon
+  for (let i = 0; i < 24; i++) {
+    const cx = ((i * 173) % 1024);
+    const cy = 175 + ((i * 47) % 160);
+    const rx = 140 + (i % 4) * 55;
+    const ry = 18 + (i % 3) * 12;
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+    if (i % 3 === 0) {
+      g.addColorStop(0, "rgba(56, 189, 248, 0.08)");
+    } else if (i % 3 === 1) {
+      g.addColorStop(0, "rgba(220, 38, 38, 0.09)");
+    } else {
+      g.addColorStop(0, "rgba(10, 18, 32, 0.45)");
+    }
+    g.addColorStop(1, "rgba(7, 13, 24, 0)");
+    ctx.fillStyle = g;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeVolumetricFogBandTexture(inner: string, mid: string, outer: string): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(256, 64, 16, 256, 64, 248);
+  g.addColorStop(0, inner);
+  g.addColorStop(0.55, mid);
+  g.addColorStop(1, outer);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function makeStormCloudTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 256;
@@ -319,17 +381,21 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   root.name = "Day4IndiaKiFaujWorld";
   scene.add(root);
 
-  const defaultFogColor = new THREE.Color("#C9B491");
-  const stormFogColor = new THREE.Color("#283244");
-  const cliffhangerFogColor = new THREE.Color("#241118");
-  const sceneFog = new THREE.Fog("#C9B491", plan.fogNear, plan.fogFar);
+  const defaultFogColor = new THREE.Color("#0B1422");
+  const enemyCrimsonFogColor = new THREE.Color("#1E0C14");
+  const cliffhangerFogColor = new THREE.Color("#14070D");
+  const goldenFogColor = new THREE.Color("#101B2E");
+  const sceneFog = new THREE.Fog("#0B1422", plan.fogNear, plan.fogFar);
   scene.fog = sceneFog;
 
-  const hemi = new THREE.HemisphereLight("#FFF3D6", "#6D5B42", 0.98);
+  // Dual-color cinematic war-room lighting:
+  // - Cool cyan-blue key light + warm saffron/gold rim light for India Hero, Jasoos & Agni-5
+  // - Harsh crimson red atmospheric glow over Enemy plain + dark steel shadows
+  const hemi = new THREE.HemisphereLight("#38BDF8", "#090E18", 0.58);
   root.add(hemi);
 
-  const sun = new THREE.DirectionalLight("#FFE7BA", 1.85);
-  sun.position.set(28, 42, 26);
+  const sun = new THREE.DirectionalLight("#67E8F9", 1.72);
+  sun.position.set(22, 34, 24);
   sun.castShadow = true;
   sun.shadow.mapSize.set(512, 512);
   sun.shadow.camera.near = 1;
@@ -340,11 +406,35 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   sun.shadow.camera.bottom = -24;
   root.add(sun);
 
-  const rimLight = new THREE.DirectionalLight("#FFB74D", 0.72);
-  rimLight.position.set(8, 9, -18);
+  const rimLight = new THREE.DirectionalLight("#FF9933", 1.52);
+  rimLight.position.set(-14, 11, -18);
   root.add(rimLight);
 
-  const jasoosSpot = new THREE.PointLight("#FACC15", 0, 16, 1.5);
+  const enemyCrimsonDir = new THREE.DirectionalLight("#EF4444", 1.48);
+  enemyCrimsonDir.position.set(16, 20, -90);
+  root.add(enemyCrimsonDir);
+
+  const enemyCrimsonGlowW = new THREE.PointLight("#DC2626", 9.0, 175, 1.05);
+  enemyCrimsonGlowW.position.set(-34, 18, -82);
+  root.add(enemyCrimsonGlowW);
+
+  const enemyCrimsonGlowE = new THREE.PointLight("#DC2626", 9.0, 175, 1.05);
+  enemyCrimsonGlowE.position.set(34, 18, -112);
+  root.add(enemyCrimsonGlowE);
+
+  const enemyCrimsonGlowDeep = new THREE.PointLight("#B91C1C", 11.0, 210, 1.0);
+  enemyCrimsonGlowDeep.position.set(0, 26, -168);
+  root.add(enemyCrimsonGlowDeep);
+
+  const heroCyanSpot = new THREE.PointLight("#22D3EE", 3.6, 18, 1.35);
+  heroCyanSpot.position.set(HERO_POS[0] - 1.4, 3.2, HERO_POS[1] + 2.6);
+  root.add(heroCyanSpot);
+
+  const agniRimSpot = new THREE.PointLight("#FF9933", 4.5, 22, 1.3);
+  agniRimSpot.position.set(AGNI5_POS[0] + 2.5, 5.2, AGNI5_POS[1] - 3.5);
+  root.add(agniRimSpot);
+
+  const jasoosSpot = new THREE.PointLight("#FACC15", 0, 16, 1.45);
   jasoosSpot.position.set(2.25, 3.6, 2.4);
   root.add(jasoosSpot);
 
@@ -365,6 +455,8 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   });
   for (const veil of battlefield.dustVeils) {
     veil.position.z -= 410;
+    const mat = veil.material as THREE.MeshBasicMaterial;
+    if (mat && mat.color) mat.color.set("#475569");
   }
   root.add(battlefield.group);
 
@@ -382,9 +474,9 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
 
   // Far background mountain ridges placed strictly BEHIND all enemy infantry (-421m), artillery & USA flags
   const ridgeMaterials = [
-    new THREE.MeshStandardMaterial({ color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeNear), roughness: 0.96, metalness: 0.02 }),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeMid), roughness: 0.98, metalness: 0.0 }),
-    new THREE.MeshStandardMaterial({ color: new THREE.Color(BATTLEFIELD_PALETTE.ridgeFar), roughness: 0.99, metalness: 0.0 }),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color("#182233"), roughness: 0.95, metalness: 0.05 }),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color("#111927"), roughness: 0.97, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color("#0B121D"), roughness: 0.99, metalness: 0.0 }),
   ];
   const ridgeGeos: THREE.BufferGeometry[] = [];
   MOUNTAIN_RIDGES.forEach((mr, idx) => {
@@ -398,22 +490,23 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   });
 
   const extGroundMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#FFFFFF"),
+    color: new THREE.Color("#687382"),
     map: battlefield.textures.groundMap,
     bumpMap: battlefield.textures.groundBump,
-    bumpScale: 0.065,
+    bumpScale: 0.07,
     roughnessMap: battlefield.textures.groundRoughness,
-    roughness: 0.92,
-    metalness: 0.03,
+    roughness: 0.88,
+    metalness: 0.08,
   });
   const extGround = new THREE.Mesh(extGeo, extGroundMat);
   extGround.receiveShadow = true;
   root.add(extGround);
 
+  const stormSkyTex = makeStormSkyTexture();
   const expandedSkyGeo = new THREE.SphereGeometry(plan.skyRadius, 20, 12);
   const expandedSkyMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color("#FFFFFF"),
-    map: battlefield.textures.skyMap,
+    map: stormSkyTex,
     side: THREE.BackSide,
     fog: false,
   });
@@ -499,61 +592,93 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   }
 
   // 3. 1,00,000+ Enemy Army Smart LOD:
-  //    - Front 24 rows (pakFrontInst, chinaFrontInst): crisp detailed soldier textures
-  //    - Mid/far rows (pakFarInst, chinaFarInst, usaInst): lightweight soft silhouette LOD
+  //    - Front 24 rows (pakFrontMeshes[0..2], chinaFrontMeshes[0..2]): varied realistic soldier.ts models
+  //    - Mid/far rows (pakFarInst, chinaFarInst, usaInst): dark storm silhouette LOD
   //    - Deep horizon ranks (horizonInst): 1,120 wide battalion strips (~84,000 distant silhouettes)
   const enemyCrowdGeo = new THREE.PlaneGeometry(1.6, 2.0);
   enemyCrowdGeo.translate(0, 1.0, 0);
-  const pakSoldierHandle = renderSoldier(new THREE.Group(), {
-    faction: "pakistan",
-    loadout: "rifle",
-    pose: "ready",
-    brow: "angry",
-    mouth: "closed",
-  });
-  const chinaSoldierHandle = renderSoldier(new THREE.Group(), {
-    faction: "china",
-    loadout: "rifle",
-    pose: "ready",
-    brow: "angry",
-    mouth: "closed",
-  });
+
+  const frontVariantConfigs: Array<{ loadout: SoldierLoadout; pose: SoldierPose; brow: SoldierBrowMood }> = [
+    { loadout: "rifle", pose: "ready", brow: "angry" },
+    { loadout: "rifle", pose: "march", brow: "angry" },
+    { loadout: "shield_grenade", pose: "ready", brow: "angry" },
+  ];
+  const makeFrontSoldierTex = (faction: "pakistan" | "china", cfg: (typeof frontVariantConfigs)[number]) => {
+    const c = document.createElement("canvas");
+    c.width = 192;
+    c.height = 240;
+    const ctx = c.getContext("2d")!;
+    renderSoldier2D(ctx, {
+      faction,
+      loadout: cfg.loadout,
+      pose: cfg.pose,
+      brow: cfg.brow,
+      mouth: "closed",
+      blink: 0,
+      windPhase: 0.9,
+      inkColor: "#0B0A0C",
+      canvas2D: { x: 96, y: 220, scale: 0.42 },
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    return tex;
+  };
+
+  const pakFrontTextures = frontVariantConfigs.map((cfg) => makeFrontSoldierTex("pakistan", cfg));
+  const chinaFrontTextures = frontVariantConfigs.map((cfg) => makeFrontSoldierTex("china", cfg));
   const usaSilhouetteTex = makeUsaSilhouetteSoldierTexture();
   usaSilhouetteTex.generateMipmaps = false;
   usaSilhouetteTex.minFilter = THREE.LinearFilter;
 
-  const pakFarSilTex = makeSoftSoldierSilhouetteTexture("#3A4034", "#1F241C");
-  const chinaFarSilTex = makeSoftSoldierSilhouetteTexture("#434A42", "#212620");
+  const pakFarSilTex = makeSoftSoldierSilhouetteTexture("#1E151B", "#0D090D");
+  const chinaFarSilTex = makeSoftSoldierSilhouetteTexture("#22171D", "#0E0A0E");
   const horizonTex = makeHorizonBattalionTexture();
 
+  const pakFrontMats = pakFrontTextures.map(
+    (tex) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide })
+  );
+  const chinaFrontMats = chinaFrontTextures.map(
+    (tex) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide })
+  );
   const enemyCrowdMats = [
-    new THREE.MeshBasicMaterial({ map: pakSoldierHandle.texture, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide }),
-    new THREE.MeshBasicMaterial({ map: chinaSoldierHandle.texture, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide }),
     new THREE.MeshBasicMaterial({ map: usaSilhouetteTex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide }),
     new THREE.MeshBasicMaterial({ map: pakFarSilTex, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide }),
     new THREE.MeshBasicMaterial({ map: chinaFarSilTex, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide }),
     new THREE.MeshBasicMaterial({ map: horizonTex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide }),
   ];
 
-  const pakFrontSlots = enemyPlan.slots.filter((s) => s.faction === "pakistan" && s.lodTier === "front");
+  const pakFrontBuckets = [0, 1, 2].map((vk) =>
+    enemyPlan.slots.filter((s) => s.faction === "pakistan" && s.lodTier === "front" && s.variantKey === vk)
+  );
+  const chinaFrontBuckets = [0, 1, 2].map((vk) =>
+    enemyPlan.slots.filter((s) => s.faction === "china" && s.lodTier === "front" && s.variantKey === vk)
+  );
   const pakFarSlots = enemyPlan.slots.filter((s) => s.faction === "pakistan" && s.lodTier === "far");
-  const chinaFrontSlots = enemyPlan.slots.filter((s) => s.faction === "china" && s.lodTier === "front");
   const chinaFarSlots = enemyPlan.slots.filter((s) => s.faction === "china" && s.lodTier === "far");
   const usaSlots = enemyPlan.slots.filter((s) => s.faction === "usa");
   const horizonRanks = enemyPlan.horizonRanks;
 
-  const pakFrontInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[0], Math.max(1, pakFrontSlots.length));
-  const chinaFrontInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[1], Math.max(1, chinaFrontSlots.length));
-  const usaInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[2], Math.max(1, usaSlots.length));
-  const pakFarInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[3], Math.max(1, pakFarSlots.length));
-  const chinaFarInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[4], Math.max(1, chinaFarSlots.length));
+  const pakFrontMeshes = pakFrontBuckets.map((list, idx) => {
+    const im = new THREE.InstancedMesh(enemyCrowdGeo, pakFrontMats[idx], Math.max(1, list.length));
+    im.count = list.length;
+    return im;
+  });
+  const chinaFrontMeshes = chinaFrontBuckets.map((list, idx) => {
+    const im = new THREE.InstancedMesh(enemyCrowdGeo, chinaFrontMats[idx], Math.max(1, list.length));
+    im.count = list.length;
+    return im;
+  });
+  const usaInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[0], Math.max(1, usaSlots.length));
+  const pakFarInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[1], Math.max(1, pakFarSlots.length));
+  const chinaFarInst = new THREE.InstancedMesh(enemyCrowdGeo, enemyCrowdMats[2], Math.max(1, chinaFarSlots.length));
 
   const horizonGeo = new THREE.PlaneGeometry(1.0, 1.0);
   horizonGeo.translate(0, 0.5, 0);
-  const horizonInst = new THREE.InstancedMesh(horizonGeo, enemyCrowdMats[5], Math.max(1, horizonRanks.length));
+  const horizonInst = new THREE.InstancedMesh(horizonGeo, enemyCrowdMats[3], Math.max(1, horizonRanks.length));
 
-  pakFrontInst.count = pakFrontSlots.length;
-  chinaFrontInst.count = chinaFrontSlots.length;
   usaInst.count = usaSlots.length;
   pakFarInst.count = pakFarSlots.length;
   chinaFarInst.count = chinaFarSlots.length;
@@ -573,9 +698,19 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     return new THREE.Sphere(new THREE.Vector3(cx, 1.5, cz), Math.hypot((mxX - mnX) * 0.5, (mxZ - mnZ) * 0.5) + 8);
   };
 
+  for (let i = 0; i < 3; i++) {
+    pakFrontMeshes[i].castShadow = false;
+    pakFrontMeshes[i].receiveShadow = false;
+    pakFrontMeshes[i].frustumCulled = true;
+    pakFrontMeshes[i].boundingSphere = computeBatchSphere(pakFrontBuckets[i]);
+
+    chinaFrontMeshes[i].castShadow = false;
+    chinaFrontMeshes[i].receiveShadow = false;
+    chinaFrontMeshes[i].frustumCulled = true;
+    chinaFrontMeshes[i].boundingSphere = computeBatchSphere(chinaFrontBuckets[i]);
+  }
+
   for (const [inst, src] of [
-    [pakFrontInst, pakFrontSlots],
-    [chinaFrontInst, chinaFrontSlots],
     [usaInst, usaSlots],
     [pakFarInst, pakFarSlots],
     [chinaFarInst, chinaFarSlots],
@@ -599,7 +734,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   }
   horizonInst.instanceMatrix.needsUpdate = true;
 
-  root.add(pakFrontInst, chinaFrontInst, pakFarInst, chinaFarInst, usaInst, horizonInst);
+  root.add(...pakFrontMeshes, ...chinaFrontMeshes, pakFarInst, chinaFarInst, usaInst, horizonInst);
 
   // 4. Enemy Heavy Artillery Grid (72 units every 25m x 26m: 36 Tanks + 36 Standing Missile Launchers)
   const heroEnemyTanks: Array<{ handle: TankHandle; spec: (typeof ENEMY_HEAVY_GRID)[number]; dustVec: THREE.Vector3 }> = [];
@@ -1042,7 +1177,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const rafale2Ctrl = rafale2.userData.rafaleController as RafaleJetController;
   root.add(rafale1, rafale2);
 
-  // Storm cloud layer for America Reveal (Scene 4) — floating high above enemy skies
+  // Storm cloud layer + Volumetric-style atmospheric fog bands (crimson enemy mist + cool India tactical mist)
   const stormTex = makeStormCloudTexture();
   const stormGroup = new THREE.Group();
   stormGroup.visible = false;
@@ -1051,7 +1186,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   const stormCloudMat = new THREE.MeshBasicMaterial({
     map: stormTex,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.86,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -1059,6 +1194,46 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     const cloud = new THREE.Mesh(stormCloudGeo, stormCloudMat);
     cloud.position.set(-115 + c * 18, 56 + (c % 3) * 5.0, -180 - (c % 4) * 20);
     stormGroup.add(cloud);
+  }
+
+  const crimsonFogTex = makeVolumetricFogBandTexture(
+    "rgba(185, 28, 28, 0.30)",
+    "rgba(127, 29, 29, 0.16)",
+    "rgba(20, 10, 16, 0)"
+  );
+  const cyanFogTex = makeVolumetricFogBandTexture(
+    "rgba(56, 189, 248, 0.18)",
+    "rgba(15, 36, 58, 0.10)",
+    "rgba(7, 13, 24, 0)"
+  );
+  const fogBandGeo = new THREE.PlaneGeometry(140, 18);
+  const crimsonFogMat = new THREE.MeshBasicMaterial({
+    map: crimsonFogTex,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
+  });
+  const cyanFogMat = new THREE.MeshBasicMaterial({
+    map: cyanFogTex,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
+  });
+  const fogBandGroup = new THREE.Group();
+  root.add(fogBandGroup);
+  for (let i = 0; i < 8; i++) {
+    const band = new THREE.Mesh(fogBandGeo, crimsonFogMat);
+    band.position.set(-70 + (i % 3) * 70, 5.2 + (i % 2) * 3.8, -58 - i * 19);
+    fogBandGroup.add(band);
+  }
+  for (let i = 0; i < 4; i++) {
+    const band = new THREE.Mesh(fogBandGeo, cyanFogMat);
+    band.position.set(-45 + i * 30, 4.5 + (i % 2) * 2.5, -6 + i * 7);
+    fogBandGroup.add(band);
   }
 
   // VFX
@@ -1072,57 +1247,74 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
   let lastEnemyCamZ = Number.NaN;
 
   const update = (frame: number, camera: THREE.PerspectiveCamera) => {
-    const t = frame / 24;
+    const t = frame / DAY4_INDIA_FPS;
     const rms = VO_RMS[clamp(frame, 0, VO_RMS.length - 1)] ?? 0;
 
-    // Atmosphere & focus-only depth fog transitions (24fps)
+    // Dark Storm & Dual-Color Atmospheric Transitions (30fps)
+    const inEnemyScan = frame >= CUTS.S2_START && frame < CUTS.S3_START;
     const inStorm = frame >= CUTS.S4_START && frame < CUTS.S5_START;
-    const inCliffhanger = frame >= 1260 && frame < CUTS.S7_START;
-    const inGoldenSweep = frame >= 1584;
+    const inCliffhanger = frame >= 1578 && frame < CUTS.S7_START;
+    const inGoldenSweep = frame >= 1980;
     const focus = getFocusBlurAt(frame);
 
+    fogBandGroup.position.x = Math.sin(t * 0.28) * 5.5;
+
     if (inStorm) {
-      sceneFog.color.copy(stormFogColor);
-      sceneFog.near = 140;
-      sceneFog.far = 680;
-      sun.intensity = 0.72;
-      hemi.intensity = 0.62;
-      rimLight.intensity = 1.15;
-      expandedSkyMat.color.set("#4C5A70");
+      sceneFog.color.copy(enemyCrimsonFogColor);
+      sceneFog.near = 90;
+      sceneFog.far = 520;
+      sun.intensity = 1.05;
+      hemi.intensity = 0.52;
+      rimLight.intensity = 1.25;
+      enemyCrimsonDir.intensity = 1.95;
+      expandedSkyMat.color.set("#C9C0D8");
       jasoosSpot.intensity = 0;
       stormGroup.visible = true;
       stormGroup.position.x = Math.sin(t * 0.35) * 6.0;
       stormGroup.position.y = Math.cos(t * 0.5) * 1.1;
+    } else if (inEnemyScan) {
+      sceneFog.color.copy(enemyCrimsonFogColor);
+      sceneFog.near = 80;
+      sceneFog.far = 480;
+      sun.intensity = 1.18;
+      hemi.intensity = 0.55;
+      rimLight.intensity = 1.15;
+      enemyCrimsonDir.intensity = 1.85;
+      expandedSkyMat.color.set("#DFC4CC");
+      jasoosSpot.intensity = 0;
+      stormGroup.visible = false;
     } else if (inCliffhanger) {
       sceneFog.color.copy(cliffhangerFogColor);
-      sceneFog.near = 24;
-      sceneFog.far = 110;
-      sun.intensity = 0.42;
-      hemi.intensity = 0.4;
-      rimLight.intensity = 1.25;
-      expandedSkyMat.color.set("#4D232A");
-      jasoosSpot.intensity = 4.6 + Math.sin(frame * 0.35) * 0.7;
+      sceneFog.near = focus.fogNear;
+      sceneFog.far = focus.fogFar;
+      sun.intensity = 1.15;
+      hemi.intensity = 0.42;
+      rimLight.intensity = 1.75;
+      enemyCrimsonDir.intensity = 1.4;
+      expandedSkyMat.color.set("#947488");
+      jasoosSpot.intensity = 5.4 + Math.sin(frame * 0.3) * 0.85;
       stormGroup.visible = false;
     } else {
-      sceneFog.color.copy(defaultFogColor);
+      sceneFog.color.copy(inGoldenSweep ? goldenFogColor : defaultFogColor);
       sceneFog.near = focus.active ? focus.fogNear : plan.fogNear;
       sceneFog.far = focus.active ? focus.fogFar : plan.fogFar;
-      sun.intensity = inGoldenSweep ? 2.25 : 1.85;
-      hemi.intensity = inGoldenSweep ? 1.15 : 0.98;
-      rimLight.intensity = inGoldenSweep ? 1.65 : 0.75;
-      expandedSkyMat.color.set(inGoldenSweep ? "#FFEAC2" : "#FFFFFF");
-      jasoosSpot.intensity = frame >= 424 && frame < CUTS.S4_START ? 3.2 : 0;
+      sun.intensity = inGoldenSweep ? 1.92 : 1.72;
+      hemi.intensity = inGoldenSweep ? 0.76 : 0.58;
+      rimLight.intensity = inGoldenSweep ? 2.15 : 1.52;
+      enemyCrimsonDir.intensity = 1.35;
+      expandedSkyMat.color.set(inGoldenSweep ? "#FFE6BE" : "#FFFFFF");
+      jasoosSpot.intensity = frame >= 520 && frame < CUTS.S4_START ? 4.4 : 0;
       stormGroup.visible = false;
     }
 
     battlefield.setAtmosphere({
       windPhase: t * 2.4,
-      dustIntensity: frame < CUTS.S3_START || inStorm ? 0.68 : 0.48,
+      dustIntensity: frame < CUTS.S3_START || inStorm ? 0.65 : 0.46,
     });
 
     // Blinking border beacons
     const blinkOn = frame < CUTS.S3_START || (frame >= CUTS.S4_START && frame < CUTS.S5_START);
-    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(frame * 0.68));
+    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(frame * 0.55));
     beaconMat.color.setRGB(blinkOn ? 1.0 * pulse : 0.25, blinkOn ? 0.12 : 0.05, 0.08);
     for (const b of beaconMeshes) b.scale.setScalar(blinkOn ? 0.9 + pulse * 0.35 : 0.75);
 
@@ -1146,10 +1338,12 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     const enemyFacingVisible =
       (frame >= CUTS.S2_START && frame < CUTS.S3_START) ||
       (frame >= CUTS.S4_START && frame < CUTS.S5_START) ||
-      (frame >= CUTS.S6_START && frame < 1188);
+      (frame >= CUTS.S6_START && frame < 1484);
 
-    pakFrontInst.visible = enemyFacingVisible;
-    chinaFrontInst.visible = enemyFacingVisible;
+    for (let i = 0; i < 3; i++) {
+      pakFrontMeshes[i].visible = enemyFacingVisible;
+      chinaFrontMeshes[i].visible = enemyFacingVisible;
+    }
     pakFarInst.visible = enemyFacingVisible;
     chinaFarInst.visible = enemyFacingVisible;
     usaInst.visible = enemyFacingVisible;
@@ -1159,7 +1353,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       lastEnemyCamX = camX;
       lastEnemyCamZ = camZ;
 
-      const writeBatch = (im: THREE.InstancedMesh, list: typeof pakFrontSlots) => {
+      const writeBatch = (im: THREE.InstancedMesh, list: typeof pakFarSlots) => {
         const arr = im.instanceMatrix.array as Float32Array;
         for (let i = 0; i < list.length; i++) {
           const s = list[i];
@@ -1167,8 +1361,10 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
         }
         im.instanceMatrix.needsUpdate = true;
       };
-      writeBatch(pakFrontInst, pakFrontSlots);
-      writeBatch(chinaFrontInst, chinaFrontSlots);
+      for (let i = 0; i < 3; i++) {
+        writeBatch(pakFrontMeshes[i], pakFrontBuckets[i]);
+        writeBatch(chinaFrontMeshes[i], chinaFrontBuckets[i]);
+      }
       writeBatch(pakFarInst, pakFarSlots);
       writeBatch(chinaFarInst, chinaFarSlots);
       writeBatch(usaInst, usaSlots);
@@ -1301,7 +1497,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       heroPose = "ready";
       heroLoadout = "rifle";
       heroBrow = "proud";
-    } else if (frame < 1472) {
+    } else if (frame < 1863) {
       heroPose = "point";
       heroLoadout = "none";
       heroBrow = "proud";
@@ -1319,7 +1515,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
       pose: heroPose,
       brow: heroBrow,
       mouth: talk(rms),
-      blink: periodicBlink(frame, 24, 7),
+      blink: periodicBlink(frame, DAY4_INDIA_FPS, 7),
       frame,
       windPhase: t * 2.4,
       username: "@indiakifauj",
@@ -1329,33 +1525,33 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     const jp = jasoosPosAt(frame);
     if (jp) {
       const jy = getDay4GroundHeight(jp[0], jp[1]);
-      const running = frame < 428;
-      const jBob = running ? Math.abs(Math.sin(frame * 0.5)) * 0.14 : 0;
+      const running = frame < 532;
+      const jBob = running ? Math.abs(Math.sin(frame * 0.42)) * 0.14 : 0;
       jasoosSoldier.group.visible = true;
       jasoosSoldier.group.position.set(jp[0], jy + jBob, jp[1]);
       jasoosSoldier.group.lookAt(camX, jy + jBob, camZ);
       jasoosSoldier.update({
         faction: "india",
         loadout: "none",
-        pose: running ? "march" : frame >= 1584 ? "salute" : "ready",
+        pose: running ? "march" : frame >= 1980 ? "salute" : "ready",
         brow: "proud",
-        mouth: frame >= 428 && frame < CUTS.S4_START ? talk(rms * 0.5) : "closed",
-        blink: periodicBlink(frame, 24, 23),
+        mouth: frame >= 532 && frame < CUTS.S4_START ? talk(rms * 0.5) : "closed",
+        blink: periodicBlink(frame, DAY4_INDIA_FPS, 23),
         frame,
         windPhase: t * 2.6,
         username: "@gumnaam_a_333",
       });
       dossierMesh.visible = !inGoldenSweep;
 
-      const showJasoosBadge = (frame >= 420 && frame < CUTS.S4_START) || (frame >= 1260 && frame < CUTS.S7_START);
+      const showJasoosBadge = (frame >= 522 && frame < CUTS.S4_START) || (frame >= 1578 && frame < CUTS.S7_START);
       jasoosBadgeGroup.visible = showJasoosBadge;
       glowDisc.visible = showJasoosBadge;
       if (showJasoosBadge) {
         glowDisc.position.set(jp[0], jy + 0.06, jp[1]);
-        glowDiscMat.opacity = 0.38 + 0.22 * Math.sin(frame * 0.38);
-        jasoosBadgeGroup.position.set(jp[0], jy + 2.86 + Math.sin(frame * 0.22) * 0.06, jp[1]);
-        jasoosBadgeGroup.rotation.y = (frame - 420) * 0.075;
-        badgeHalo.rotation.z = frame * 0.075;
+        glowDiscMat.opacity = 0.42 + 0.24 * Math.sin(frame * 0.3);
+        jasoosBadgeGroup.position.set(jp[0], jy + 2.86 + Math.sin(frame * 0.18) * 0.06, jp[1]);
+        jasoosBadgeGroup.rotation.y = (frame - 522) * 0.06;
+        badgeHalo.rotation.z = frame * 0.06;
       }
     } else {
       jasoosSoldier.group.visible = false;
@@ -1364,7 +1560,7 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     }
 
     // Update all 15,000 Indian Army Soldiers (hide nameplates during pure enemy scans for fast render)
-    const isCrowdSaluting = (frame >= 520 && frame < CUTS.S4_START) || frame >= 1584;
+    const isCrowdSaluting = (frame >= 650 && frame < CUTS.S4_START) || frame >= 1980;
     const showIndiaCrowd = !enemyFacingVisible || frame >= CUTS.S6_START;
     frontCrowd.group.visible = showIndiaCrowd;
     bgArmy.group.visible = showIndiaCrowd;
@@ -1393,8 +1589,14 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     for (const rm of ridgeMaterials) rm.dispose();
     extGeo.dispose();
     extGroundMat.dispose();
+    stormSkyTex.dispose();
     expandedSkyGeo.dispose();
     expandedSkyMat.dispose();
+    crimsonFogTex.dispose();
+    cyanFogTex.dispose();
+    fogBandGeo.dispose();
+    crimsonFogMat.dispose();
+    cyanFogMat.dispose();
     rustMat.dispose();
     extPostGeo.dispose();
     beaconBulbGeo.dispose();
@@ -1413,6 +1615,10 @@ export function createDay4World(scene: THREE.Scene): Day4WorldHandle {
     }
     enemyCrowdGeo.dispose();
     horizonGeo.dispose();
+    for (const tex of pakFrontTextures) tex.dispose();
+    for (const tex of chinaFrontTextures) tex.dispose();
+    for (const mat of pakFrontMats) mat.dispose();
+    for (const mat of chinaFrontMats) mat.dispose();
     usaSilhouetteTex.dispose();
     pakFarSilTex.dispose();
     chinaFarSilTex.dispose();

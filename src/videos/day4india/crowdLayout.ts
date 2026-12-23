@@ -75,6 +75,7 @@ export interface EnemySoldierSlot {
   index: number;
   faction: "pakistan" | "china" | "usa";
   lodTier: "front" | "far";
+  variantKey: 0 | 1 | 2;
   row: number;
   col: number;
   x: number;
@@ -244,8 +245,8 @@ export function computeDay4ArmyPlan(
   const campGroundDepth = 1280;
   const campCenterZ = -110;
   const skyRadius = 1500;
-  const fogNear = 220;
-  const fogFar = 1180;
+  const fogNear = 150;
+  const fogFar = 920;
 
   return {
     ...frontPlan,
@@ -288,8 +289,8 @@ export function computeDay4EnemyArmyPlan(
   const ENEMY_COLS = 144;
   const ENEMY_ROWS = 148;
   const EX = 2.22;
-  const EZ = 2.65;
-  const Z_START = -31.5;
+  const EZ = 2.55;
+  const Z_START = -28.0; // Strictly closest to camera/frontline, in front of all tanks, missiles & flags (z <= -64)
   const USA_START_ROW = 68;
   const ARTILLERY_CLEARANCE = 3.4;
 
@@ -340,10 +341,13 @@ export function computeDay4EnemyArmyPlan(
       if (lodTier === "front") frontDetailedCount++;
       else farSilhouetteCount++;
 
+      const variantKey: 0 | 1 | 2 = (r + c) % 5 === 0 ? 1 : (r + c) % 3 === 0 ? 2 : 0;
+
       const slot: EnemySoldierSlot = {
         index: slots.length,
         faction,
         lodTier,
+        variantKey,
         row: r,
         col: c,
         x,
@@ -387,12 +391,12 @@ export function computeDay4EnemyArmyPlan(
     }
   }
 
-  // Deep Horizon 1,00,000+ Enemy Battalion Rank Silhouettes (strictly behind z <= -250 & in front of mountains z=-470)
+  // Deep Horizon 1,00,000+ Enemy Battalion Rank Silhouettes (strictly behind z <= -285 & in front of mountains z=-470)
   const horizonRanks: EnemyHorizonRankSlot[] = [];
   const RANK_ROWS = 28;
   const RANK_COLS = 40; // 1,120 wide battalion strips x 75 silhouettes each = 84,000 deep silhouettes
   for (let rr = 0; rr < RANK_ROWS; rr++) {
-    const z = -252 - rr * 6.4;
+    const z = -286 - rr * 5.2;
     const xStagger = rr % 2 === 1 ? 5.2 : 0;
     for (let rc = 0; rc < RANK_COLS; rc++) {
       const x = -225 + rc * 11.4 + xStagger;
@@ -484,7 +488,7 @@ export function makeHorizonBattalionTexture(): THREE.CanvasTexture {
     const x = 6 + (i / count) * 500 + (seeded(i, 91) - 0.5) * 3;
     const hScale = 0.85 + seeded(i, 93) * 0.28;
     const topY = 64 - 50 * hScale;
-    ctx.fillStyle = i % 3 === 0 ? "#1F2937" : "#27272A";
+    ctx.fillStyle = i % 3 === 0 ? "#111827" : "#1B2432";
     ctx.beginPath();
     ctx.arc(x, topY + 6, 3.8, 0, Math.PI * 2);
     ctx.fill();
@@ -602,8 +606,8 @@ export function createBackgroundArmy10k(plan: Day4ArmyPlan): BackgroundArmyHandl
   saluteMesh.visible = false;
   group.add(saluteMesh);
 
-  // Rear 4,594 lightweight blurred silhouette jawans (single draw call)
-  const indiaSilTex = makeSoftSoldierSilhouetteTexture("#3B4736", "#1C2419");
+  // Rear 4,594 lightweight blurred silhouette jawans (single draw call blending into deep storm fog)
+  const indiaSilTex = makeSoftSoldierSilhouetteTexture("#1E293B", "#0F172A");
   const indiaSilMat = new THREE.MeshBasicMaterial({
     map: indiaSilTex,
     transparent: true,
