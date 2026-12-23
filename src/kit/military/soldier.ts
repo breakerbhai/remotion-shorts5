@@ -5,7 +5,7 @@
 // (rifle / flag / shield_grenade / none), and `@username` overhead badge.
 import * as THREE from "three";
 
-export type SoldierFaction = "india" | "pakistan" | "china" | "russia" | "japan" | "iran";
+export type SoldierFaction = "india" | "pakistan" | "china" | "usa" | "russia" | "japan" | "iran";
 export type SoldierLoadout = "rifle" | "flag" | "shield_grenade" | "none";
 export type SoldierBrowMood = "neutral" | "proud" | "angry" | "laughing" | "shocked";
 export type SoldierMouthShape = "closed" | "open" | "round" | "wide" | "grin" | "laugh";
@@ -103,6 +103,21 @@ export const SOLDIER_FACTIONS: Record<SoldierFaction, FactionPreset> = {
     headgearTrim: "#94A3B8",
     patchColors: ["#DC2626", "#FACC15", "#DC2626"],
     camoStyle: "digital",
+  },
+  usa: {
+    name: "USA",
+    uniformBase: "#6C7158",
+    camoA: "#4C503E",
+    camoB: "#9A9173",
+    camoC: "#2F3126",
+    vestColor: "#524E3B",
+    bootColor: "#4D3D2A",
+    skinDefault: "#DEB08E",
+    headgear: "visor_helmet",
+    headgearColor: "#5C5E4B",
+    headgearTrim: "#94A3B8",
+    patchColors: ["#0A3161", "#FFFFFF", "#B22234"],
+    camoStyle: "disruptive",
   },
   russia: {
     name: "Russia",
@@ -474,6 +489,25 @@ function drawWavingFlag(
       [0.32, 0.51],
     ] as const) {
       drawStar(5 + fw * tx, -200 + fh * ty + wy(tx), 4.4, "#FFDE00");
+    }
+  } else if (faction === "usa") {
+    // USA Stars & Stripes waving flag
+    const stripeH = fh / 7;
+    for (let s = 0; s < 7; s++) {
+      fillWaveRect(0, 1.0, s * stripeH, (s + 1) * stripeH, s % 2 === 0 ? "#B22234" : "#FFFFFF");
+    }
+    fillWaveRect(0, 0.44, 0, stripeH * 4, "#0A3161");
+    for (const [sx, sy] of [
+      [0.11, 0.14],
+      [0.24, 0.14],
+      [0.37, 0.14],
+      [0.17, 0.28],
+      [0.30, 0.28],
+      [0.11, 0.42],
+      [0.24, 0.42],
+      [0.37, 0.42],
+    ] as const) {
+      drawStar(5 + fw * sx, -200 + fh * sy + wy(sx), 3.3, "#FFFFFF");
     }
   } else if (faction === "india") {
     // Indian Tiranga + Ashoka Chakra
@@ -1041,6 +1075,13 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
     ctx.beginPath();
     ctx.arc(-pw * 0.25, -ph * 0.16, 3.6, 0, Math.PI * 2);
     ctx.fill();
+  } else if (faction === "usa") {
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#B22234" : "#FFFFFF";
+      ctx.fillRect(-pw * 0.5, -ph * 0.5 + i * (ph / 5), pw, ph / 5);
+    }
+    ctx.fillStyle = "#0A3161";
+    ctx.fillRect(-pw * 0.5, -ph * 0.5, pw * 0.48, ph * 0.6);
   } else {
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = preset.patchColors[i];
@@ -1058,11 +1099,25 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
   ctx.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
   ctx.restore();
 
-  // Distinct Chest Faction Badge (IND / PAK / PLA)
-  if (faction === "india" || faction === "pakistan" || faction === "china") {
+  // Distinct Chest Faction Badge (IND / PAK / CHN / USA)
+  if (faction === "india" || faction === "pakistan" || faction === "china" || faction === "usa") {
     ctx.save();
-    const badgeColor = faction === "india" ? "#FF9933" : faction === "pakistan" ? "#0E6B38" : "#DE2910";
-    const badgeText = faction === "india" ? "IND" : faction === "pakistan" ? "PAK" : "CHN";
+    const badgeColor =
+      faction === "india"
+        ? "#FF9933"
+        : faction === "pakistan"
+        ? "#0E6B38"
+        : faction === "china"
+        ? "#DE2910"
+        : "#0A3161";
+    const badgeText =
+      faction === "india"
+        ? "IND"
+        : faction === "pakistan"
+        ? "PAK"
+        : faction === "china"
+        ? "CHN"
+        : "USA";
     ctx.fillStyle = badgeColor;
     ctx.strokeStyle = ink;
     ctx.lineWidth = 2;

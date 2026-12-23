@@ -6,7 +6,7 @@ on:
       composition:
         description: "Remotion composition ID to render"
         required: true
-        default: "Day5IndiaKiFauj"
+        default: "Day6IndiaKiFauj"
         type: string
   push:
     paths:
@@ -47,7 +47,7 @@ jobs:
 
       - name: Render Chunk ${{ matrix.chunk }} (CPU / Swangle)
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day5IndiaKiFauj' }}
+          COMP: ${{ github.event.inputs.composition || 'Day6IndiaKiFauj' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
           TOTAL_CHUNKS: 10
         run: |
@@ -68,6 +68,8 @@ jobs:
             node scripts/gen-day4-india-sfx.mjs
           elif [ "$COMP" = "Day5IndiaKiFauj" ]; then
             node scripts/gen-day5-india-audio.mjs
+          elif [ "$COMP" = "Day6IndiaKiFauj" ]; then
+            node scripts/gen-day6-india-audio.mjs
           elif [ "$COMP" = "BridgeJumpShort" ]; then
             node scripts/gen-bridgejump-audio.mjs
           elif [ "$COMP" = "TankSnowmanShort" ]; then
@@ -124,7 +126,7 @@ jobs:
             --frames="${START_FRAME}-${END_FRAME}" \
             --gl=swangle \
             --muted \
-            --crf=20 \
+            --crf=18 \
             --concurrency=1 \
             --timeout=21000000
 
@@ -166,7 +168,7 @@ jobs:
 
       - name: Concatenate chunks & mux audio
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day5IndiaKiFauj' }}
+          COMP: ${{ github.event.inputs.composition || 'Day6IndiaKiFauj' }}
         run: |
           set -euo pipefail
           mkdir -p out
@@ -188,7 +190,22 @@ jobs:
 
           ffmpeg -y -v error -f concat -safe 0 -i out/chunks/filelist.txt -c copy out/video_only.mp4
 
-          if [ "$COMP" = "Day5IndiaKiFauj" ]; then
+          if [ "$COMP" = "Day6IndiaKiFauj" ]; then
+            node scripts/gen-day6-india-audio.mjs
+            VO_FILE="public/audio/day6_india_ki_fauj.mp3"
+            SFX_FILE="public/audio/day6_india_ki_fauj_sfx.wav"
+            OUT_MP4="out/day6_india_ki_fauj.mp4"
+            if [ -f "$VO_FILE" ] && [ -f "$SFX_FILE" ]; then
+              ffmpeg -y -v error -i out/video_only.mp4 -i "$VO_FILE" -i "$SFX_FILE" \
+                -filter_complex "[1:a]volume=1.0[vo];[2:a]volume=0.22[sfx];[vo][sfx]amix=inputs=2:duration=first:dropout_transition=0[aout]" \
+                -map 0:v:0 -map "[aout]" -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart \
+                "$OUT_MP4"
+            else
+              ffmpeg -y -v error -i out/video_only.mp4 -i "$VO_FILE" \
+                -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart \
+                "$OUT_MP4"
+            fi
+          elif [ "$COMP" = "Day5IndiaKiFauj" ]; then
             node scripts/gen-day5-india-audio.mjs
             VO_FILE="public/audio/day5_india_ki_fauj.mp3"
             SFX_FILE="public/audio/day5_india_ki_fauj_sfx.wav"
@@ -245,6 +262,6 @@ jobs:
       - name: Upload final rendered video
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.event.inputs.composition == 'Day4IndiaKiFauj' && 'day4_india_ki_fauj' || 'day5_india_ki_fauj' }}
+          name: ${{ github.event.inputs.composition == 'Day4IndiaKiFauj' && 'day4_india_ki_fauj' || (github.event.inputs.composition == 'Day5IndiaKiFauj' && 'day5_india_ki_fauj' || 'day6_india_ki_fauj') }}
           path: out/*_india_ki_fauj.mp4
           retention-days: 7
