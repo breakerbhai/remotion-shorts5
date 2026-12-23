@@ -1,277 +1,502 @@
-// Procedural 3D VFX for Day4IndiaKiFauj (30fps, 2160 frames):
-// - Scene 1 Missile Strike Fireball, Shockwave Ring, Debris Sparks & Smoke Plume behind Hero
-// - Crimson-lit Tread Dust puffs for the 6 front enemy tanks behind frontline jawans
-// - Contrail ribbons for the 10-jet enemy fighter squadron
+// CLEAN REBUILD: DAY 4 PROCEDURAL 3D FX & PROPS
+// Includes: waving national flags (China, Pakistan, USA, India), standing enemy missiles,
+// Agni-5 TEL launcher, incoming Scene 1 missile + crisp behind-hero explosion,
+// Top Secret "?" intel dossier prop, and fast InstancedMesh silhouette textures.
+
 import * as THREE from "three";
-import { CUTS, DAY4_INDIA_FPS, MISSILE_IMPACT_FRAME, MISSILE_STRIKE_END } from "./timeline";
+import { createMissile, type MissileHandle } from "../../kit/military";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-function seeded(i: number, salt: number): number {
-  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
-  return x - Math.floor(x);
+function drawStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  points = 5,
+  color = "#FFFFFF",
+  rotOffset = -Math.PI / 2
+): void {
+  const innerR = outerR * 0.4;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = rotOffset + (i * Math.PI) / points;
+    const px = cx + Math.cos(a) * r;
+    const py = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
 }
 
-function makeSoftSmokeTexture(inner: string, mid: string, outer: string): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 128;
-  const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 58);
-  g.addColorStop(0.0, inner);
-  g.addColorStop(0.4, mid);
-  g.addColorStop(0.8, outer);
-  g.addColorStop(1.0, "rgba(0,0,0,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+export function createFlagTexture(country: "china" | "pakistan" | "usa" | "india"): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 320;
+  const ctx = canvas.getContext("2d")!;
+  const w = canvas.width;
+  const h = canvas.height;
+
+  if (country === "china") {
+    ctx.fillStyle = "#DE2910";
+    ctx.fillRect(0, 0, w, h);
+    drawStar(ctx, w * 0.16, h * 0.26, 40, 5, "#FFDE00");
+    for (const [sx, sy] of [
+      [0.3, 0.12],
+      [0.35, 0.22],
+      [0.35, 0.35],
+      [0.3, 0.46],
+    ] as const) {
+      drawStar(ctx, w * sx, h * sy, 14, 5, "#FFDE00");
+    }
+  } else if (country === "pakistan") {
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, w * 0.26, h);
+    ctx.fillStyle = "#0E6B38";
+    ctx.fillRect(w * 0.26, 0, w * 0.74, h);
+    const cx = w * 0.63;
+    const cy = h * 0.5;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0E6B38";
+    ctx.beginPath();
+    ctx.arc(cx + 20, cy - 12, 52, 0, Math.PI * 2);
+    ctx.fill();
+    drawStar(ctx, cx + 38, cy - 22, 22, 5, "#FFFFFF");
+  } else if (country === "usa") {
+    const stripeH = h / 13;
+    for (let i = 0; i < 13; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#B22234" : "#FFFFFF";
+      ctx.fillRect(0, i * stripeH, w, stripeH + 1);
+    }
+    const cw = w * 0.42;
+    const ch = stripeH * 7;
+    ctx.fillStyle = "#0A3161";
+    ctx.fillRect(0, 0, cw, ch);
+    for (let row = 0; row < 9; row++) {
+      const cols = row % 2 === 0 ? 6 : 5;
+      const y = (row + 0.8) * (ch / 9.8);
+      for (let col = 0; col < cols; col++) {
+        const xOff = row % 2 === 0 ? 0.55 : 1.05;
+        const x = (col + xOff) * (cw / 6.1);
+        drawStar(ctx, x, y, 7.2, 5, "#FFFFFF");
+      }
+    }
+  } else {
+    ctx.fillStyle = "#FF9933";
+    ctx.fillRect(0, 0, w, h / 3);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, h / 3, w, h / 3);
+    ctx.fillStyle = "#138808";
+    ctx.fillRect(0, (h * 2) / 3, w, h / 3);
+    ctx.strokeStyle = "#000080";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, h * 0.135, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 2.6;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - Math.cos(a) * h * 0.135, h / 2 - Math.sin(a) * h * 0.135);
+      ctx.lineTo(w / 2 + Math.cos(a) * h * 0.135, h / 2 + Math.sin(a) * h * 0.135);
+      ctx.stroke();
+    }
+  }
+
+  // Crisp #111111 ink border
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, w - 8, h - 8);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
 }
 
-export interface Day4FxHandle {
+export interface WavingFlagHandle {
   group: THREE.Group;
-  update: (
-    frame: number,
-    enemyJetPosFns: ReadonlyArray<(f: number) => THREE.Vector3 | null>,
-    enemyTankDustPositions: ReadonlyArray<THREE.Vector3>
-  ) => void;
-  dispose: () => void;
+  updateWind: (phase: number) => void;
 }
 
-export function createDay4Fx(tankCount: number, jetCount: number): Day4FxHandle {
+export function createWavingNationalFlag(
+  country: "china" | "pakistan" | "usa" | "india",
+  poleHeight: number,
+  flagWidth = 5.4,
+  flagHeight = 3.35
+): WavingFlagHandle {
   const group = new THREE.Group();
-  group.name = "Day4BattlefieldVFX";
+  group.name = `Flag_${country}`;
 
-  const mittiTex = makeSoftSmokeTexture(
-    "rgba(194,132,118,0.78)",
-    "rgba(136,72,66,0.44)",
-    "rgba(60,26,28,0)"
-  );
-  const contrailTex = makeSoftSmokeTexture(
-    "rgba(226,240,255,0.88)",
-    "rgba(148,184,224,0.42)",
-    "rgba(100,130,170,0)"
-  );
-  const fireTex = makeSoftSmokeTexture(
-    "rgba(255,248,185,1.0)",
-    "rgba(255,107,26,0.88)",
-    "rgba(180,28,12,0)"
-  );
-  const blastSmokeTex = makeSoftSmokeTexture(
-    "rgba(24,22,26,0.94)",
-    "rgba(48,42,46,0.66)",
-    "rgba(22,20,24,0)"
-  );
+  const poleMat = new THREE.MeshStandardMaterial({ color: "#383D42", roughness: 0.55, metalness: 0.72 });
+  const baseMat = new THREE.MeshStandardMaterial({ color: "#4E493F", roughness: 0.9, metalness: 0.1 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: "#EAB308", roughness: 0.35, metalness: 0.85 });
 
-  // 1. Missile Strike Fireball, Shockwave Ring, Embers & Smoke Column behind Hero
-  const blastGroup = new THREE.Group();
-  blastGroup.position.set(MISSILE_STRIKE_END[0], MISSILE_STRIKE_END[1], MISSILE_STRIKE_END[2]);
-  blastGroup.visible = false;
-  group.add(blastGroup);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 0.55, 10), baseMat);
+  base.position.y = 0.275;
+  base.castShadow = true;
+  base.receiveShadow = true;
 
-  const blastLight = new THREE.PointLight("#FF7A1A", 0, 32, 1.3);
-  blastLight.position.set(0, 2.2, 0.5);
-  blastGroup.add(blastLight);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, poleHeight, 10), poleMat);
+  pole.position.y = poleHeight * 0.5;
+  pole.castShadow = true;
 
-  const coreGeo = new THREE.SphereGeometry(1, 18, 14);
-  const coreMat = new THREE.MeshBasicMaterial({
-    color: "#FFF7CC",
-    transparent: true,
-    opacity: 0.95,
-  });
-  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-  blastGroup.add(coreMesh);
+  const finial = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.52, 8), goldMat);
+  finial.position.y = poleHeight + 0.26;
 
-  const ringGeo = new THREE.RingGeometry(0.65, 1.0, 36);
-  ringGeo.rotateX(-Math.PI / 2);
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: "#FDBA74",
-    transparent: true,
-    opacity: 0.85,
+  const clothGeo = new THREE.PlaneGeometry(flagWidth, flagHeight, 18, 6);
+  clothGeo.translate(flagWidth * 0.5, 0, 0);
+  const clothMat = new THREE.MeshStandardMaterial({
+    map: createFlagTexture(country),
+    roughness: 0.78,
+    metalness: 0.04,
     side: THREE.DoubleSide,
   });
-  const shockRing = new THREE.Mesh(ringGeo, ringMat);
-  shockRing.position.y = 0.14;
-  blastGroup.add(shockRing);
+  const cloth = new THREE.Mesh(clothGeo, clothMat);
+  cloth.position.set(0.08, poleHeight - flagHeight * 0.5 - 0.18, 0);
+  cloth.castShadow = true;
 
-  const fireSprites: Array<{ sprite: THREE.Sprite; mat: THREE.SpriteMaterial; vx: number; vy: number; vz: number }> = [];
-  for (let i = 0; i < 16; i++) {
-    const mat = new THREE.SpriteMaterial({
-      map: fireTex,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
-    const sprite = new THREE.Sprite(mat);
-    blastGroup.add(sprite);
-    const ang = (i / 16) * Math.PI * 2 + seeded(i, 3) * 0.4;
-    const spd = 1.6 + seeded(i, 5) * 3.4;
-    fireSprites.push({
-      sprite,
-      mat,
-      vx: Math.cos(ang) * spd,
-      vy: 2.2 + seeded(i, 7) * 5.2,
-      vz: Math.sin(ang) * spd,
-    });
-  }
+  group.add(base, pole, finial, cloth);
 
-  const smokeSprites: Array<{ sprite: THREE.Sprite; mat: THREE.SpriteMaterial; vx: number; vy: number; vz: number; sc: number }> = [];
-  for (let i = 0; i < 18; i++) {
-    const mat = new THREE.SpriteMaterial({
-      map: blastSmokeTex,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    });
-    const sprite = new THREE.Sprite(mat);
-    blastGroup.add(sprite);
-    const ang = (i / 18) * Math.PI * 2 + seeded(i, 11) * 0.5;
-    const spd = 0.8 + seeded(i, 13) * 2.2;
-    smokeSprites.push({
-      sprite,
-      mat,
-      vx: Math.cos(ang) * spd,
-      vy: 2.8 + seeded(i, 15) * 4.4,
-      vz: Math.sin(ang) * spd,
-      sc: 2.4 + seeded(i, 19) * 2.6,
-    });
-  }
+  const updateWind = (phase: number) => {
+    const pos = clothGeo.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i);
+      const py = pos.getY(i);
+      const t = clamp(px / flagWidth, 0, 1);
+      pos.setZ(i, Math.sin(px * 1.4 - phase * 4.2 + py * 0.4) * 0.42 * t);
+    }
+    pos.needsUpdate = true;
+    clothGeo.computeVertexNormals();
+  };
 
-  // 2. Tank Tread Dust (for all 6 front enemy tanks behind frontline jawans)
-  const tankDust: Array<{ sprite: THREE.Sprite; mat: THREE.SpriteMaterial; phase: number; tankIdx: number }> = [];
-  for (let tIdx = 0; tIdx < tankCount; tIdx++) {
-    for (let i = 0; i < 5; i++) {
-      const mat = new THREE.SpriteMaterial({
-        map: mittiTex,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      });
-      const sprite = new THREE.Sprite(mat);
-      group.add(sprite);
-      tankDust.push({ sprite, mat, phase: i / 5, tankIdx: tIdx });
+  return { group, updateWind };
+}
+
+export function createStandingMissileLauncher(serial: string, scale = 3.0): THREE.Group {
+  const root = new THREE.Group();
+  root.name = `StandingMissile_${serial}`;
+
+  const padMat = new THREE.MeshStandardMaterial({ color: "#2B302C", roughness: 0.85, metalness: 0.5 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: "#4D544A", roughness: 0.8, metalness: 0.45 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.65 });
+
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.55, 2.4), padMat);
+  pad.position.y = 0.275;
+  pad.castShadow = true;
+  pad.receiveShadow = true;
+  pad.add(new THREE.LineSegments(new THREE.EdgesGeometry(pad.geometry), inkLine));
+
+  const erector = new THREE.Mesh(new THREE.BoxGeometry(0.62, 3.6, 0.52), accentMat);
+  erector.position.set(0, 1.9, -0.78);
+  erector.castShadow = true;
+  erector.add(new THREE.LineSegments(new THREE.EdgesGeometry(erector.geometry), inkLine));
+
+  const missile: MissileHandle = createMissile({
+    serial,
+    isFiring: false,
+    inkOutlines: true,
+    scale,
+  });
+  // Rotate +PI/2 around X so missile nose (-Z) points straight UP (+Y)
+  missile.group.rotation.x = Math.PI / 2;
+  missile.group.position.set(0, 1.2 * scale + 0.55, 0.08);
+
+  root.add(pad, erector, missile.group);
+  return root;
+}
+
+export interface Agni5Handle {
+  group: THREE.Group;
+  update: (frame: number) => void;
+}
+
+export function createAgni5Launcher(): Agni5Handle {
+  const root = new THREE.Group();
+  root.name = "Agni5Launcher";
+
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.72 });
+  const chassisMat = new THREE.MeshStandardMaterial({ color: "#3C462A", roughness: 0.84, metalness: 0.38 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: "#272C26", roughness: 0.75, metalness: 0.65 });
+  const saffronMat = new THREE.MeshStandardMaterial({
+    color: "#FF9933",
+    emissive: "#FF7A00",
+    emissiveIntensity: 0.45,
+    roughness: 0.4,
+  });
+
+  // Heavy mobile TEL bed
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 5.2), chassisMat);
+  bed.position.y = 0.65;
+  bed.castShadow = true;
+  bed.receiveShadow = true;
+  bed.add(new THREE.LineSegments(new THREE.EdgesGeometry(bed.geometry), inkLine));
+
+  // Heavy tires
+  const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.44, 14);
+  wheelGeo.rotateZ(Math.PI / 2);
+  for (const wx of [-1.72, 1.72]) {
+    for (const wz of [-1.8, 0, 1.8]) {
+      const w = new THREE.Mesh(wheelGeo, steelMat);
+      w.position.set(wx, 0.55, wz);
+      w.castShadow = true;
+      root.add(w);
     }
   }
 
-  // 3. Fighter Jet Contrails (scaled for 30fps)
-  const jetTrails: Array<Array<{ sprite: THREE.Sprite; mat: THREE.SpriteMaterial; ageFrames: number }>> = [];
-  for (let j = 0; j < jetCount; j++) {
-    const trail: Array<{ sprite: THREE.Sprite; mat: THREE.SpriteMaterial; ageFrames: number }> = [];
-    for (let i = 0; i < 16; i++) {
-      const mat = new THREE.SpriteMaterial({
-        map: contrailTex,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      });
-      const sprite = new THREE.Sprite(mat);
-      group.add(sprite);
-      trail.push({ sprite, mat, ageFrames: i * 1.75 });
-    }
-    jetTrails.push(trail);
+  // Launch collar + glowing lock ring
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.9, 16), steelMat);
+  collar.position.set(0, 1.4, 0);
+  collar.add(new THREE.LineSegments(new THREE.EdgesGeometry(collar.geometry), inkLine));
+
+  const lockRing = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.08, 10, 28), saffronMat);
+  lockRing.rotation.x = Math.PI / 2;
+  lockRing.position.set(0, 1.88, 0);
+
+  // Towering Agni-5 ICBM
+  const missile = createMissile({
+    serial: "AGNI-5",
+    isFiring: false,
+    inkOutlines: true,
+    scale: 3.7,
+  });
+  missile.group.rotation.x = Math.PI / 2;
+  missile.group.position.set(0, 5.8, 0);
+
+  // Support gantry crane arm
+  const gantry = new THREE.Mesh(new THREE.BoxGeometry(0.65, 6.2, 0.65), steelMat);
+  gantry.position.set(-1.35, 3.8, -0.7);
+  gantry.castShadow = true;
+  gantry.add(new THREE.LineSegments(new THREE.EdgesGeometry(gantry.geometry), inkLine));
+
+  root.add(bed, collar, lockRing, missile.group, gantry);
+
+  return {
+    group: root,
+    update: (frame: number) => {
+      const pulse = 0.5 + 0.5 * Math.sin(frame * 0.22);
+      saffronMat.emissiveIntensity = frame >= 1113 && frame <= 1390 ? 0.5 + pulse * 0.8 : 0.25;
+      lockRing.scale.setScalar(1.0 + (frame >= 1113 ? pulse * 0.06 : 0));
+    },
+  };
+}
+
+export interface IncomingExplosionHandle {
+  group: THREE.Group;
+  update: (frame: number) => void;
+}
+
+/**
+ * Scene 1 incoming missile arcing down behind Hero @indiakifauj and detonating at frame 132.
+ */
+export function createIncomingExplosionRig(): IncomingExplosionHandle {
+  const root = new THREE.Group();
+  root.name = "BehindHeroExplosionRig";
+
+  const incoming = createMissile({
+    serial: "HOSTILE",
+    isFiring: true,
+    plumeIntensity: 1.3,
+    inkOutlines: true,
+    scale: 1.35,
+  });
+  root.add(incoming.group);
+
+  const explosionGroup = new THREE.Group();
+  explosionGroup.position.set(-1.5, 0.4, -3.8);
+  root.add(explosionGroup);
+
+  const coreMat = new THREE.MeshBasicMaterial({ color: "#FFF7CC", transparent: true, opacity: 1 });
+  const fireMat = new THREE.MeshBasicMaterial({ color: "#FF6B1A", transparent: true, opacity: 0.95 });
+  const redMat = new THREE.MeshBasicMaterial({ color: "#DC2626", transparent: true, opacity: 0.9 });
+  const smokeMat = new THREE.MeshStandardMaterial({ color: "#272320", roughness: 0.95, transparent: true, opacity: 0.9 });
+  const ringMat = new THREE.MeshBasicMaterial({ color: "#FDBA74", transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+
+  const coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 1), coreMat);
+  const fireMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), fireMat);
+  const redMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2, 1), redMat);
+  const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.45, 28), ringMat);
+  ringMesh.rotation.x = -Math.PI / 2;
+
+  const smokePuffs: THREE.Mesh[] = [];
+  for (let i = 0; i < 8; i++) {
+    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 0), smokeMat);
+    const a = (i / 8) * Math.PI * 2;
+    puff.position.set(Math.cos(a) * 1.1, 0.8 + (i % 3) * 0.7, Math.sin(a) * 1.1);
+    explosionGroup.add(puff);
+    smokePuffs.push(puff);
   }
 
-  const update = (
-    frame: number,
-    enemyJetPosFns: ReadonlyArray<(f: number) => THREE.Vector3 | null>,
-    enemyTankDustPositions: ReadonlyArray<THREE.Vector3>
-  ) => {
-    // Scene 1 Explosion (frames 132..237 @ 30fps = 3.5s)
-    if (frame >= MISSILE_IMPACT_FRAME && frame < MISSILE_IMPACT_FRAME + 105) {
-      blastGroup.visible = true;
-      const dt = (frame - MISSILE_IMPACT_FRAME) / DAY4_INDIA_FPS; // seconds since impact
-      const flashU = clamp(1 - dt / 0.45, 0, 1);
-      blastLight.intensity = flashU * 16.0;
-      coreMesh.visible = flashU > 0.02;
-      coreMesh.scale.setScalar(0.6 + (1 - flashU) * 3.8);
-      coreMat.opacity = flashU * 0.95;
+  explosionGroup.add(coreMesh, fireMesh, redMesh, ringMesh);
 
-      const ringU = clamp(dt / 0.75, 0, 1);
-      shockRing.visible = ringU < 0.98;
-      shockRing.scale.setScalar(0.8 + ringU * 10.0);
-      ringMat.opacity = (1 - ringU) * 0.88;
+  const update = (frame: number) => {
+    // Incoming missile flight: frames 62..132
+    if (frame >= 62 && frame < 132) {
+      incoming.group.visible = true;
+      const u = (frame - 62) / 70;
+      const sx = -10.5;
+      const sy = 15.0;
+      const sz = -25.0;
+      const ex = -1.5;
+      const ey = 0.55;
+      const ez = -3.8;
+      const px = sx + (ex - sx) * u;
+      const py = sy + (ey - sy) * (u * u * 0.7 + u * 0.3);
+      const pz = sz + (ez - sz) * u;
+      incoming.group.position.set(px, py, pz);
+      incoming.group.lookAt(ex, ey, ez);
+      incoming.setState({ isFiring: true, plumeIntensity: 1.4, plumePhase: frame * 0.3 });
+    } else {
+      incoming.group.visible = false;
+    }
 
-      for (const fs of fireSprites) {
-        const life = clamp(1 - dt / 1.15, 0, 1);
-        fs.sprite.position.set(fs.vx * dt, 0.5 + fs.vy * dt - 1.8 * dt * dt, fs.vz * dt);
-        fs.sprite.scale.setScalar(1.6 + dt * 3.4);
-        fs.mat.opacity = life * 0.92;
-      }
+    // Crisp explosion behind Hero: frames 132..205
+    if (frame >= 132 && frame <= 205) {
+      explosionGroup.visible = true;
+      const dt = (frame - 132) / 73;
+      const pop = dt < 0.14 ? dt / 0.14 : 1.0;
+      const fade = clamp(1 - Math.max(0, dt - 0.35) / 0.65, 0, 1);
 
-      for (const ss of smokeSprites) {
-        const life = clamp(1 - dt / 2.8, 0, 1);
-        const rise = Math.pow(dt, 0.75);
-        ss.sprite.position.set(ss.vx * rise, 0.8 + ss.vy * rise, ss.vz * rise);
-        ss.sprite.scale.setScalar(ss.sc * (0.7 + rise * 1.4));
-        ss.mat.opacity = life * 0.8;
+      coreMesh.scale.setScalar((0.6 + pop * 1.5) * fade);
+      coreMat.opacity = clamp(1.0 - dt * 1.8, 0, 1);
+
+      fireMesh.scale.setScalar(0.7 + pop * 1.85 + dt * 0.6);
+      fireMat.opacity = fade * 0.95;
+
+      redMesh.scale.setScalar(0.8 + pop * 2.1 + dt * 0.8);
+      redMesh.position.y = dt * 2.2;
+      redMat.opacity = fade * 0.88;
+
+      ringMesh.scale.setScalar(0.8 + dt * 6.5);
+      ringMat.opacity = clamp(1.0 - dt * 2.2, 0, 1);
+
+      smokeMat.opacity = fade * 0.88;
+      for (let i = 0; i < smokePuffs.length; i++) {
+        const a = (i / smokePuffs.length) * Math.PI * 2;
+        smokePuffs[i].position.set(
+          Math.cos(a) * (1.0 + dt * 3.4),
+          0.7 + dt * (3.2 + (i % 3) * 1.1),
+          Math.sin(a) * (1.0 + dt * 3.4)
+        );
+        smokePuffs[i].scale.setScalar((0.8 + dt * 1.6) * Math.max(0.2, fade));
       }
     } else {
-      blastGroup.visible = false;
-    }
-
-    // Tank tread dust active during enemy pans (S2, S4, S6A @ 30fps)
-    const dustActive =
-      (frame >= CUTS.S2_START - 5 && frame < CUTS.S3_START + 10) ||
-      (frame >= CUTS.S4_START - 5 && frame < CUTS.S5_START + 10) ||
-      (frame >= CUTS.S6_START - 5 && frame < 1490);
-    for (let i = 0; i < tankDust.length; i++) {
-      const td = tankDust[i];
-      const pos = enemyTankDustPositions[td.tankIdx];
-      if (!pos || !dustActive) {
-        td.mat.opacity = 0;
-        continue;
-      }
-      const cycle = (frame / 32 + td.phase) % 1;
-      td.sprite.position.set(
-        pos.x + (i % 2 === 0 ? -1.15 : 1.15) + Math.sin(i * 2.1) * 0.35,
-        pos.y + 0.35 + cycle * 1.45,
-        pos.z - 1.6 - cycle * 1.5
-      );
-      td.sprite.scale.setScalar(0.95 + cycle * 1.85);
-      td.mat.opacity = Math.sin(cycle * Math.PI) * 0.56;
-    }
-
-    // Enemy Jet Contrails
-    for (let j = 0; j < jetTrails.length; j++) {
-      const trail = jetTrails[j];
-      const posFn = enemyJetPosFns[j];
-      if (!posFn) continue;
-      for (let i = 0; i < trail.length; i++) {
-        const jt = trail[i];
-        const pos = posFn(frame - jt.ageFrames);
-        if (!pos) {
-          jt.mat.opacity = 0;
-          continue;
-        }
-        const ageNorm = i / trail.length;
-        jt.sprite.position.set(
-          pos.x + (seeded(i, 61 + j) - 0.5) * 0.24 * ageNorm,
-          pos.y + (seeded(i, 63 + j) - 0.5) * 0.16 * ageNorm + ageNorm * 0.2,
-          pos.z + (seeded(i, 65 + j) - 0.5) * 0.24 * ageNorm
-        );
-        jt.sprite.scale.setScalar(0.95 + ageNorm * 2.45);
-        jt.mat.opacity = (1 - ageNorm) * 0.65;
-      }
+      explosionGroup.visible = false;
     }
   };
 
-  const dispose = () => {
-    mittiTex.dispose();
-    contrailTex.dispose();
-    fireTex.dispose();
-    blastSmokeTex.dispose();
-    coreGeo.dispose();
-    coreMat.dispose();
-    ringGeo.dispose();
-    ringMat.dispose();
-    for (const fs of fireSprites) fs.mat.dispose();
-    for (const ss of smokeSprites) ss.mat.dispose();
-    for (const td of tankDust) td.mat.dispose();
-    for (const tr of jetTrails) {
-      for (const jt of tr) jt.mat.dispose();
-    }
-  };
+  update(0);
+  return { group: root, update };
+}
 
-  return { group, update, dispose };
+export function createSecretFileProp(): THREE.Group {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 320;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = "#1E2228";
+  ctx.fillRect(0, 0, 256, 320);
+
+  // Manila-gold inner file card
+  ctx.fillStyle = "#F5E1A4";
+  ctx.fillRect(14, 16, 228, 288);
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 16, 228, 288);
+
+  // Red TOP SECRET header banner
+  ctx.fillStyle = "#DC2626";
+  ctx.fillRect(28, 34, 200, 44);
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(28, 34, 200, 44);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 24px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("TOP SECRET", 128, 56);
+
+  // Bold Golden "?" emblem
+  ctx.fillStyle = "#111111";
+  ctx.beginPath();
+  ctx.arc(128, 178, 64, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#FACC15";
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  ctx.fillStyle = "#FACC15";
+  ctx.font = "bold 92px sans-serif";
+  ctx.fillText("?", 128, 186);
+
+  ctx.fillStyle = "#111111";
+  ctx.font = "bold 18px monospace";
+  ctx.fillText("FILE #333-G", 128, 276);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+
+  const group = new THREE.Group();
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.58, 0.04),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.15, emissive: "#422A00", emissiveIntensity: 0.35 })
+  );
+  box.add(new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: "#111111" })));
+  group.add(box);
+  return group;
+}
+
+export function createCrowdSilhouetteTexture(side: "india" | "enemy"): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d")!;
+
+  const uniform = side === "india" ? "#556440" : "#3E453B";
+  const gear = side === "india" ? "#344123" : "#252A23";
+  const ink = "#111111";
+
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 6;
+  ctx.lineJoin = "round";
+
+  // Legs
+  ctx.fillStyle = uniform;
+  ctx.fillRect(38, 146, 18, 88);
+  ctx.strokeRect(38, 146, 18, 88);
+  ctx.fillRect(72, 146, 18, 88);
+  ctx.strokeRect(72, 146, 18, 88);
+
+  // Torso
+  ctx.fillRect(32, 76, 64, 74);
+  ctx.strokeRect(32, 76, 64, 74);
+
+  // Head + helmet/beret
+  ctx.fillStyle = gear;
+  ctx.beginPath();
+  ctx.arc(64, 48, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Diagonal rifle silhouette
+  ctx.strokeStyle = "#181A18";
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(22, 118);
+  ctx.lineTo(106, 82);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }

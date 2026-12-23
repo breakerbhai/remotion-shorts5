@@ -1,245 +1,332 @@
-// 7-Scene High-Contrast War-Room HUD, Film Grain & Focus-Blur Layer for Day4IndiaKiFauj (2160 frames @ 30fps, 1080x1920):
-// - Shallow-DoF radial background blur centered on Hero / Golden Jasoos / Agni-5
-// - Dynamic Teal-Navy vs Crimson-Amber cinematic color grade, deep vignette & subtle film grain
-// - Red strobe EMERGENCY! EMERGENCY! + missile impact flash
-// - 1 Lakh Threat Tactical Radar HUD
-// - Crisp projected "GOLDEN JASOOS" badge + glowing Top Secret File icon directly above @gumnaam_a_333
-// - China + Pakistan + USA 3-flags alert HUD
-// - 15,000 / 25,000 Counter + Follow / Share / Red-Heart HUD + Agni-5 lock preview
-// - Face-Off (15,000 vs 1,00,000+) & glowing "?" secret file cliffhanger
-// - 2-Option Poll + JAI HIND! close
+// CLEAN REBUILD: DAY 4 CRISP ZERO-BLUR OVERLAYS
+// STRICT ZERO BLUR: No backdropFilter, no CSS blur(), no radial blur overlays anywhere.
+// Sharp comic-ink HUD badges (#111111 outlines + hard shadows), crisp vector flags,
+// Golden Jasoos badge locked directly above @gumnaam_a_333, Top Secret File icon,
+// 15,000/25,000 Agni-5 HUD, Follow/Share/Heart CTA, glowing "?" file, 2-option Poll & JAI HIND!
+
 import React from "react";
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import {
-  CUTS,
-  JASOOS_POS,
-  MISSILE_IMPACT_FRAME,
-  VIDEO_HEIGHT,
-  VIDEO_WIDTH,
+  DAY4_INDIA_WIDTH,
+  DAY4_INDIA_HEIGHT,
   day4Camera,
-  getDay4GroundHeight,
-  getFocusBlurAt,
-  jasoosPosAt,
+  getDay4Scene,
+  getActiveSubtitle,
 } from "./timeline";
 
-// Subtle 160x160 SVG fractal noise pattern for cinematic film grain (zero runtime CPU cost)
-const FILM_GRAIN_SVG = `url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E")`;
+const INK = "#111111";
 
-function projectToScreenPct(
-  camState: ReturnType<typeof day4Camera>,
-  worldPt: readonly [number, number, number]
-): { xPct: number; yPct: number; visible: boolean } {
-  const cam = new THREE.PerspectiveCamera(camState.fov, VIDEO_WIDTH / VIDEO_HEIGHT, 0.1, 1800);
-  const cp = new THREE.Vector3(...camState.pos);
-  const tp = new THREE.Vector3(...camState.target);
-  const fwd = tp.clone().sub(cp).normalize();
-  const up = new THREE.Vector3(0, 1, 0).applyAxisAngle(fwd, THREE.MathUtils.degToRad(camState.roll));
-  cam.position.copy(cp);
-  cam.up.copy(up);
-  cam.lookAt(tp);
-  cam.updateProjectionMatrix();
+const cardStyle = (bg: string, accent = INK): React.CSSProperties => ({
+  backgroundColor: bg,
+  border: `4px solid ${accent}`,
+  boxShadow: "6px 6px 0px #111111",
+  borderRadius: 14,
+});
+
+function projectWorldPoint(
+  worldPos: [number, number, number],
+  frame: number
+): { x: number; y: number } {
+  const camState = day4Camera(frame);
+  const cam = new THREE.PerspectiveCamera(
+    camState.fov,
+    DAY4_INDIA_WIDTH / DAY4_INDIA_HEIGHT,
+    0.1,
+    300
+  );
+  cam.position.set(...camState.position);
+  cam.lookAt(...camState.lookAt);
   cam.updateMatrixWorld();
 
-  const v = new THREE.Vector3(worldPt[0], worldPt[1], worldPt[2]).project(cam);
+  const v = new THREE.Vector3(...worldPos).project(cam);
   return {
-    xPct: (v.x * 0.5 + 0.5) * 100,
-    yPct: (-v.y * 0.5 + 0.5) * 100,
-    visible: v.z > 0 && v.z < 1 && Math.abs(v.x) <= 1.15 && Math.abs(v.y) <= 1.15,
+    x: (v.x * 0.5 + 0.5) * DAY4_INDIA_WIDTH,
+    y: (-v.y * 0.5 + 0.5) * DAY4_INDIA_HEIGHT,
   };
 }
 
-export const Overlays: React.FC = () => {
+const ChinaFlagSvg: React.FC<{ width?: number; height?: number }> = ({
+  width = 56,
+  height = 38,
+}) => (
+  <svg width={width} height={height} viewBox="0 0 60 40" style={{ border: "2px solid #111111", borderRadius: 4 }}>
+    <rect width="60" height="40" fill="#DE2910" />
+    <polygon points="10,5 11.8,10.5 17.5,10.5 12.9,13.8 14.6,19.2 10,15.8 5.4,19.2 7.1,13.8 2.5,10.5 8.2,10.5" fill="#FFDE00" />
+    <circle cx="21" cy="6" r="1.8" fill="#FFDE00" />
+    <circle cx="24" cy="11" r="1.8" fill="#FFDE00" />
+    <circle cx="24" cy="17" r="1.8" fill="#FFDE00" />
+    <circle cx="21" cy="21" r="1.8" fill="#FFDE00" />
+  </svg>
+);
+
+const PakistanFlagSvg: React.FC<{ width?: number; height?: number }> = ({
+  width = 56,
+  height = 38,
+}) => (
+  <svg width={width} height={height} viewBox="0 0 60 40" style={{ border: "2px solid #111111", borderRadius: 4 }}>
+    <rect width="16" height="40" fill="#FFFFFF" />
+    <rect x="16" width="44" height="40" fill="#0E6B38" />
+    <circle cx="38" cy="20" r="10" fill="#FFFFFF" />
+    <circle cx="41" cy="18" r="8.5" fill="#0E6B38" />
+    <polygon points="44,12 45.2,15.2 48.5,15.2 45.9,17.1 46.9,20.2 44,18.3 41.1,20.2 42.1,17.1 39.5,15.2 42.8,15.2" fill="#FFFFFF" />
+  </svg>
+);
+
+const UsaFlagSvg: React.FC<{ width?: number; height?: number }> = ({
+  width = 56,
+  height = 38,
+}) => (
+  <svg width={width} height={height} viewBox="0 0 60 40" style={{ border: "2px solid #111111", borderRadius: 4 }}>
+    <rect width="60" height="40" fill="#FFFFFF" />
+    {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+      <rect key={i} y={i * 6.15} width="60" height="3.1" fill="#B22234" />
+    ))}
+    <rect width="26" height="21.5" fill="#0A3161" />
+    {[5, 11, 17, 22].map((cx) =>
+      [4, 10, 16].map((cy) => (
+        <circle key={`${cx}_${cy}`} cx={cx} cy={cy} r="1.4" fill="#FFFFFF" />
+      ))
+    )}
+  </svg>
+);
+
+const TopSecretFileSvg: React.FC<{ size?: number; question?: boolean }> = ({
+  size = 64,
+  question = false,
+}) => (
+  <svg width={size} height={size} viewBox="0 0 64 64">
+    <path
+      d="M6 14 L24 14 L30 20 L58 20 L58 54 L6 54 Z"
+      fill="#FACC15"
+      stroke="#111111"
+      strokeWidth="4"
+      strokeLinejoin="round"
+    />
+    <rect x="10" y="24" width="44" height="26" rx="3" fill="#FFFBEB" stroke="#111111" strokeWidth="3" />
+    {question ? (
+      <text
+        x="32"
+        y="44"
+        textAnchor="middle"
+        fontSize="24"
+        fontWeight="900"
+        fill="#DC2626"
+        fontFamily="sans-serif"
+      >
+        ?
+      </text>
+    ) : (
+      <>
+        <rect x="15" y="29" width="34" height="9" fill="#DC2626" />
+        <text
+          x="32"
+          y="36"
+          textAnchor="middle"
+          fontSize="6.8"
+          fontWeight="900"
+          fill="#FFFFFF"
+          fontFamily="sans-serif"
+        >
+          SECRET
+        </text>
+        <line x1="16" y1="43" x2="48" y2="43" stroke="#111111" strokeWidth="2.5" />
+      </>
+    )}
+  </svg>
+);
+
+export const Day4Overlays: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const camState = day4Camera(frame);
-  const focus = getFocusBlurAt(frame);
-  const focusProj = focus.active ? projectToScreenPct(camState, focus.worldPoint) : null;
+  const scene = getDay4Scene(frame);
+  const subtitle = getActiveSubtitle(frame);
 
-  const inS1 = frame >= CUTS.S1_START && frame < CUTS.S2_START;
-  const inS2 = frame >= CUTS.S2_START && frame < CUTS.S3_START;
-  const inS3 = frame >= CUTS.S3_START && frame < CUTS.S4_START;
-  const inS4 = frame >= CUTS.S4_START && frame < CUTS.S5_START;
-  const inS5 = frame >= CUTS.S5_START && frame < CUTS.S6_START;
-  const inS6 = frame >= CUTS.S6_START && frame < CUTS.S7_START;
-  const inS7 = frame >= CUTS.S7_START;
+  // Project Golden Jasoos head top [2.8, 2.02, 0.8] for crisp overhead badge alignment in Scene 3
+  const jasoosScreen = projectWorldPoint([2.8, 2.02, 0.8], frame);
+  const jasoosBadgeX = Math.max(220, Math.min(860, jasoosScreen.x));
+  const jasoosBadgeY = Math.max(150, Math.min(480, jasoosScreen.y - 135));
 
-  const s1Pop = spring({ frame, fps, config: { damping: 13, stiffness: 210 } });
-  const s2Pop = spring({ frame: Math.max(0, frame - CUTS.S2_START), fps, config: { damping: 13, stiffness: 185 } });
-  const s3Pop = spring({ frame: Math.max(0, frame - CUTS.S3_START), fps, config: { damping: 12, stiffness: 190 } });
-  const s4Pop = spring({ frame: Math.max(0, frame - CUTS.S4_START), fps, config: { damping: 12, stiffness: 200 } });
-  const s5Pop = spring({ frame: Math.max(0, frame - CUTS.S5_START), fps, config: { damping: 12, stiffness: 195 } });
-  const s6Pop = spring({ frame: Math.max(0, frame - CUTS.S6_START), fps, config: { damping: 13, stiffness: 185 } });
-  const s7Pop = spring({ frame: Math.max(0, frame - CUTS.S7_START), fps, config: { damping: 13, stiffness: 190 } });
-
-  // Missile impact flash in Scene 1 (30fps: frame 132..147)
-  const impactFlash =
-    frame >= MISSILE_IMPACT_FRAME && frame < MISSILE_IMPACT_FRAME + 15
-      ? Math.pow(1 - (frame - MISSILE_IMPACT_FRAME) / 15, 1.8) * 0.78
-      : 0;
-
-  const inS6Cliffhanger = frame >= 1578 && frame < CUTS.S7_START;
-
-  // Red strobe on emergencies & threats (30fps phase)
-  const redStrobe = inS1
-    ? 0.14 + 0.22 * Math.abs(Math.sin(frame * 0.5))
-    : inS2
-      ? 0.08 + 0.14 * Math.abs(Math.sin(frame * 0.42))
-      : inS4
-        ? 0.12 + 0.18 * Math.abs(Math.sin(frame * 0.48))
-        : inS6Cliffhanger
-          ? 0.2 + 0.1 * Math.sin(frame * 0.3)
-          : 0;
-
-  const radarAngle = (frame * 5.6) % 360;
-  const indiaTargetCount = 15000;
-  const targetPct = Math.min(100, (indiaTargetCount / 25000) * 100);
-  const progressFill = inS5
-    ? interpolate(frame, [CUTS.S5_START + 10, CUTS.S5_START + 90], [0, targetPct], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-      })
-    : targetPct;
-  const agniPop = spring({ frame: Math.max(0, frame - 1245), fps, config: { damping: 12, stiffness: 205 } });
-
-  const showJai = frame >= 1980;
-  const jaiPop = spring({ frame: Math.max(0, frame - 1980), fps, config: { damping: 12, stiffness: 195 } });
-  const sweepX = showJai
-    ? interpolate(frame, [1980, CUTS.S7_END], [-45, 135], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
-    : -45;
-  const commentBlink = Math.sin(frame * 0.45) > -0.25 ? 1 : 0.35;
-
-  // Projected screen coordinate directly above Golden Jasoos (@gumnaam_a_333)
-  const showJasoosOverlay = (frame >= 522 && frame < CUTS.S4_START) || inS6Cliffhanger;
-  const jp = jasoosPosAt(frame) ?? JASOOS_POS;
-  const jGround = getDay4GroundHeight(jp[0], jp[1]);
-  const jasoosBadgeProj = showJasoosOverlay ? projectToScreenPct(camState, [jp[0], jGround + 2.52, jp[1]]) : null;
-
-  const blurMask =
-    focus.active && focusProj?.visible
-      ? `radial-gradient(ellipse ${focus.clearRadiusPct * 1.4}% ${focus.clearRadiusPct}% at ${focusProj.xPct.toFixed(1)}% ${focusProj.yPct.toFixed(1)}%, transparent 0%, transparent 50%, rgba(0,0,0,0.84) 80%, black 100%)`
-      : undefined;
-
-  const enemyGrade = inS1 || inS2 || inS4 || inS6;
-  const grainOffsetX = ((frame * 37) % 160);
-  const grainOffsetY = ((frame * 53) % 160);
+  const alertFlash = frame % 16 < 8;
+  const pulseScale = 1 + Math.sin(frame * 0.25) * 0.035;
 
   return (
-    <AbsoluteFill style={{ pointerEvents: "none" }}>
-      {/* Focus-Only Shallow Depth-of-Field Background Blur (native 1080x1920) */}
-      {focus.active && focusProj?.visible && blurMask && (
-        <AbsoluteFill
-          style={{
-            backdropFilter: `blur(${focus.blurPx}px)`,
-            WebkitBackdropFilter: `blur(${focus.blurPx}px)`,
-            maskImage: blurMask,
-            WebkitMaskImage: blurMask,
-          }}
-        />
+    <AbsoluteFill style={{ pointerEvents: "none", fontFamily: "Impact, Arial Black, sans-serif" }}>
+      {/* Top Series Tag */}
+      <div
+        style={{
+          position: "absolute",
+          top: 52,
+          left: 44,
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "8px 18px",
+          ...cardStyle("#111111", "#FF9933"),
+          boxShadow: "4px 4px 0px #FF9933",
+        }}
+      >
+        <span style={{ color: "#FF9933", fontSize: 24, fontWeight: 900, letterSpacing: 1.5 }}>
+          DAY 4
+        </span>
+        <span style={{ color: "#FFFFFF", fontSize: 22, fontWeight: 800, letterSpacing: 1 }}>
+          INDIA KI FAUJ
+        </span>
+      </div>
+
+      {/* SCENE 1: EMERGENCY ALERT + BLAST IMPACT RAYS */}
+      {scene.id === "hook_missile" && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 140,
+              left: "50%",
+              transform: `translateX(-50%) scale(${pulseScale})`,
+              padding: "14px 36px",
+              ...cardStyle(alertFlash ? "#DC2626" : "#991B1B"),
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+            }}
+          >
+            <div
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: "50%",
+                backgroundColor: "#FACC15",
+                border: "3px solid #111111",
+              }}
+            />
+            <span
+              style={{
+                color: "#FFFFFF",
+                fontSize: 44,
+                fontWeight: 900,
+                letterSpacing: 3,
+                WebkitTextStroke: "1.5px #111111",
+              }}
+            >
+              EMERGENCY ALERT
+            </span>
+          </div>
+
+          {frame >= 132 && frame <= 146 && (
+            <svg
+              width={DAY4_INDIA_WIDTH}
+              height={DAY4_INDIA_HEIGHT}
+              viewBox="0 0 1080 1920"
+              style={{ position: "absolute", inset: 0 }}
+            >
+              {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => {
+                const rad = (deg * Math.PI) / 180;
+                const r1 = 220;
+                const r2 = 420;
+                return (
+                  <line
+                    key={deg}
+                    x1={540 + Math.cos(rad) * r1}
+                    y1={860 + Math.sin(rad) * r1}
+                    x2={540 + Math.cos(rad) * r2}
+                    y2={860 + Math.sin(rad) * r2}
+                    stroke="#FACC15"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                  />
+                );
+              })}
+            </svg>
+          )}
+        </>
       )}
 
-      {/* Dynamic Teal-Navy vs. Crimson-Amber Cinematic Color Grade */}
-      <AbsoluteFill
-        style={{
-          background: enemyGrade
-            ? "linear-gradient(180deg, rgba(14, 24, 42, 0.22) 0%, rgba(0,0,0,0) 42%, rgba(153, 27, 27, 0.20) 100%)"
-            : "linear-gradient(180deg, rgba(8, 30, 52, 0.24) 0%, rgba(0,0,0,0) 45%, rgba(234, 88, 12, 0.14) 100%)",
-          mixBlendMode: "soft-light",
-        }}
-      />
-
-      {/* Deep Cinematic Vignette */}
-      <AbsoluteFill
-        style={{
-          background:
-            "radial-gradient(ellipse 90% 80% at 50% 48%, rgba(0,0,0,0) 56%, rgba(4,8,16,0.62) 100%)",
-        }}
-      />
-
-      {/* Subtle Animated Film Grain */}
-      <AbsoluteFill
-        style={{
-          backgroundImage: FILM_GRAIN_SVG,
-          backgroundRepeat: "repeat",
-          backgroundSize: "160px 160px",
-          backgroundPosition: `${grainOffsetX}px ${grainOffsetY}px`,
-          opacity: 0.065,
-          mixBlendMode: "overlay",
-        }}
-      />
-
-      {/* Crisp Projected "GOLDEN JASOOS" Badge + Glowing Top Secret File hovering directly above @gumnaam_a_333 */}
-      {showJasoosOverlay && jasoosBadgeProj?.visible && (
+      {/* SCENE 2: ENEMY BORDER THREAT COUNTERS */}
+      {scene.id === "enemy_border" && (
         <div
           style={{
             position: "absolute",
-            left: `${jasoosBadgeProj.xPct}%`,
-            top: `${Math.max(18, Math.min(72, jasoosBadgeProj.yPct))}%`,
+            top: 132,
+            left: 44,
+            right: 44,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
+          <div
+            style={{
+              padding: "12px 32px",
+              ...cardStyle("#DC2626"),
+              color: "#FFFFFF",
+              fontSize: 42,
+              fontWeight: 900,
+              letterSpacing: 2,
+            }}
+          >
+            1,00,000+ ENEMY ARMY
+          </div>
+          {frame >= 275 && (
+            <div
+              style={{
+                padding: "8px 24px",
+                ...cardStyle("#18181B", "#EF4444"),
+                color: "#FACC15",
+                fontSize: 28,
+                fontWeight: 900,
+                letterSpacing: 1.5,
+              }}
+            >
+              {frame >= 365 ? "FIGHTER JETS OVERHEAD" : "6 TANKS · BALLISTIC MISSILES"}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SCENE 3: CRISP UNBLURRED GOLDEN JASOOS BADGE ABOVE @gumnaam_a_333 + TOP SECRET ICON */}
+      {scene.id === "golden_jasoos" && (
+        <div
+          style={{
+            position: "absolute",
+            left: jasoosBadgeX,
+            top: jasoosBadgeY,
             transform: "translate(-50%, -100%)",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 8,
+            gap: 10,
           }}
         >
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 12,
-              background: "linear-gradient(135deg, #FEF08A 0%, #F59E0B 55%, #B45309 100%)",
-              border: "4px solid #111111",
-              boxShadow: "0 0 28px rgba(250,204,21,0.92), 0 8px 18px rgba(0,0,0,0.75)",
-              borderRadius: 18,
-              padding: "9px 20px",
+              gap: 14,
+              padding: "12px 26px",
+              ...cardStyle("#FACC15"),
             }}
           >
-            <span style={{ fontSize: 24 }}>👑</span>
-            <div style={{ textAlign: "left", lineHeight: 1.1 }}>
-              <div
+            <TopSecretFileSvg size={54} />
+            <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.05 }}>
+              <span
                 style={{
-                  fontFamily: "Arial Black, Impact, sans-serif",
-                  fontSize: 22,
-                  fontWeight: 900,
                   color: "#111111",
-                  letterSpacing: 1.0,
+                  fontSize: 38,
+                  fontWeight: 900,
+                  letterSpacing: 1.5,
                 }}
               >
                 GOLDEN JASOOS
-              </div>
-              <div
+              </span>
+              <span
                 style={{
-                  fontFamily: "monospace",
-                  fontSize: 18,
+                  color: "#991B1B",
+                  fontSize: 24,
                   fontWeight: 900,
-                  color: "#7F1D1D",
+                  fontFamily: "monospace",
                 }}
               >
                 @gumnaam_a_333
-              </div>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                background: "#991B1B",
-                border: "3px solid #111111",
-                borderRadius: 10,
-                padding: "4px 10px",
-                boxShadow: `0 0 ${12 + 7 * Math.sin(frame * 0.36)}px rgba(250,204,21,0.95)`,
-              }}
-            >
-              <span style={{ fontSize: 18 }}>📁</span>
-              <span
-                style={{
-                  fontFamily: "Arial Black, sans-serif",
-                  fontSize: 14,
-                  fontWeight: 900,
-                  color: "#FEF08A",
-                }}
-              >
-                {inS6Cliffhanger ? "TOP SECRET ?" : "TOP SECRET"}
               </span>
             </div>
           </div>
@@ -247,700 +334,371 @@ export const Overlays: React.FC = () => {
             style={{
               width: 0,
               height: 0,
-              borderLeft: "11px solid transparent",
-              borderRight: "11px solid transparent",
-              borderTop: "14px solid #111111",
-              marginTop: -8,
+              borderLeft: "14px solid transparent",
+              borderRight: "14px solid transparent",
+              borderTop: "18px solid #111111",
+              marginTop: -10,
             }}
           />
         </div>
       )}
 
-      {/* Native 1080x1920 Tactical HUD Layer */}
-      <div
-        style={{
-          width: 1080,
-          height: 1920,
-          position: "relative",
-        }}
-      >
-        {/* Red Strobe Alert */}
-        {redStrobe > 0 && (
-          <AbsoluteFill
+      {/* SCENE 4: 3 ENEMY POWERS (CHINA + PAKISTAN + USA) + B-2 BOMBER */}
+      {scene.id === "three_powers" && (
+        <div
+          style={{
+            position: "absolute",
+            top: 132,
+            left: 36,
+            right: 36,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 14,
+          }}
+        >
+          <div
             style={{
-              boxShadow: `inset 0 0 140px rgba(239, 68, 68, ${redStrobe * 1.45})`,
-              background: `radial-gradient(circle at 50% 50%, rgba(220,38,38,0) 48%, rgba(220,38,38,${redStrobe}) 100%)`,
-            }}
-          />
-        )}
-
-        {/* Scene 1 Missile Impact Flash */}
-        {impactFlash > 0 && (
-          <AbsoluteFill
-            style={{
-              background: `radial-gradient(circle at 50% 45%, rgba(255,247,204,${impactFlash}) 0%, rgba(255,107,26,${impactFlash * 0.65}) 45%, rgba(0,0,0,0) 85%)`,
-            }}
-          />
-        )}
-
-        {/* Tactical Crimson Radar Grid Overlay on Enemy Scans (S2 & S4) */}
-        {(inS2 || inS4) && (
-          <AbsoluteFill
-            style={{
-              backgroundImage:
-                "linear-gradient(rgba(239,68,68,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.14) 1px, transparent 1px)",
-              backgroundSize: "90px 90px",
+              padding: "10px 28px",
+              ...cardStyle("#991B1B"),
+              color: "#FFFFFF",
+              fontSize: 36,
+              fontWeight: 900,
+              letterSpacing: 2,
             }}
           >
+            3 ENEMY POWERS UNITED
+          </div>
+          <div style={{ display: "flex", gap: 14, justifyContent: "center" }}>
             <div
               style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                width: 720,
-                height: 720,
-                marginLeft: -360,
-                marginTop: -360,
-                borderRadius: "50%",
-                border: "3px solid rgba(239,68,68,0.48)",
-                background: `conic-gradient(from ${radarAngle}deg, rgba(239,68,68,0.28) 0deg, rgba(239,68,68,0) 54deg, rgba(239,68,68,0) 360deg)`,
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 18px",
+                ...cardStyle("#1E293B"),
               }}
-            />
-          </AbsoluteFill>
-        )}
+            >
+              <ChinaFlagSvg />
+              <span style={{ color: "#FFFFFF", fontSize: 26, fontWeight: 900 }}>CHINA</span>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 18px",
+                ...cardStyle("#14532D"),
+              }}
+            >
+              <PakistanFlagSvg />
+              <span style={{ color: "#FFFFFF", fontSize: 26, fontWeight: 900 }}>PAK</span>
+            </div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 18px",
+                ...cardStyle(frame >= 930 ? "#DC2626" : "#1E3A8A"),
+                transform: `scale(${frame >= 930 ? pulseScale : 1})`,
+              }}
+            >
+              <UsaFlagSvg />
+              <span style={{ color: "#FACC15", fontSize: 28, fontWeight: 900 }}>USA</span>
+            </div>
+          </div>
+          {frame >= 943 && (
+            <div
+              style={{
+                padding: "8px 22px",
+                ...cardStyle("#111111", "#60A5FA"),
+                color: "#93C5FD",
+                fontSize: 26,
+                fontWeight: 900,
+                letterSpacing: 1.5,
+              }}
+            >
+              B-2 STEALTH BOMBER + DEFENSE SYSTEM
+            </div>
+          )}
+        </div>
+      )}
 
-        {/* SCENE 1 (0..180): EMERGENCY! EMERGENCY! */}
-        {inS1 && (
+      {/* SCENE 5: AGNI-5 & 15,000 / 25,000 + FOLLOW/SHARE/HEART CTA HUD */}
+      {scene.id === "agni5_cta" && (
+        <>
           <div
             style={{
               position: "absolute",
-              top: 112,
-              left: 52,
-              right: 52,
+              top: 132,
+              left: 44,
+              right: 44,
+              padding: "18px 26px",
+              ...cardStyle("#FFFDF5"),
               display: "flex",
-              justifyContent: "center",
-              transform: `scale(${s1Pop})`,
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ color: "#111111", fontSize: 32, fontWeight: 900 }}>
+                AGNI-5 UNLOCK TARGET
+              </span>
+              <span style={{ color: "#DC2626", fontSize: 34, fontWeight: 900 }}>
+                15,000 / 25,000
+              </span>
+            </div>
+            <div
+              style={{
+                width: "100%",
+                height: 30,
+                backgroundColor: "#E5E7EB",
+                border: "4px solid #111111",
+                borderRadius: 10,
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: "60%",
+                  height: "100%",
+                  background: "linear-gradient(90deg, #FF9933 0%, #16A34A 100%)",
+                  borderRight: "4px solid #111111",
+                }}
+              />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, fontWeight: 800 }}>
+              <span style={{ color: "#EA580C" }}>FAUJ STRENGTH: 15,000 JAWANS</span>
+              <span style={{ color: "#166534" }}>10,000 MORE TO GO!</span>
+            </div>
+          </div>
+
+          <div
+            style={{
+              position: "absolute",
+              bottom: 350,
+              left: "50%",
+              transform: `translateX(-50%) scale(${pulseScale})`,
+              display: "flex",
+              gap: 18,
             }}
           >
             <div
               style={{
-                background: "linear-gradient(135deg, #DC2626 0%, #450A0A 100%)",
-                border: "5px solid #111111",
-                boxShadow: "0 14px 32px rgba(0,0,0,0.78), inset 0 0 0 3px #FCA5A5",
-                borderRadius: 24,
-                padding: "16px 34px",
-                textAlign: "center",
+                padding: "14px 28px",
+                ...cardStyle("#FF9933"),
+                color: "#111111",
+                fontSize: 32,
+                fontWeight: 900,
               }}
             >
-              <div
-                style={{
-                  fontFamily: "Arial Black, Impact, sans-serif",
-                  fontSize: 44,
-                  fontWeight: 900,
-                  color: "#FFFFFF",
-                  letterSpacing: 1.5,
-                  textShadow: "0 4px 0 #111111",
-                }}
-              >
-                🚨 EMERGENCY! EMERGENCY!
-              </div>
-              <div
-                style={{
-                  fontFamily: "Arial Black, sans-serif",
-                  fontSize: 22,
-                  fontWeight: 900,
-                  color: "#FEF08A",
-                  letterSpacing: 2,
-                  marginTop: 4,
-                }}
-              >
-                {frame >= MISSILE_IMPACT_FRAME ? "💥 ENEMY MISSILE STRIKE AT BORDER!" : "INDIA KI FAUJ • DAY 4 ALERT"}
-              </div>
+              + FOLLOW
+            </div>
+            <div
+              style={{
+                padding: "14px 24px",
+                ...cardStyle("#DC2626"),
+                color: "#FFFFFF",
+                fontSize: 32,
+                fontWeight: 900,
+              }}
+            >
+              HEART
+            </div>
+            <div
+              style={{
+                padding: "14px 24px",
+                ...cardStyle("#16A34A"),
+                color: "#FFFFFF",
+                fontSize: 32,
+                fontWeight: 900,
+              }}
+            >
+              SHARE
             </div>
           </div>
-        )}
+        </>
+      )}
 
-        {/* SCENE 2 (180..450): 1 LAKH THREAT */}
-        {inS2 && (
-          <>
-            <div
-              style={{
-                position: "absolute",
-                top: 116,
-                left: 48,
-                right: 48,
-                display: "flex",
-                justifyContent: "center",
-                transform: `scale(${s2Pop})`,
-              }}
-            >
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #991B1B 0%, #090D16 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: "0 14px 32px rgba(0,0,0,0.8), inset 0 0 0 3px #F87171",
-                  borderRadius: 24,
-                  padding: "16px 32px",
-                  textAlign: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 42,
-                    fontWeight: 900,
-                    color: "#FACC15",
-                    letterSpacing: 1.5,
-                    textShadow: "0 4px 0 #111111",
-                  }}
-                >
-                  ⚠️ 1,00,000 ENEMY THREAT!
-                </div>
-                <div
-                  style={{
-                    fontFamily: "Arial, sans-serif",
-                    fontSize: 21,
-                    fontWeight: 800,
-                    color: "#FFFFFF",
-                    letterSpacing: 1.6,
-                    marginTop: 4,
-                  }}
-                >
-                  1 LAKH ARMY • TANKS & STANDING MISSILES
-                </div>
-              </div>
+      {/* SCENE 6: STANDOFF VS BAR & GLOWING "?" SECRET FILE */}
+      {scene.id === "standoff_secret" && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 132,
+              left: 44,
+              right: 44,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "14px 24px",
+              ...cardStyle("#18181B"),
+            }}
+          >
+            <div style={{ textAlign: "left" }}>
+              <div style={{ color: "#FF9933", fontSize: 34, fontWeight: 900 }}>15,000</div>
+              <div style={{ color: "#FFFFFF", fontSize: 20, fontWeight: 800 }}>INDIA ALONE</div>
             </div>
+            <div
+              style={{
+                padding: "8px 18px",
+                backgroundColor: "#FACC15",
+                color: "#111111",
+                border: "3px solid #111111",
+                borderRadius: 8,
+                fontSize: 30,
+                fontWeight: 900,
+              }}
+            >
+              VS
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ color: "#EF4444", fontSize: 34, fontWeight: 900 }}>1,00,000+</div>
+              <div style={{ color: "#FFFFFF", fontSize: 20, fontWeight: 800 }}>3 ENEMY POWERS</div>
+            </div>
+          </div>
 
+          {frame >= 1595 && (
             <div
               style={{
                 position: "absolute",
-                bottom: 290,
-                left: 72,
-                right: 72,
+                top: 300,
+                left: "50%",
+                transform: `translateX(-50%) scale(${pulseScale})`,
+                padding: "16px 30px",
+                ...cardStyle("#FFFBEB", "#FACC15"),
+                boxShadow: "0px 0px 0px 4px #111111, 8px 8px 0px #111111",
                 display: "flex",
-                justifyContent: "center",
+                alignItems: "center",
+                gap: 18,
               }}
             >
-              <div
-                style={{
-                  background: "rgba(9, 13, 22, 0.92)",
-                  border: "4px solid #EF4444",
-                  borderRadius: 18,
-                  padding: "12px 26px",
-                  textAlign: "center",
-                }}
-              >
-                <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 26, fontWeight: 900, color: "#FCA5A5" }}>
-                  ✈️ FIGHTER JETS & BALLISTIC MISSILES LOCKED
+              <TopSecretFileSvg size={76} question />
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span style={{ color: "#DC2626", fontSize: 24, fontWeight: 900 }}>
+                  KAL SAB PALAT DEGA
+                </span>
+                <span style={{ color: "#111111", fontSize: 36, fontWeight: 900 }}>
+                  AAKHIRI RAAZ: ?
                 </span>
               </div>
             </div>
-          </>
-        )}
+          )}
+        </>
+      )}
 
-        {/* SCENE 3 (450..774): GOLDEN JASOOS ENTRY (@gumnaam_a_333) */}
-        {inS3 && (
-          <>
+      {/* SCENE 7: 2-OPTION POLL & JAI HIND FINALE */}
+      {scene.id === "outro_poll" && (
+        <div
+          style={{
+            position: "absolute",
+            top: 132,
+            left: 44,
+            right: 44,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 16,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              padding: "18px 24px",
+              ...cardStyle("#FFFDF5"),
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <div style={{ color: "#111111", fontSize: 30, fontWeight: 900, textAlign: "center" }}>
+              APNA FAISLA COMMENT KARO!
+            </div>
             <div
               style={{
-                position: "absolute",
-                top: 116,
-                left: 48,
-                right: 48,
-                display: "flex",
-                justifyContent: "center",
-                transform: `scale(${s3Pop})`,
+                padding: "12px 18px",
+                ...cardStyle("#DBEAFE"),
+                color: "#1E3A8A",
+                fontSize: 28,
+                fontWeight: 900,
               }}
             >
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #78350F 0%, #FACC15 50%, #92400E 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: "0 14px 36px rgba(250,204,21,0.55), inset 0 0 0 3px #FFFBEB",
-                  borderRadius: 24,
-                  padding: "16px 32px",
-                  textAlign: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 40,
-                    fontWeight: 900,
-                    color: "#111111",
-                    letterSpacing: 1.5,
-                  }}
-                >
-                  👑 GOLDEN JASOOS RETURNS!
-                </div>
-                <div
-                  style={{
-                    fontFamily: "monospace",
-                    fontSize: 26,
-                    fontWeight: 900,
-                    color: "#7F1D1D",
-                    marginTop: 4,
-                  }}
-                >
-                  @gumnaam_a_333 • 📁 TOP SECRET INTEL
-                </div>
-              </div>
+              A: KISI DOST DESH KO BULAYEIN
             </div>
-
             <div
               style={{
-                position: "absolute",
-                bottom: 290,
-                left: 72,
-                right: 72,
-                display: "flex",
-                justifyContent: "center",
+                padding: "12px 18px",
+                ...cardStyle("#FFEDD5"),
+                color: "#9A3412",
+                fontSize: 28,
+                fontWeight: 900,
               }}
             >
-              <div
-                style={{
-                  background: "rgba(9, 13, 22, 0.94)",
-                  border: "4px solid #FACC15",
-                  borderRadius: 20,
-                  padding: "12px 26px",
-                  textAlign: "center",
-                }}
-              >
-                <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 26, fontWeight: 900, color: "#FEF08A" }}>
-                  📁 BORDER KE US PAAR SE KHUFIA KHABAR!
-                </span>
-              </div>
+              B: HUM AKELE HI KAAFI HAIN
             </div>
-          </>
-        )}
+          </div>
 
-        {/* SCENE 4 (774..1113): AMERICA REVEAL (3 ENEMY FLAGS + B-2 BOMBER) */}
-        {inS4 && (
-          <>
+          {frame >= 2050 && (
             <div
               style={{
-                position: "absolute",
-                top: 116,
-                left: 44,
-                right: 44,
-                display: "flex",
-                justifyContent: "center",
-                transform: `scale(${s4Pop})`,
+                marginTop: 12,
+                padding: "16px 46px",
+                background: "linear-gradient(180deg, #FF9933 0%, #FFFFFF 50%, #138808 100%)",
+                border: "5px solid #111111",
+                boxShadow: "8px 8px 0px #111111",
+                borderRadius: 16,
+                transform: `scale(${pulseScale})`,
+                color: "#000080",
+                fontSize: 64,
+                fontWeight: 900,
+                letterSpacing: 4,
               }}
             >
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #0F172A 0%, #991B1B 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: "0 14px 36px rgba(0,0,0,0.82), inset 0 0 0 3px #FACC15",
-                  borderRadius: 24,
-                  padding: "16px 30px",
-                  textAlign: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 42,
-                    fontWeight: 900,
-                    color: "#FFFFFF",
-                    letterSpacing: 1.5,
-                    textShadow: "0 4px 0 #111111",
-                  }}
-                >
-                  🚨 AMERICA AA RAHA HAI!
-                </div>
-                <div
-                  style={{
-                    fontFamily: "Arial Black, sans-serif",
-                    fontSize: 23,
-                    fontWeight: 900,
-                    color: "#FACC15",
-                    letterSpacing: 1.4,
-                    marginTop: 6,
-                  }}
-                >
-                  🇨🇳 CHINA + 🇵🇰 PAKISTAN + 🇺🇸 USA
-                </div>
-              </div>
+              JAI HIND!
             </div>
+          )}
+        </div>
+      )}
 
-            <div
-              style={{
-                position: "absolute",
-                bottom: 290,
-                left: 60,
-                right: 60,
-                display: "flex",
-                justifyContent: "center",
-              }}
-            >
-              <div
-                style={{
-                  background: "rgba(7, 13, 24, 0.94)",
-                  border: "4px solid #38BDF8",
-                  boxShadow: "0 0 28px rgba(56,189,248,0.6)",
-                  borderRadius: 20,
-                  padding: "12px 26px",
-                  textAlign: "center",
-                }}
-              >
-                <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 26, fontWeight: 900, color: "#E0F2FE" }}>
-                  🇺🇸 B-2 BOMBER + THAAD DEFENCE SYSTEM
-                </span>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* SCENE 5 (1113..1390): MID-VIDEO CTA (15,000 / 25,000 + FOLLOW/SHARE/HEART + AGNI-5) */}
-        {inS5 && (
-          <>
-            <div
-              style={{
-                position: "absolute",
-                top: 116,
-                left: 48,
-                right: 48,
-                display: "flex",
-                justifyContent: "center",
-                transform: `scale(${s5Pop})`,
-              }}
-            >
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #FF9933 0%, #EA580C 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: "0 14px 32px rgba(0,0,0,0.75), inset 0 0 0 3px #FFFBEB",
-                  borderRadius: 24,
-                  padding: "16px 32px",
-                  textAlign: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 42,
-                    fontWeight: 900,
-                    color: "#111111",
-                    letterSpacing: 1.5,
-                  }}
-                >
-                  🇮🇳 FOLLOW TO JOIN FAUJ!
-                </div>
-                <div
-                  style={{
-                    fontFamily: "Arial Black, sans-serif",
-                    fontSize: 22,
-                    fontWeight: 900,
-                    color: "#FFFFFF",
-                    letterSpacing: 1.4,
-                    textShadow: "0 2px 0 #111111",
-                    marginTop: 6,
-                  }}
-                >
-                  ➕ FOLLOW • 🔁 SHARE • ❤️ RED HEART = AGNI-5 UNLOCK
-                </div>
-              </div>
-            </div>
-
-            {/* 15,000 / 25,000 Progress Bar */}
-            <div
-              style={{
-                position: "absolute",
-                bottom: 295,
-                left: 60,
-                right: 60,
-                background: "rgba(7, 13, 24, 0.95)",
-                border: "4px solid #111111",
-                boxShadow: "0 14px 32px rgba(0,0,0,0.78), inset 0 0 0 2px #38BDF8",
-                borderRadius: 22,
-                padding: "18px 24px",
-                transform: `scale(${s5Pop})`,
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 26, fontWeight: 900, color: "#FFFFFF" }}>
-                  15,000 / 25,000 JAWANS
-                </span>
-                <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 24, fontWeight: 900, color: "#FACC15" }}>
-                  AGNI-5 🔒
-                </span>
-              </div>
-              <div
-                style={{
-                  width: "100%",
-                  height: 28,
-                  background: "#1E293B",
-                  borderRadius: 14,
-                  border: "3px solid #111111",
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    width: `${progressFill}%`,
-                    height: "100%",
-                    background: "linear-gradient(90deg, #FF9933 0%, #FACC15 65%, #22C55E 100%)",
-                    boxShadow: "0 0 18px rgba(250,204,21,0.85)",
-                  }}
-                />
-              </div>
-            </div>
-
-            {frame >= 1245 && (
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 430,
-                  left: 72,
-                  right: 72,
-                  display: "flex",
-                  justifyContent: "center",
-                  transform: `scale(${agniPop})`,
-                }}
-              >
-                <div
-                  style={{
-                    background: "linear-gradient(135deg, #FDE047 0%, #D97706 100%)",
-                    border: "5px solid #111111",
-                    boxShadow: "0 12px 28px rgba(0,0,0,0.78)",
-                    borderRadius: 20,
-                    padding: "12px 26px",
-                    textAlign: "center",
-                  }}
-                >
-                  <span style={{ fontFamily: "Arial Black, Impact, sans-serif", fontSize: 32, fontWeight: 900, color: "#111111" }}>
-                    🚀 AGNI-5 UNLOCKS AT 25,000! 🔒
-                  </span>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* SCENE 6 (1390..1764): FACE-OFF & DAY 5 CLIFFHANGER */}
-        {inS6 && (
-          <>
-            <div
-              style={{
-                position: "absolute",
-                top: 118,
-                left: 44,
-                right: 44,
-                display: "flex",
-                justifyContent: "center",
-                transform: `scale(${s6Pop})`,
-              }}
-            >
-              <div
-                style={{
-                  background: inS6Cliffhanger
-                    ? "linear-gradient(135deg, #450A0A 0%, #090D16 100%)"
-                    : "linear-gradient(135deg, #090D16 0%, #1E293B 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: inS6Cliffhanger
-                    ? "0 14px 36px rgba(239,68,68,0.5), inset 0 0 0 3px #FACC15"
-                    : "0 14px 32px rgba(0,0,0,0.78), inset 0 0 0 3px #FF9933",
-                  borderRadius: 24,
-                  padding: "16px 30px",
-                  textAlign: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 38,
-                    fontWeight: 900,
-                    color: "#FACC15",
-                    letterSpacing: 1.4,
-                    textShadow: "0 3px 0 #111111",
-                  }}
-                >
-                  {inS6Cliffhanger ? "📁 @gumnaam_a_333 SECRET FILE ❓" : "🇮🇳 15,000 VS 1,00,000+ ⚔️"}
-                </div>
-                <div
-                  style={{
-                    fontFamily: "Arial, sans-serif",
-                    fontSize: 21,
-                    fontWeight: 800,
-                    color: "#FFFFFF",
-                    letterSpacing: 1.4,
-                    marginTop: 4,
-                  }}
-                >
-                  {inS6Cliffhanger ? "EK AAKHIRI RAAZ JO KAL SAB PALAT DEGA!" : "3 SUPERPOWERS VS LONE INDIAN ARMY"}
-                </div>
-              </div>
-            </div>
-
-            {inS6Cliffhanger && (
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 295,
-                  left: 80,
-                  right: 80,
-                  display: "flex",
-                  justifyContent: "center",
-                }}
-              >
-                <div
-                  style={{
-                    background: "rgba(9, 13, 22, 0.94)",
-                    border: "4px solid #EF4444",
-                    boxShadow: "0 0 28px rgba(250,204,21,0.55)",
-                    borderRadius: 20,
-                    padding: "12px 28px",
-                    textAlign: "center",
-                  }}
-                >
-                  <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 28, fontWeight: 900, color: "#FEF08A" }}>
-                    ❓ SECRET FILE RAAS — KAL PART 5 MEIN!
-                  </span>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* SCENE 7 (1764..2160): 2-OPTION POLL & JAI HIND! CLOSE */}
-        {inS7 && (
-          <>
-            {showJai && (
-              <AbsoluteFill
-                style={{
-                  background: `linear-gradient(110deg, rgba(255,227,168,0) ${sweepX - 24}%, rgba(255,227,168,0.34) ${sweepX}%, rgba(255,227,168,0) ${sweepX + 24}%)`,
-                }}
-              />
-            )}
-
-            <div
-              style={{
-                position: "absolute",
-                top: 112,
-                left: 44,
-                right: 44,
-                display: "flex",
-                justifyContent: "center",
-                transform: `scale(${s7Pop})`,
-              }}
-            >
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #090D16 0%, #1E293B 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: "0 14px 32px rgba(0,0,0,0.78), inset 0 0 0 3px #FF9933",
-                  borderRadius: 24,
-                  padding: "18px 26px",
-                  textAlign: "center",
-                  width: "100%",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 32,
-                    fontWeight: 900,
-                    color: "#FACC15",
-                    letterSpacing: 1.0,
-                    lineHeight: 1.2,
-                    textShadow: "0 3px 0 #111111",
-                  }}
-                >
-                  AB AAP FAISLA KARO — COMMENT MEIN LIKHO!
-                </div>
-                <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 12 }}>
-                  <div
-                    style={{
-                      flex: 1,
-                      background: "#1E3A8A",
-                      border: "3px solid #111111",
-                      borderRadius: 14,
-                      padding: "8px 12px",
-                      fontFamily: "Arial Black, sans-serif",
-                      fontSize: 19,
-                      fontWeight: 900,
-                      color: "#FFFFFF",
-                    }}
-                  >
-                    1️⃣ DOST DESH KO BULAYEIN?
-                  </div>
-                  <div
-                    style={{
-                      flex: 1,
-                      background: "#15803D",
-                      border: "3px solid #111111",
-                      borderRadius: 14,
-                      padding: "8px 12px",
-                      fontFamily: "Arial Black, sans-serif",
-                      fontSize: 19,
-                      fontWeight: 900,
-                      color: "#FFFFFF",
-                    }}
-                  >
-                    2️⃣ HUM AKELE HI BHARI HAIN! 🇮🇳
-                  </div>
-                </div>
-                <div
-                  style={{
-                    marginTop: 10,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 10,
-                    background: "#DC2626",
-                    border: "3px solid #111111",
-                    borderRadius: 14,
-                    padding: "6px 18px",
-                    opacity: commentBlink,
-                  }}
-                >
-                  <span style={{ fontSize: 22 }}>💬</span>
-                  <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 21, fontWeight: 900, color: "#FFFFFF" }}>
-                    COMMENT YOUR VOTE NOW!
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {showJai && (
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 295,
-                  left: 56,
-                  right: 56,
-                  display: "flex",
-                  justifyContent: "center",
-                  transform: `scale(${jaiPop})`,
-                }}
-              >
-                <div
-                  style={{
-                    background: "linear-gradient(180deg, #FF9933 0%, #FFFFFF 50%, #138808 100%)",
-                    border: "5px solid #111111",
-                    boxShadow: "0 14px 32px rgba(0,0,0,0.8)",
-                    borderRadius: 22,
-                    padding: "14px 44px",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontFamily: "Arial Black, Impact, sans-serif",
-                      fontSize: 48,
-                      fontWeight: 900,
-                      color: "#111111",
-                      letterSpacing: 3,
-                    }}
-                  >
-                    JAI HIND! 🇮🇳
-                  </span>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+      {/* CRISP VOICEOVER SUBTITLES */}
+      {subtitle && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: 185,
+            left: 48,
+            right: 48,
+            display: "flex",
+            justifyContent: "center",
+          }}
+        >
+          <div
+            style={{
+              padding: "14px 28px",
+              ...cardStyle(
+                subtitle.emphasis === "alert"
+                  ? "#DC2626"
+                  : subtitle.emphasis === "gold"
+                  ? "#FACC15"
+                  : subtitle.emphasis === "crimson"
+                  ? "#18181B"
+                  : "#111111",
+                subtitle.emphasis === "hero" ? "#FF9933" : "#111111"
+              ),
+              color: subtitle.emphasis === "gold" ? "#111111" : "#FFFFFF",
+              fontSize: 38,
+              fontWeight: 900,
+              textAlign: "center",
+              lineHeight: 1.2,
+              letterSpacing: 0.6,
+            }}
+          >
+            {subtitle.text}
+          </div>
+        </div>
+      )}
     </AbsoluteFill>
   );
 };
