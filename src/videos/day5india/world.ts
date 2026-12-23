@@ -220,7 +220,7 @@ export const Day5World: React.FC = () => {
       dustIntensity: 0.12,
     });
 
-    const isFinale = frame >= 1015;
+    const isFinale = frame >= 965;
     const heroSpeaking = frame >= 0;
 
     // Update Hero & detailed soldiers
@@ -284,32 +284,31 @@ export const Day5World: React.FC = () => {
     worldObjects.topDonorBoard.update(frame);
 
     // Update Russian Su-57 Fighter Jets:
-    // - Scene 1 (frames 45..264): Roar diagonally across the dark border sky behind our army
-    // - Scene 5 (frames 944..1096): Circle majestically overhead above the India army
-    const showJetsScene1 = frame >= 45 && frame < 275;
-    const showJetsScene5 = frame >= 935;
+    // - Scene 1 (frames 120..248): Roar diagonally across the dark border sky behind our army
+    // - Scene 5 (frames 890..1096): Circle majestically overhead above the India army
+    const showJetsScene1 = frame >= 120 && frame < 248;
+    const showJetsScene5 = frame >= 890;
 
     worldObjects.russianJets.forEach((rj, idx) => {
       if (showJetsScene1) {
         rj.group.visible = true;
-        const u = clamp((frame - 45 - idx * 14) / 205, 0, 1);
-        const px = lerp(-21.0, 22.0, u) - idx * 4.2;
-        const py = lerp(6.6, 10.6, u) + idx * 1.35 + Math.sin(u * Math.PI) * 0.8;
-        const pz = lerp(-23.0, -14.0, u) - idx * 3.4;
+        const u = clamp((frame - 120 - idx * 14) / 115, 0, 1);
+        const px = lerp(-17.0, 17.5, u) - idx * 3.6;
+        const py = lerp(6.8, 10.4, u) + idx * 1.25 + Math.sin(u * Math.PI) * 0.7;
+        const pz = lerp(-23.0, -14.5, u) - idx * 3.2;
 
         const uNext = clamp(u + 0.03, 0, 1);
-        const nx = lerp(-21.0, 22.0, uNext) - idx * 4.2;
-        const ny = lerp(6.6, 10.6, uNext) + idx * 1.35 + Math.sin(uNext * Math.PI) * 0.8;
-        const nz = lerp(-23.0, -14.0, uNext) - idx * 3.4;
+        const nx = lerp(-17.0, 17.5, uNext) - idx * 3.6;
+        const ny = lerp(6.8, 10.4, uNext) + idx * 1.25 + Math.sin(uNext * Math.PI) * 0.7;
+        const nz = lerp(-23.0, -14.5, uNext) - idx * 3.2;
 
         rj.group.position.set(px, py, pz);
-        // Jet nose points along -Z, so point +Z backward (lookAt opposite velocity) or lookAt(pos - vel)
         rj.group.lookAt(2 * px - nx, 2 * py - ny, 2 * pz - nz);
         rj.group.rotateZ(0.28 + idx * 0.06);
         rj.updateFlight(timeSec, 1.15);
       } else if (showJetsScene5) {
         rj.group.visible = true;
-        const tLocal = (frame - 935) / DAY5_INDIA_FPS;
+        const tLocal = (frame - 890) / DAY5_INDIA_FPS;
         const ang = tLocal * 0.95 + idx * Math.PI;
         const rx = 13.0;
         const rz = 8.2;
@@ -385,7 +384,7 @@ export const Day5World: React.FC = () => {
     }),
     React.createElement("pointLight", {
       position: [TOP_DONOR_BOARD_POS.x, 9.5, TOP_DONOR_BOARD_POS.z + 5.5],
-      intensity: frame >= 764 && frame < 944 ? 28 : 12,
+      intensity: frame >= 720 && frame < 900 ? 28 : 12,
       distance: 22,
       decay: 1.3,
       color: "#FFE799",

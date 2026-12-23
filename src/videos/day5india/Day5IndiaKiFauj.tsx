@@ -11,6 +11,7 @@ import {
   DAY5_INDIA_HEIGHT,
   DAY5_INDIA_FPS,
   DAY5_INDIA_FRAMES,
+  day5Camera,
 } from "./timeline";
 import { Day5World } from "./world";
 import { Day5Overlays } from "./Overlays";
@@ -23,6 +24,7 @@ export {
 };
 
 export const Day5IndiaKiFauj: React.FC = () => {
+  const initialCam = day5Camera(0);
   return (
     <AbsoluteFill style={{ backgroundColor: "#141824" }}>
       <ThreeCanvas
@@ -30,7 +32,12 @@ export const Day5IndiaKiFauj: React.FC = () => {
         height={DAY5_INDIA_HEIGHT}
         shadows="percentage"
         dpr={1}
-        camera={{ fov: 45, near: 0.1, far: 300, position: [0.95, 1.56, 10.9] }}
+        camera={{
+          fov: initialCam.fov,
+          near: 0.1,
+          far: 300,
+          position: initialCam.position,
+        }}
         gl={{
           antialias: true,
           powerPreference: "high-performance",

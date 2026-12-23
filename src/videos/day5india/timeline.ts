@@ -1,8 +1,9 @@
-// DAY 5 ("INDIA KI FAUJ - DAY 5") AUDIO-LOCKED TIMELINE & CAMERA CHOREOGRAPHY
-// Dynamically synced to exact audio duration (DAY5_EXACT_FRAMES = 1096 @ 30fps = 36.52s)
-// Zero-blur crisp tactical lighting, 5 exact scenes aligned with speech breaks, and
-// 100% fence-clearing dynamic camera tracking shots.
+// DAY 5 ("INDIA KI FAUJ - DAY 5") AUDIO-LOCKED TIMELINE & FAST-CUT CAMERA CHOREOGRAPHY
+// Dynamically synced to exact audio duration (DAY5_EXACT_FRAMES = 1096 @ 30fps = 36.52s).
+// HARD RULE: 14 dynamic shots across 5 scenes, EVERY shot <= 90 frames (3.0s) with
+// continuous smooth motion via Remotion interpolate() + Easing (zero static angles).
 
+import { Easing, interpolate } from "remotion";
 import { DAY5_VO_RMS } from "./voRms";
 
 export const DAY5_INDIA_WIDTH = 1080;
@@ -24,14 +25,12 @@ export interface Day5SceneRange {
   endFrame: number;
 }
 
-// Scene cut points aligned strictly to silence pauses in public/audio/day5_india_ki_fauj.mp3
-// Nominal targets: 0-240, 240-480, 480-720, 720-900, 900-1080+
 export const DAY5_SCENES: readonly Day5SceneRange[] = [
-  { id: "hook_russia_jets", label: "Scene 1: Hook & Russia Fighter Jets", startFrame: 0, endFrame: 264 },
-  { id: "creator_update", label: "Scene 2: Honest Creator Update", startFrame: 264, endFrame: 492 },
-  { id: "qr_support_18plus", label: "Scene 3: QR Support & 18+ Rule", startFrame: 492, endFrame: 764 },
-  { id: "top_donor_board", label: "Scene 4: Tallest Border Top Donor Board", startFrame: 764, endFrame: 944 },
-  { id: "emergency_5k_finale", label: "Scene 5: Emergency 5,000 Likes Finale", startFrame: 944, endFrame: DAY5_INDIA_FRAMES },
+  { id: "hook_russia_jets", label: "Scene 1: Hook & Russia Fighter Jets", startFrame: 0, endFrame: 240 },
+  { id: "creator_update", label: "Scene 2: Honest Creator Update", startFrame: 240, endFrame: 480 },
+  { id: "qr_support_18plus", label: "Scene 3: QR Support & 18+ Rule", startFrame: 480, endFrame: 720 },
+  { id: "top_donor_board", label: "Scene 4: Tallest Border Top Donor Board", startFrame: 720, endFrame: 900 },
+  { id: "emergency_5k_finale", label: "Scene 5: Emergency 5,000 Likes Finale", startFrame: 900, endFrame: DAY5_INDIA_FRAMES },
 ];
 
 export interface Day5CameraShot {
@@ -48,124 +47,185 @@ export interface Day5CameraShot {
   roll?: number;
 }
 
+// 14 Dynamic Shots (every single shot <= 90 frames / 3.0s)
 export const DAY5_SHOTS: readonly Day5CameraShot[] = [
-  // Scene 1 (0..264): Tight dynamic push on @indiakifauj + Golden Jasoos, then upward sweep to Su-57 Russia jets
+  // Scene 1 (0..240 | 3 shots)
   {
-    id: "s1_hero_jasoos_push",
+    id: "s1a_hero_push",
     scene: "hook_russia_jets",
     startFrame: 0,
-    endFrame: 112,
-    posStart: [0.85, 1.56, 12.1],
-    posEnd: [0.95, 1.52, 11.1],
-    lookStart: [0.65, 1.38, 4.5],
-    lookEnd: [0.7, 1.4, 4.5],
+    endFrame: 75,
+    posStart: [-0.45, 1.18, 10.9],
+    posEnd: [0.22, 1.32, 9.9],
+    lookStart: [0.0, 1.24, 5.5],
+    lookEnd: [0.0, 1.28, 5.5],
     fovStart: 46,
+    fovEnd: 43,
+  },
+  {
+    id: "s1b_jasoos_whip",
+    scene: "hook_russia_jets",
+    startFrame: 75,
+    endFrame: 155,
+    posStart: [0.85, 1.34, 9.4],
+    posEnd: [2.2, 1.46, 7.8],
+    lookStart: [1.35, 1.25, 3.4],
+    lookEnd: [1.95, 1.32, 3.1],
+    fovStart: 46,
+    fovEnd: 43,
+  },
+  {
+    id: "s1c_jets_tilt_track",
+    scene: "hook_russia_jets",
+    startFrame: 155,
+    endFrame: 240,
+    posStart: [-0.85, 1.48, 11.4],
+    posEnd: [1.25, 1.92, 12.6],
+    lookStart: [-0.9, 2.55, -2.0],
+    lookEnd: [1.8, 4.9, -10.5],
+    fovStart: 50,
+    fovEnd: 54,
+    roll: -0.025,
+  },
+
+  // Scene 2 (240..480 | 3 shots)
+  {
+    id: "s2a_drone_truck_right",
+    scene: "creator_update",
+    startFrame: 240,
+    endFrame: 320,
+    posStart: [-6.4, 4.9, 13.8],
+    posEnd: [1.4, 3.9, 13.6],
+    lookStart: [-2.0, 0.7, -1.5],
+    lookEnd: [0.5, 0.75, -1.0],
+    fovStart: 50,
+    fovEnd: 48,
+  },
+  {
+    id: "s2b_hero_camp_push",
+    scene: "creator_update",
+    startFrame: 320,
+    endFrame: 400,
+    posStart: [-0.75, 2.95, 13.8],
+    posEnd: [0.35, 2.45, 11.9],
+    lookStart: [0.0, 0.5, 2.5],
+    lookEnd: [0.0, 0.55, 3.0],
+    fovStart: 47,
     fovEnd: 44,
   },
   {
-    id: "s1_russia_jets_roar",
-    scene: "hook_russia_jets",
-    startFrame: 112,
-    endFrame: 264,
-    posStart: [-0.55, 1.52, 11.8],
-    posEnd: [0.85, 1.78, 12.5],
-    lookStart: [0.65, 2.25, 2.5],
-    lookEnd: [0.45, 3.1, -1.6],
-    fovStart: 49,
-    fovEnd: 52,
-    roll: -0.022,
-  },
-
-  // Scene 2 (264..492): Mid-wide tactical camp sweep (characters kept above bottom-upper warning card)
-  {
-    id: "s2_camp_tactical_left",
+    id: "s2c_jasoos_flag_slide",
     scene: "creator_update",
-    startFrame: 264,
-    endFrame: 378,
-    posStart: [-4.8, 4.35, 14.2],
-    posEnd: [0.2, 4.55, 14.8],
-    lookStart: [-0.8, 0.52, -0.5],
-    lookEnd: [0.0, 0.55, -0.5],
-    fovStart: 49,
-    fovEnd: 48,
-  },
-  {
-    id: "s2_camp_tactical_right",
-    scene: "creator_update",
-    startFrame: 378,
-    endFrame: 492,
-    posStart: [0.2, 4.55, 14.8],
-    posEnd: [4.8, 4.15, 13.8],
-    lookStart: [0.0, 0.55, -0.5],
-    lookEnd: [0.5, 0.52, 0.2],
+    startFrame: 400,
+    endFrame: 480,
+    posStart: [-1.2, 2.4, 12.2],
+    posEnd: [3.6, 2.15, 11.2],
+    lookStart: [-0.8, 1.0, -1.5],
+    lookEnd: [2.7, 1.1, 1.0],
     fovStart: 48,
-    fovEnd: 47,
+    fovEnd: 46,
   },
 
-  // Scene 3 (492..764): Clean steady framing on India camp behind centered QR Support Card
+  // Scene 3 (480..720 | 3 shots behind stationary centered QR card)
   {
-    id: "s3_steady_qr_backdrop",
+    id: "s3a_qr_dolly_in",
     scene: "qr_support_18plus",
-    startFrame: 492,
-    endFrame: 764,
-    posStart: [-0.6, 2.25, 12.8],
-    posEnd: [0.6, 2.35, 13.2],
-    lookStart: [0.0, 1.65, 2.4],
-    lookEnd: [0.0, 1.72, 2.4],
-    fovStart: 46,
+    startFrame: 480,
+    endFrame: 560,
+    posStart: [-0.8, 2.3, 14.0],
+    posEnd: [-0.2, 2.1, 11.8],
+    lookStart: [0.0, 1.65, 2.5],
+    lookEnd: [0.0, 1.6, 2.5],
+    fovStart: 48,
     fovEnd: 45,
   },
-
-  // Scene 4 (764..944): Dramatic low-angle crane shot up to Tallest Border Top Donor Board at [13.2, y, -9.8]
   {
-    id: "s4_donor_crane_up",
-    scene: "top_donor_board",
-    startFrame: 764,
-    endFrame: 856,
-    posStart: [1.6, 1.58, 11.4],
-    posEnd: [6.8, 5.8, 7.2],
-    lookStart: [5.5, 3.6, -1.5],
-    lookEnd: [13.2, 8.7, -9.8],
-    fovStart: 48,
-    fovEnd: 48,
+    id: "s3b_qr_truck_left",
+    scene: "qr_support_18plus",
+    startFrame: 560,
+    endFrame: 640,
+    posStart: [2.8, 2.2, 12.6],
+    posEnd: [-3.2, 2.35, 12.6],
+    lookStart: [0.8, 1.55, 1.8],
+    lookEnd: [-1.2, 1.6, 1.8],
+    fovStart: 46,
+    fovEnd: 46,
   },
   {
-    id: "s4_donor_board_showcase",
-    scene: "top_donor_board",
-    startFrame: 856,
-    endFrame: 944,
-    posStart: [6.8, 5.8, 7.2],
-    posEnd: [8.4, 8.4, 4.2],
-    lookStart: [13.2, 8.7, -9.8],
-    lookEnd: [13.2, 9.0, -9.8],
-    fovStart: 48,
-    fovEnd: 47,
+    id: "s3c_qr_high_pullback",
+    scene: "qr_support_18plus",
+    startFrame: 640,
+    endFrame: 720,
+    posStart: [-1.4, 2.7, 11.6],
+    posEnd: [1.4, 4.4, 15.2],
+    lookStart: [0.0, 1.5, 1.0],
+    lookEnd: [0.0, 1.4, -2.5],
+    fovStart: 46,
+    fovEnd: 50,
   },
 
-  // Scene 5 (944..1096): Sweeping pullback + Russian jets circling + Hero salute + JAI HIND slam
+  // Scene 4 (720..900 | 2 shots @ 3.0s max)
   {
-    id: "s5_army_jets_pullback",
+    id: "s4a_donor_crane_crown",
+    scene: "top_donor_board",
+    startFrame: 720,
+    endFrame: 810,
+    posStart: [5.4, 2.1, 4.8],
+    posEnd: [8.6, 9.6, 1.2],
+    lookStart: [13.2, 5.2, -9.8],
+    lookEnd: [13.2, 10.6, -9.8],
+    fovStart: 48,
+    fovEnd: 40,
+  },
+  {
+    id: "s4b_donor_slots_push",
+    scene: "top_donor_board",
+    startFrame: 810,
+    endFrame: 900,
+    posStart: [7.1, 8.1, 7.6],
+    posEnd: [7.9, 8.8, 5.2],
+    lookStart: [13.2, 8.8, -9.8],
+    lookEnd: [13.2, 9.2, -9.8],
+    fovStart: 50,
+    fovEnd: 49,
+  },
+
+  // Scene 5 (900..1096 | 3 shots)
+  {
+    id: "s5a_jets_hero_track",
     scene: "emergency_5k_finale",
-    startFrame: 944,
-    endFrame: 1024,
-    posStart: [2.4, 2.8, 11.6],
-    posEnd: [-1.5, 3.4, 14.5],
-    lookStart: [0.2, 2.15, 2.2],
-    lookEnd: [0.0, 2.55, 1.2],
+    startFrame: 900,
+    endFrame: 965,
+    posStart: [-2.4, 1.65, 11.8],
+    posEnd: [1.6, 2.2, 12.6],
+    lookStart: [-0.4, 2.1, 3.0],
+    lookEnd: [0.3, 2.9, 0.5],
     fovStart: 48,
     fovEnd: 52,
   },
   {
-    id: "s5_jai_hind_finale",
+    id: "s5b_hero_jasoos_dual",
     scene: "emergency_5k_finale",
-    startFrame: 1024,
+    startFrame: 965,
+    endFrame: 1030,
+    posStart: [0.9, 1.7, 12.4],
+    posEnd: [0.95, 1.56, 10.9],
+    lookStart: [0.7, 1.45, 4.4],
+    lookEnd: [0.75, 1.4, 4.4],
+    fovStart: 47,
+    fovEnd: 44,
+  },
+  {
+    id: "s5c_jai_hind_pullback",
+    scene: "emergency_5k_finale",
+    startFrame: 1030,
     endFrame: DAY5_INDIA_FRAMES,
-    posStart: [-1.5, 3.4, 14.5],
-    posEnd: [0.0, 2.85, 15.6],
-    lookStart: [0.0, 2.55, 1.2],
-    lookEnd: [0.0, 2.4, 2.0],
-    fovStart: 52,
-    fovEnd: 50,
+    posStart: [0.5, 2.1, 11.6],
+    posEnd: [-0.8, 3.6, 16.4],
+    lookStart: [0.2, 1.7, 3.5],
+    lookEnd: [0.0, 2.2, 1.0],
+    fovStart: 46,
+    fovEnd: 52,
   },
 ];
 
@@ -180,8 +240,7 @@ export interface Day5CameraState {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const smoothEase = Easing.inOut(Easing.cubic);
 
 export function getDay5Scene(frame: number): Day5SceneRange {
   const f = clamp(frame, 0, DAY5_INDIA_FRAMES - 1);
@@ -202,8 +261,14 @@ export function getDay5Shot(frame: number): Day5CameraShot {
 export function day5Camera(frame: number): Day5CameraState {
   const f = clamp(frame, 0, DAY5_INDIA_FRAMES - 1);
   const sh = getDay5Shot(f);
-  const rawT = (f - sh.startFrame) / Math.max(1, sh.endFrame - sh.startFrame);
-  const t = easeInOutCubic(clamp(rawT, 0, 1));
+  const spanEnd = Math.max(sh.startFrame + 1, sh.endFrame - 1);
+
+  const interp = (a: number, b: number) =>
+    interpolate(f, [sh.startFrame, spanEnd], [a, b], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: smoothEase,
+    });
 
   // Crisp subtle impact tremor when "JAI HIND!" lands (frames 1066..1084)
   let shakeX = 0;
@@ -215,21 +280,23 @@ export function day5Camera(frame: number): Day5CameraState {
     shakeY = Math.cos(f * 3.9) * amp * 0.8;
   }
 
+  const rawProgress = (f - sh.startFrame) / Math.max(1, sh.endFrame - sh.startFrame);
+
   return {
     shotId: sh.id,
     scene: sh.scene,
     position: [
-      lerp(sh.posStart[0], sh.posEnd[0], t) + shakeX,
-      lerp(sh.posStart[1], sh.posEnd[1], t) + shakeY,
-      lerp(sh.posStart[2], sh.posEnd[2], t),
+      interp(sh.posStart[0], sh.posEnd[0]) + shakeX,
+      interp(sh.posStart[1], sh.posEnd[1]) + shakeY,
+      interp(sh.posStart[2], sh.posEnd[2]),
     ],
     lookAt: [
-      lerp(sh.lookStart[0], sh.lookEnd[0], t) + shakeX * 0.3,
-      lerp(sh.lookStart[1], sh.lookEnd[1], t) + shakeY * 0.3,
-      lerp(sh.lookStart[2], sh.lookEnd[2], t),
+      interp(sh.lookStart[0], sh.lookEnd[0]) + shakeX * 0.3,
+      interp(sh.lookStart[1], sh.lookEnd[1]) + shakeY * 0.3,
+      interp(sh.lookStart[2], sh.lookEnd[2]),
     ],
-    fov: lerp(sh.fovStart, sh.fovEnd, t),
-    roll: (sh.roll ?? 0) * Math.sin(rawT * Math.PI),
+    fov: interp(sh.fovStart, sh.fovEnd),
+    roll: (sh.roll ?? 0) * Math.sin(rawProgress * Math.PI),
   };
 }
 
@@ -251,10 +318,8 @@ export interface Day5LightingState {
 
 export function getDay5Lighting(frame: number): Day5LightingState {
   const f = clamp(frame, 0, DAY5_INDIA_FRAMES - 1);
-  // Dark dramatic border sky in Scene 1 & Scene 5 so Russian Su-57 jets & contrails pop,
-  // crisp golden-navy contrast in Scene 2-4.
   const jetDrama =
-    f < 264 ? 0.85 : f < 764 ? 0.45 : f < 944 ? 0.55 : 0.82;
+    f < 240 ? 0.85 : f < 720 ? 0.45 : f < 900 ? 0.55 : 0.82;
 
   return {
     skyTop: jetDrama > 0.7 ? "#162238" : "#22344F",
@@ -280,24 +345,23 @@ export interface Day5SubtitleCue {
   emphasis?: "gold" | "alert" | "navy" | "hero";
 }
 
-// Subtitle cues tightly synced to exact speech windows measured in public/audio/day5_india_ki_fauj.mp3
 export const DAY5_SUBTITLES: readonly Day5SubtitleCue[] = [
   { startFrame: 0, endFrame: 36, text: "Suno jawanon!", emphasis: "hero" },
   { startFrame: 40, endFrame: 140, text: "Gumnaam ki file se RUSSIA ke Fighter Jets border par aa gaye hain,", emphasis: "gold" },
-  { startFrame: 146, endFrame: 260, text: "par saath tabhi aayenge jab is video par 5,000 LIKE honge!", emphasis: "alert" },
+  { startFrame: 146, endFrame: 256, text: "par saath tabhi aayenge jab is video par 5,000 LIKE honge!", emphasis: "alert" },
 
-  { startFrame: 270, endFrame: 312, text: "Doosri update —", emphasis: "navy" },
+  { startFrame: 266, endFrame: 312, text: "Doosri update —", emphasis: "navy" },
   { startFrame: 326, endFrame: 396, text: "GitHub suspend hone se website band hai,", emphasis: "alert" },
-  { startFrame: 402, endFrame: 488, text: "aur mobile se editing/rendering nahi ho rahi — laptop chahiye.", emphasis: "navy" },
+  { startFrame: 402, endFrame: 486, text: "aur mobile se editing/rendering nahi ho rahi — laptop chahiye.", emphasis: "navy" },
 
-  { startFrame: 496, endFrame: 575, text: "Yeh raha QR — sirf 100 LOG, ₹100 karke support kar do.", emphasis: "gold" },
+  { startFrame: 494, endFrame: 574, text: "Yeh raha QR — sirf 100 LOG, ₹100 karke support kar do.", emphasis: "gold" },
   { startFrame: 576, endFrame: 650, text: "Sirf 100 log × ₹100 support!", emphasis: "gold" },
-  { startFrame: 656, endFrame: 760, text: "Dhyaan rahe: 18 SAAL SE KAM umra wale bilkul donate na karein!", emphasis: "alert" },
+  { startFrame: 656, endFrame: 756, text: "Dhyaan rahe: 18 SAAL SE KAM umra wale bilkul donate na karein!", emphasis: "alert" },
 
-  { startFrame: 768, endFrame: 856, text: "TOP DONOR ki Instagram DP aur naam CROWN ke saath...", emphasis: "gold" },
-  { startFrame: 858, endFrame: 940, text: "...border ke sabse unche board par ROZ UPDATE hoga!", emphasis: "gold" },
+  { startFrame: 766, endFrame: 856, text: "TOP DONOR ki Instagram DP aur naam CROWN ke saath...", emphasis: "gold" },
+  { startFrame: 858, endFrame: 938, text: "...border ke sabse unche board par ROZ UPDATE hoga!", emphasis: "gold" },
 
-  { startFrame: 948, endFrame: 1062, text: "Chalo! Russia ko jung mein laane ke liye abhi 5,000 LIKE tod do!", emphasis: "alert" },
+  { startFrame: 946, endFrame: 1062, text: "Chalo! Russia ko jung mein laane ke liye abhi 5,000 LIKE tod do!", emphasis: "alert" },
   { startFrame: 1066, endFrame: DAY5_INDIA_FRAMES - 1, text: "JAI HIND!", emphasis: "hero" },
 ];
 

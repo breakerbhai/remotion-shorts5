@@ -158,25 +158,28 @@ function runChecks(): void {
     }
   }
   assert.equal(computeJasoosBadgeLayout(550).show, false, "GOLDEN JASOOS badge must hide during Scene 3 QR card");
-  assert.equal(computeJasoosBadgeLayout(880).show, false, "GOLDEN JASOOS badge must hide during Scene 4 Donor Board");
+  assert.equal(computeJasoosBadgeLayout(850).show, false, "GOLDEN JASOOS badge must hide during Scene 4 Donor Board");
 
   // 7. Foreground Hero & Jasoos + Full Nameplates strictly inside 1080x1920 safe zones
-  for (const f of [0, 55, 110, 180, 250]) {
+  for (const f of [0, 35, 70]) {
     const hHead = projectAt([HERO_POS.x, 2.35, HERO_POS.z], f);
     const hFeet = projectAt([HERO_POS.x, 0.05, HERO_POS.z], f);
     assert.ok(
       hHead.x >= 120 && hHead.x <= 960 && hHead.y >= 160 && hFeet.y <= 1760,
-      `Hero & nameplate outside safe zone in Scene 1 at f=${f}: (${hHead.x.toFixed(0)}, ${hHead.y.toFixed(0)}..${hFeet.y.toFixed(0)})`
+      `Hero & nameplate outside safe zone in Shot 1A at f=${f}: (${hHead.x.toFixed(0)}, ${hHead.y.toFixed(0)}..${hFeet.y.toFixed(0)})`
     );
+  }
+
+  for (const f of [85, 115, 150]) {
     const jHead = projectAt([JASOOS_POS.x, 2.35, JASOOS_POS.z], f);
     const jFeet = projectAt([JASOOS_POS.x, 0.05, JASOOS_POS.z], f);
     assert.ok(
       jHead.x >= 120 && jHead.x <= 960 && jHead.y >= 160 && jFeet.y <= 1760,
-      `Golden Jasoos & nameplate outside safe zone in Scene 1 at f=${f}: (${jHead.x.toFixed(0)}, ${jHead.y.toFixed(0)}..${jFeet.y.toFixed(0)})`
+      `Golden Jasoos & nameplate outside safe zone in Shot 1B at f=${f}: (${jHead.x.toFixed(0)}, ${jHead.y.toFixed(0)}..${jFeet.y.toFixed(0)})`
     );
   }
 
-  for (const f of [960, 1020, 1075]) {
+  for (const f of [970, 1020, 1055, 1085]) {
     const hHead = projectAt([HERO_POS.x, 2.35, HERO_POS.z], f);
     const hFeet = projectAt([HERO_POS.x, 0.05, HERO_POS.z], f);
     assert.ok(
@@ -187,11 +190,11 @@ function runChecks(): void {
 
   // 8. Scene 4 Tallest Border Top Donor Board framing check
   assert.equal(TOP_DONOR_LIST.length, 5, "Top Donor Board must have 5 ranked donor slots (#1 + #2-#5)");
-  for (const f of [870, 905, 940]) {
+  for (const f of [815, 855, 895]) {
     const bTop = projectAt([TOP_DONOR_BOARD_POS.x, 14.5, TOP_DONOR_BOARD_POS.z], f);
     const bBot = projectAt([TOP_DONOR_BOARD_POS.x, 4.6, TOP_DONOR_BOARD_POS.z], f);
-    const bLeft = projectAt([TOP_DONOR_BOARD_POS.x - 2.9, 9.0, TOP_DONOR_BOARD_POS.z], f);
-    const bRight = projectAt([TOP_DONOR_BOARD_POS.x + 2.9, 9.0, TOP_DONOR_BOARD_POS.z], f);
+    const bLeft = projectAt([TOP_DONOR_BOARD_POS.x - 2.74, 9.0, TOP_DONOR_BOARD_POS.z + 0.94], f);
+    const bRight = projectAt([TOP_DONOR_BOARD_POS.x + 2.74, 9.0, TOP_DONOR_BOARD_POS.z - 0.94], f);
     assert.ok(
       bTop.y >= 140 && bBot.y <= 1740 && bLeft.x >= 60 && bRight.x <= 1020,
       `Top Donor Board clipped in Scene 4 at f=${f}: x=${bLeft.x.toFixed(0)}..${bRight.x.toFixed(0)}, y=${bTop.y.toFixed(0)}..${bBot.y.toFixed(0)}`
@@ -213,20 +216,55 @@ function runChecks(): void {
     "Scene 2 missing Creator Update text"
   );
 
-  // 10. Scene & Shot continuity
+  // 10. Scene & Shot continuity + HARD RULE: every shot <= 90 frames (3.0s) & continuous camera motion
   assert.equal(DAY5_SCENES.length, 5, "Must have 5 exact scenes");
+  assert.equal(DAY5_SHOTS.length, 14, "Must have 14 fast-cut dynamic shots");
   assert.equal(DAY5_SHOTS[0].startFrame, 0, "First shot must start at frame 0");
   assert.equal(
     DAY5_SHOTS[DAY5_SHOTS.length - 1].endFrame,
     DAY5_INDIA_FRAMES,
     "Last shot must end at DAY5_INDIA_FRAMES"
   );
-  for (let i = 1; i < DAY5_SHOTS.length; i++) {
-    assert.equal(
-      DAY5_SHOTS[i].startFrame,
-      DAY5_SHOTS[i - 1].endFrame,
-      `Shot gap/overlap between ${DAY5_SHOTS[i - 1].id} and ${DAY5_SHOTS[i].id}`
+  for (let i = 0; i < DAY5_SHOTS.length; i++) {
+    const sh = DAY5_SHOTS[i];
+    const durFrames = sh.endFrame - sh.startFrame;
+    assert.ok(
+      durFrames > 0 && durFrames <= 90,
+      `Shot ${sh.id} duration ${durFrames} frames exceeds hard max 90 frames (3.0s)`
     );
+    const posTravel = Math.hypot(
+      sh.posEnd[0] - sh.posStart[0],
+      sh.posEnd[1] - sh.posStart[1],
+      sh.posEnd[2] - sh.posStart[2]
+    );
+    assert.ok(
+      posTravel >= 0.5,
+      `Shot ${sh.id} camera pos must move continuously (travel=${posTravel.toFixed(2)}m < 0.5m)`
+    );
+    const cStart = day5Camera(sh.startFrame);
+    const cMid = day5Camera(Math.floor((sh.startFrame + sh.endFrame) / 2));
+    const cEnd = day5Camera(sh.endFrame - 1);
+    const d1 = Math.hypot(
+      cMid.position[0] - cStart.position[0],
+      cMid.position[1] - cStart.position[1],
+      cMid.position[2] - cStart.position[2]
+    );
+    const d2 = Math.hypot(
+      cEnd.position[0] - cMid.position[0],
+      cEnd.position[1] - cMid.position[1],
+      cEnd.position[2] - cMid.position[2]
+    );
+    assert.ok(
+      d1 > 0.1 && d2 > 0.1,
+      `Shot ${sh.id} camera stalled mid-shot (d1=${d1.toFixed(2)}, d2=${d2.toFixed(2)})`
+    );
+    if (i > 0) {
+      assert.equal(
+        sh.startFrame,
+        DAY5_SHOTS[i - 1].endFrame,
+        `Shot gap/overlap between ${DAY5_SHOTS[i - 1].id} and ${sh.id}`
+      );
+    }
   }
 
   console.log(

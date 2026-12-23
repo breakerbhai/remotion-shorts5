@@ -1157,8 +1157,8 @@ export function createTopDonorBillboard(donors: readonly TopDonorRow[]): TopDono
     group,
     update: (frame: number) => {
       const pulse = 0.5 + 0.5 * Math.sin(frame * 0.22);
-      goldMat.emissiveIntensity = frame >= 764 && frame < 944 ? 0.55 + pulse * 0.45 : 0.3;
-      screenMat.emissiveIntensity = frame >= 764 && frame < 944 ? 0.52 + pulse * 0.14 : 0.34;
+      goldMat.emissiveIntensity = frame >= 720 && frame < 900 ? 0.55 + pulse * 0.45 : 0.3;
+      screenMat.emissiveIntensity = frame >= 720 && frame < 900 ? 0.52 + pulse * 0.14 : 0.34;
       bulbs.forEach((b, idx) => {
         const on = ((Math.floor(frame / 4) + idx) % 3) === 0;
         b.scale.setScalar(on ? 1.25 : 0.8);
