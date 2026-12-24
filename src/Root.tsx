@@ -19,6 +19,7 @@ import { Day3IndiaKiFauj, DAY3_INDIA_FRAMES, DAY3_INDIA_FPS } from "./videos/day
 import { Day4IndiaKiFauj, DAY4_INDIA_FRAMES, DAY4_INDIA_FPS, DAY4_INDIA_WIDTH, DAY4_INDIA_HEIGHT } from "./videos/day4india/Day4IndiaKiFauj";
 import { Day5IndiaKiFauj, DAY5_INDIA_FRAMES, DAY5_INDIA_FPS, DAY5_INDIA_WIDTH, DAY5_INDIA_HEIGHT } from "./videos/day5india/Day5IndiaKiFauj";
 import { Day6IndiaKiFauj, DAY6_INDIA_FRAMES, DAY6_INDIA_FPS, DAY6_INDIA_WIDTH, DAY6_INDIA_HEIGHT } from "./videos/day6india/Day6IndiaKiFauj";
+import { Day7IndiaKiFauj, DAY7_INDIA_FRAMES, DAY7_INDIA_FPS, DAY7_INDIA_WIDTH, DAY7_INDIA_HEIGHT } from "./videos/day7india/Day7IndiaKiFauj";
 import { Day13KarkhanaShort, DAY13_FRAMES, DAY13_FPS } from "./videos/day13/Day13KarkhanaShort";
 import { Day14ViewsShort, DAY14_FRAMES, DAY14_FPS } from "./videos/day14/Day14ViewsShort";
 
@@ -176,6 +177,14 @@ export const RemotionRoot: React.FC = () => {
         fps={DAY6_INDIA_FPS}
         width={DAY6_INDIA_WIDTH}
         height={DAY6_INDIA_HEIGHT}
+      />
+      <Composition
+        id="Day7IndiaKiFauj"
+        component={Day7IndiaKiFauj}
+        durationInFrames={DAY7_INDIA_FRAMES}
+        fps={DAY7_INDIA_FPS}
+        width={DAY7_INDIA_WIDTH}
+        height={DAY7_INDIA_HEIGHT}
       />
       <Composition
         id="Day13KarkhanaShort"
