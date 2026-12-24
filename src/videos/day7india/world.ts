@@ -309,7 +309,7 @@ export const Day7World: React.FC = () => {
     const isScene5Salute = frame >= 1680;
 
     for (let idx = 0; idx < worldObjects.soldiers.length; idx++) {
-      const { slot, handle } of worldObjects.soldiers[idx];
+      const { slot, handle } = worldObjects.soldiers[idx];
       const yaw = Math.atan2(camState.position[0] - slot.x, camState.position[2] - slot.z);
       handle.group.rotation.y = yaw;
 
