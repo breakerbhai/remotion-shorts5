@@ -70,6 +70,11 @@ jobs:
             node scripts/gen-day5-india-audio.mjs
           elif [ "$COMP" = "Day6IndiaKiFauj" ]; then
             node scripts/gen-day6-india-audio.mjs
+            if [ "$CHUNK_INDEX" = "0" ]; then
+              node ./node_modules/typescript/bin/tsc --noEmit
+              node ./node_modules/esbuild/bin/esbuild src/videos/day6india/checks.ts --bundle --platform=node --outfile=out/day6-checks.cjs --log-level=error
+              node out/day6-checks.cjs
+            fi
           elif [ "$COMP" = "BridgeJumpShort" ]; then
             node scripts/gen-bridgejump-audio.mjs
           elif [ "$COMP" = "TankSnowmanShort" ]; then

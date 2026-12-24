@@ -781,38 +781,53 @@ function drawUsernameBadge(
   ink: string,
   flip = 1
 ): void {
-  const tag = username.startsWith("@") ? username : `@${username}`;
+  const raw = username.startsWith("@") ? username : `@${username}`;
+  const isHero = raw === "@indiakifauj";
+  const tag = raw.length > 17 ? `${raw.slice(0, 16)}…` : raw;
   ctx.save();
   if (flip < 0) {
     ctx.translate(cx, 0);
     ctx.scale(-1, 1);
     ctx.translate(-cx, 0);
   }
-  ctx.font = "bold 24px monospace";
-  const textW = ctx.measureText ? ctx.measureText(tag).width : tag.length * 14.5;
-  const padX = 20;
-  const bw = Math.max(120, textW + padX * 2);
-  const bh = 40;
+  const fontSize = isHero ? 23 : tag.length > 13 ? 18 : 20;
+  ctx.font = `900 ${fontSize}px monospace`;
+  const textW = ctx.measureText ? ctx.measureText(tag).width : tag.length * fontSize * 0.6;
+  const padX = isHero ? 18 : 14;
+  const maxW = isHero ? 280 : 235;
+  const bw = Math.min(maxW, Math.max(108, textW + padX * 2));
+  const bh = isHero ? 40 : 34;
   const bx = cx - bw * 0.5;
   const by = topY - bh;
 
-  // Drop shadow
-  ctx.fillStyle = "rgba(17, 17, 17, 0.35)";
-  roundRectPath(ctx, bx + 4, by + 5, bw, bh, 18);
+  // Hard comic-ink drop shadow
+  ctx.fillStyle = ink;
+  roundRectPath(ctx, bx + 4, by + 5, bw, bh, 15);
   ctx.fill();
 
-  // High-contrast badge pill
-  ctx.fillStyle = "#FFFDF5";
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 4;
-  roundRectPath(ctx, bx, by, bw, bh, 18);
+  // Crisp #111111 dark pill with clean high-contrast border
+  ctx.fillStyle = "#111111";
+  ctx.strokeStyle = isHero ? "#FF9933" : "#FFFFFF";
+  ctx.lineWidth = isHero ? 4 : 3;
+  roundRectPath(ctx, bx, by, bw, bh, 15);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = ink;
+  // Outer #111111 outline ring
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2;
+  roundRectPath(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, 16);
+  ctx.stroke();
+
+  // Crisp #FFFFFF bold text with #111111 outline
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(tag, cx, by + bh * 0.52);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 4;
+  ctx.lineJoin = "round";
+  ctx.strokeText(tag, cx, by + bh * 0.52, bw - padX * 1.4);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(tag, cx, by + bh * 0.52, bw - padX * 1.4);
   ctx.restore();
 }
 

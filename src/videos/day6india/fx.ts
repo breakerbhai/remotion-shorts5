@@ -752,9 +752,11 @@ export function createGoldenJasoos(options: GoldenJasoosOptions = {}): GoldenJas
 }
 
 // ============================================================================
-// 2. WAVING NATIONAL FLAGS (CHINA, PAKISTAN, USA)
+// 2. WAVING NATIONAL FLAGS (INDIA, CHINA, PAKISTAN, USA)
 // ============================================================================
-export function createFlagTexture(country: "china" | "pakistan" | "usa"): THREE.CanvasTexture {
+export function createFlagTexture(
+  country: "india" | "china" | "pakistan" | "usa"
+): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 320;
@@ -762,7 +764,31 @@ export function createFlagTexture(country: "china" | "pakistan" | "usa"): THREE.
   const w = canvas.width;
   const h = canvas.height;
 
-  if (country === "china") {
+  if (country === "india") {
+    const sh = h / 3;
+    ctx.fillStyle = "#FF9933";
+    ctx.fillRect(0, 0, w, sh);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, sh, w, sh);
+    ctx.fillStyle = "#138808";
+    ctx.fillRect(0, sh * 2, w, sh);
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const cr = sh * 0.42;
+    ctx.strokeStyle = "#000080";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 2.2;
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * cr, cy + Math.sin(a) * cr);
+      ctx.stroke();
+    }
+  } else if (country === "china") {
     ctx.fillStyle = "#DE2910";
     ctx.fillRect(0, 0, w, h);
     drawStar(ctx, w * 0.16, h * 0.26, 40, 5, "#FFDE00");
@@ -828,7 +854,7 @@ export interface WavingFlagHandle {
 }
 
 export function createWavingNationalFlag(
-  country: "china" | "pakistan" | "usa",
+  country: "india" | "china" | "pakistan" | "usa",
   poleHeight: number,
   flagWidth = 5.4,
   flagHeight = 3.35
@@ -1273,4 +1299,277 @@ export function createCommanderHatchHighlight(): CommanderHatchHandle {
       goldCollar.scale.setScalar(1.0 + pulse * 0.06);
     },
   };
+}
+
+// ============================================================================
+// 8. INDIAN CAMP & REAR-YARD TACTICAL PROPS (FILLING ALL EMPTY SPACES)
+// ============================================================================
+function addInkBox(
+  parent: THREE.Object3D,
+  geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  inkLine: THREE.LineBasicMaterial,
+  pos: [number, number, number],
+  rot: [number, number, number] = [0, 0, 0]
+): THREE.Mesh {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(...pos);
+  m.rotation.set(...rot);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), inkLine));
+  parent.add(m);
+  return m;
+}
+
+function createCamoCanvasTexture(baseHex: string, patchHexA: string, patchHexB: string): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  let s = 4201;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  for (let i = 0; i < 42; i++) {
+    ctx.fillStyle = i % 2 === 0 ? patchHexA : patchHexB;
+    ctx.beginPath();
+    ctx.ellipse(rand() * 256, rand() * 256, 18 + rand() * 34, 12 + rand() * 22, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCrateStencilTexture(label: string): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#4B5636";
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = "#2E3520";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, 248, 120);
+  ctx.fillStyle = "#343D24";
+  ctx.fillRect(10, 56, 236, 16);
+  ctx.fillStyle = "#FACC15";
+  ctx.font = "900 28px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, 128, 36);
+  ctx.fillStyle = "#E2E8F0";
+  ctx.font = "bold 18px sans-serif";
+  ctx.fillText("INDIA ARMY", 128, 96);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createCampWatchtower(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "IndiaCampWatchtower";
+  const steelMat = new THREE.MeshStandardMaterial({ color: "#4A3B2C", roughness: 0.78, metalness: 0.6 });
+  const bagMat = new THREE.MeshStandardMaterial({ color: "#8A7B5F", roughness: 0.92, metalness: 0.04 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: "#3B342A", roughness: 0.75, metalness: 0.5 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.72 });
+
+  for (const sx of [-0.95, 0.95]) {
+    for (const sz of [-0.95, 0.95]) {
+      addInkBox(group, new THREE.BoxGeometry(0.14, 5.4, 0.14), steelMat, inkLine, [sx * 0.85, 2.7, sz * 0.85]);
+    }
+  }
+  for (const by of [1.4, 2.9, 4.4]) {
+    addInkBox(group, new THREE.BoxGeometry(1.75, 0.09, 0.09), steelMat, inkLine, [0, by, 0.82]);
+    addInkBox(group, new THREE.BoxGeometry(1.75, 0.09, 0.09), steelMat, inkLine, [0, by, -0.82]);
+    addInkBox(group, new THREE.BoxGeometry(0.09, 0.09, 1.75), steelMat, inkLine, [-0.82, by, 0]);
+    addInkBox(group, new THREE.BoxGeometry(0.09, 0.09, 1.75), steelMat, inkLine, [0.82, by, 0]);
+  }
+  addInkBox(group, new THREE.BoxGeometry(2.35, 0.18, 2.35), roofMat, inkLine, [0, 5.3, 0]);
+  addInkBox(group, new THREE.BoxGeometry(2.1, 0.82, 2.1), bagMat, inkLine, [0, 5.8, 0]);
+  for (const sx of [-0.95, 0.95]) {
+    for (const sz of [-0.95, 0.95]) {
+      addInkBox(group, new THREE.BoxGeometry(0.1, 1.1, 0.1), steelMat, inkLine, [sx, 6.72, sz]);
+    }
+  }
+  addInkBox(group, new THREE.BoxGeometry(2.6, 0.12, 2.6), roofMat, inkLine, [0, 7.3, 0], [0.06, 0, 0]);
+  return group;
+}
+
+export function createCamoCampTent(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "CamoCampTent";
+  const camoTex = createCamoCanvasTexture("#5A6642", "#3D472B", "#7E7452");
+  const tentMat = new THREE.MeshStandardMaterial({ map: camoTex, roughness: 0.92, metalness: 0.02 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: "#2D3321", roughness: 0.88 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.72 });
+
+  addInkBox(group, new THREE.BoxGeometry(3.8, 1.55, 5.0), tentMat, inkLine, [0, 0.78, 0]);
+  const roofGeo = new THREE.CylinderGeometry(2.15, 2.15, 5.2, 3);
+  roofGeo.rotateX(Math.PI / 2);
+  roofGeo.rotateZ(Math.PI);
+  roofGeo.scale(1.0, 0.56, 1.0);
+  addInkBox(group, roofGeo, tentMat, inkLine, [0, 1.76, 0]);
+  // Dark doorway & guy-posts
+  addInkBox(group, new THREE.BoxGeometry(1.15, 1.25, 0.1), trimMat, inkLine, [0, 0.64, 2.52]);
+  return group;
+}
+
+export function createAmmoCrateStack(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "AmmoCrateStack";
+  const tex1 = createCrateStencilTexture("125mm HE");
+  const tex2 = createCrateStencilTexture("7.62mm");
+  const mat1 = new THREE.MeshStandardMaterial({ map: tex1, roughness: 0.85, metalness: 0.12 });
+  const mat2 = new THREE.MeshStandardMaterial({ map: tex2, roughness: 0.85, metalness: 0.12 });
+  const drumMat = new THREE.MeshStandardMaterial({ color: "#364028", roughness: 0.65, metalness: 0.35 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.78 });
+
+  addInkBox(group, new THREE.BoxGeometry(1.15, 0.62, 0.76), mat1, inkLine, [-0.35, 0.31, 0]);
+  addInkBox(group, new THREE.BoxGeometry(1.1, 0.56, 0.72), mat2, inkLine, [0.42, 0.28, 0.38], [0, 0.28, 0]);
+  addInkBox(group, new THREE.BoxGeometry(0.95, 0.52, 0.68), mat1, inkLine, [-0.25, 0.88, 0.06], [0, -0.18, 0]);
+  // Military fuel drum beside crates
+  addInkBox(group, new THREE.CylinderGeometry(0.28, 0.28, 0.86, 14), drumMat, inkLine, [0.92, 0.43, -0.32]);
+  return group;
+}
+
+export function createMilitarySupplyTruck(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "IndiaMilitarySupplyTruck";
+  const bodyTex = createCamoCanvasTexture("#4E5B39", "#374227", "#6B6746");
+  const bodyMat = new THREE.MeshStandardMaterial({ map: bodyTex, roughness: 0.82, metalness: 0.22 });
+  const tarpMat = new THREE.MeshStandardMaterial({ color: "#686248", roughness: 0.94, metalness: 0.04 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.3, metalness: 0.55 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: "#181A17", roughness: 0.9 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.8 });
+
+  // Chassis & Cab
+  addInkBox(group, new THREE.BoxGeometry(2.1, 0.36, 5.2), wheelMat, inkLine, [0, 0.52, 0]);
+  addInkBox(group, new THREE.BoxGeometry(2.08, 1.35, 1.65), bodyMat, inkLine, [0, 1.38, 1.75]);
+  addInkBox(group, new THREE.BoxGeometry(1.75, 0.52, 0.08), glassMat, inkLine, [0, 1.58, 2.58]);
+  // Covered Cargo Bed
+  addInkBox(group, new THREE.BoxGeometry(2.16, 0.68, 3.35), bodyMat, inkLine, [0, 1.04, -0.82]);
+  addInkBox(group, new THREE.BoxGeometry(2.12, 1.15, 3.28), tarpMat, inkLine, [0, 1.92, -0.82]);
+
+  // 6x6 Heavy Off-road Wheels
+  for (const sx of [-1.05, 1.05]) {
+    for (const wz of [1.75, -0.35, -1.75]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.32, 16), wheelMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(sx, 0.48, wz);
+      wheel.castShadow = true;
+      wheel.add(new THREE.LineSegments(new THREE.EdgesGeometry(wheel.geometry, 28), inkLine));
+      group.add(wheel);
+    }
+  }
+  return group;
+}
+
+export interface RadarDishHandle {
+  group: THREE.Group;
+  update: (timeSec: number) => void;
+}
+
+export function createTacticalRadarDish(): RadarDishHandle {
+  const group = new THREE.Group();
+  group.name = "IndiaTacticalRadar";
+  const metalMat = new THREE.MeshStandardMaterial({ color: "#3D4732", roughness: 0.72, metalness: 0.45 });
+  const dishMat = new THREE.MeshStandardMaterial({ color: "#94A3B8", roughness: 0.5, metalness: 0.6 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.8 });
+
+  addInkBox(group, new THREE.BoxGeometry(1.7, 0.85, 1.7), metalMat, inkLine, [0, 0.425, 0]);
+  addInkBox(group, new THREE.CylinderGeometry(0.22, 0.32, 1.8, 12), metalMat, inkLine, [0, 1.7, 0]);
+
+  const head = new THREE.Group();
+  head.position.set(0, 2.7, 0);
+  addInkBox(head, new THREE.BoxGeometry(0.65, 0.45, 0.55), metalMat, inkLine, [0, 0, 0]);
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.25, 0.42, 16), dishMat);
+  dish.rotation.x = Math.PI * 0.36;
+  dish.position.set(0, 0.32, 0.36);
+  dish.castShadow = true;
+  dish.add(new THREE.LineSegments(new THREE.EdgesGeometry(dish.geometry, 28), inkLine));
+  head.add(dish);
+  group.add(head);
+
+  return {
+    group,
+    update: (timeSec: number) => {
+      head.rotation.y = Math.sin(timeSec * 0.9) * 1.1;
+    },
+  };
+}
+
+export function createSandbagAndWirePost(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "SandbagAndWirePost";
+  const bagMat = new THREE.MeshStandardMaterial({ color: "#8A7B5F", roughness: 0.94, metalness: 0.02 });
+  const wireMat = new THREE.MeshStandardMaterial({ color: "#4A3B2C", roughness: 0.78, metalness: 0.65 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.72 });
+
+  // Stacked burlap sandbag row
+  for (let row = 0; row < 3; row++) {
+    const count = 4 - row;
+    for (let i = 0; i < count; i++) {
+      const bx = (i - (count - 1) * 0.5) * 0.66;
+      addInkBox(group, new THREE.BoxGeometry(0.62, 0.24, 0.38), bagMat, inkLine, [bx, 0.12 + row * 0.22, 0]);
+    }
+  }
+  // Concertina barbed wire coils right in front of sandbags
+  for (let k = -2; k <= 2; k++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 6, 16), wireMat);
+    ring.position.set(k * 0.42, 0.34, 0.55);
+    ring.rotation.y = 0.28;
+    group.add(ring);
+  }
+  return group;
+}
+
+export function createCampGroundDetails(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "CampGroundTrackDetails";
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d")!;
+  ctx.clearRect(0, 0, 512, 512);
+  ctx.fillStyle = "rgba(62, 52, 36, 0.28)";
+  for (let y = 0; y < 512; y += 22) {
+    ctx.fillRect(140, y, 52, 10);
+    ctx.fillRect(320, y, 52, 10);
+  }
+  for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = i % 2 === 0 ? "rgba(138, 123, 95, 0.22)" : "rgba(74, 62, 42, 0.18)";
+    ctx.beginPath();
+    ctx.ellipse(((i * 97) % 440) + 36, ((i * 139) % 440) + 36, 26, 16, i * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+
+  const patchMat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+  });
+  for (const [px, pz, rot] of [
+    [-5.0, 4.2, 0.15],
+    [4.8, 3.8, -0.2],
+    [-2.5, -2.5, 0.08],
+    [3.5, -4.5, -0.14],
+    [0.0, 1.2, 0.05],
+  ] as const) {
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), patchMat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.rotation.z = rot;
+    plane.position.set(px, 0.06, pz);
+    group.add(plane);
+  }
+  return group;
 }

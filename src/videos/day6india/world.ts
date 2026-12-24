@@ -2,10 +2,11 @@
 // STRICT QUALITY:
 // - ZERO silhouette cutouts, ZERO blurry crowd clones, ZERO looping idle shadows.
 // - Every character uses crisp articulated 2.5D rigs (soldier.ts + createGoldenJasoos).
-// - Includes: Hero @indiakifauj, Golden Jasoos @gumnaam_a_333, Pakistan Commander,
-//   China army + ballistic missiles, America (USA) army + tanks + fighter jets + B-2,
-//   1 Jan 2027 Countdown Beacon, Empty Flank Target Markers, and Indian T-90/Arjun
-//   Battle Tank with glowing open Commander Turret Hatch.
+// - Every Indian Fauji displays a unique real @username from followers.json.
+// - Indian camp flanks & rear yard filled with tents, ammo crates, supply trucks,
+//   sandbag+wire posts, watchtower, and radar dish.
+// - All 4 national flagpoles separated >= 5.0m; ALL fighter jets >= 6.5m above
+//   every flagpole top and >= 8.0m behind flag Z-depth.
 
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -27,27 +28,47 @@ import {
   ALL_DETAILED_SOLDIERS,
   AMERICA_TANKS,
   BORDER_COUNTDOWN_POS,
+  CAMP_CRATE_STACKS,
+  CAMP_RADARS,
+  CAMP_SANDBAG_POSTS,
+  CAMP_TENTS,
+  CAMP_TRUCKS,
   CHINA_MISSILES,
   EMPTY_FLANK_TARGET_MARKERS,
-  ENEMY_FLAGS,
   INDIA_TANKS,
+  INDIA_WATCHTOWER_POS,
   JASOOS_POS,
+  NATIONAL_FLAGS,
   type DetailedSoldierSlot,
 } from "./crowdLayout";
-import { day6Camera, getDay6Lighting, DAY6_INDIA_FPS } from "./timeline";
+import {
+  day6Camera,
+  getDay6Lighting,
+  getUsaBomberPose,
+  getUsaJetPose,
+  DAY6_INDIA_FPS,
+} from "./timeline";
 import { getDay6VoRms } from "./voRms";
 import {
+  createAmmoCrateStack,
   createBorderCountdownBeacon,
+  createCamoCampTent,
+  createCampGroundDetails,
+  createCampWatchtower,
   createCommanderHatchHighlight,
   createFlankTargetMarkerRig,
   createGoldenJasoos,
+  createMilitarySupplyTruck,
+  createSandbagAndWirePost,
   createStandingMissileLauncher,
+  createTacticalRadarDish,
   createUsaFighterJet,
   createWavingNationalFlag,
   type CommanderHatchHandle,
   type CountdownBeaconHandle,
   type FlankTargetRigHandle,
   type GoldenJasoosHandle,
+  type RadarDishHandle,
   type UsaJetHandle,
   type WavingFlagHandle,
 } from "./fx";
@@ -57,7 +78,6 @@ interface SoldierEntry {
   handle: SoldierHandle;
 }
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export const Day6World: React.FC = () => {
@@ -71,11 +91,11 @@ export const Day6World: React.FC = () => {
 
   const worldObjects = useMemo(() => {
     const battlefield = createBattlefield({
-      showWatchtower: true,
-      showTiranga: true,
+      showWatchtower: false,
+      showTiranga: false,
       showOutpostTents: false,
       inkOutlines: true,
-      dustIntensity: 0.12,
+      dustIntensity: 0.14,
     });
 
     const soldiers: SoldierEntry[] = [];
@@ -97,7 +117,12 @@ export const Day6World: React.FC = () => {
           faction: slot.faction,
           loadout: slot.loadout,
           pose: slot.pose,
-          brow: slot.role === "pak_commander" ? "laughing" : slot.side === "enemy" ? "angry" : "neutral",
+          brow:
+            slot.role === "pak_commander"
+              ? "laughing"
+              : slot.side === "enemy"
+              ? "angry"
+              : "neutral",
           mouth: slot.role === "pak_commander" ? "laugh" : "closed",
           username: slot.username,
           scale: slot.scale,
@@ -133,11 +158,9 @@ export const Day6World: React.FC = () => {
       })
     );
 
-    // Attach open Commander Hatch + glowing golden slot to Hero Indian Battle Tank
     const commanderHatch: CommanderHatchHandle = createCommanderHatchHighlight();
     indiaTanks[0].turret.add(commanderHatch.group);
 
-    // America Tanks on right enemy flank
     const americaTanks: TankHandle[] = AMERICA_TANKS.map((t, idx) =>
       createIndianTank({
         position: [t.x, t.y, t.z],
@@ -151,21 +174,70 @@ export const Day6World: React.FC = () => {
       })
     );
 
-    // China Ballistic Missiles on left enemy flank
     const chinaMissiles = CHINA_MISSILES.map((m) => {
       const grp = createStandingMissileLauncher(m.serial, m.scale);
       grp.position.set(m.x, m.y, m.z);
       return grp;
     });
 
-    // Enemy National Flags (China, Pakistan, USA)
-    const enemyFlags: WavingFlagHandle[] = ENEMY_FLAGS.map((f) => {
-      const wf = createWavingNationalFlag(f.id, f.poleHeight, 5.6, 3.5);
+    // All 4 separated national flagpoles (India, China, Pakistan, USA)
+    const nationalFlags: WavingFlagHandle[] = NATIONAL_FLAGS.map((f) => {
+      const wf = createWavingNationalFlag(
+        f.id,
+        f.poleHeight,
+        f.id === "india" ? 4.4 : 5.4,
+        f.id === "india" ? 2.8 : 3.4
+      );
       wf.group.position.set(f.x, f.y, f.z);
       return wf;
     });
 
-    // America Fighter Jets & B-2 Stealth Bomber
+    // Indian Camp & Rear Yard Tactical Props
+    const campWatchtower = createCampWatchtower();
+    campWatchtower.position.set(
+      INDIA_WATCHTOWER_POS.x,
+      getBattlefieldGroundHeight(INDIA_WATCHTOWER_POS.x, INDIA_WATCHTOWER_POS.z),
+      INDIA_WATCHTOWER_POS.z
+    );
+    campWatchtower.rotation.y = 0.25;
+
+    const campTents = CAMP_TENTS.map((p) => {
+      const g = createCamoCampTent();
+      g.position.set(p.x, p.y, p.z);
+      g.rotation.y = p.rotY;
+      return g;
+    });
+
+    const campTrucks = CAMP_TRUCKS.map((p) => {
+      const g = createMilitarySupplyTruck();
+      g.position.set(p.x, p.y, p.z);
+      g.rotation.y = p.rotY;
+      return g;
+    });
+
+    const campRadars: RadarDishHandle[] = CAMP_RADARS.map((p) => {
+      const r = createTacticalRadarDish();
+      r.group.position.set(p.x, p.y, p.z);
+      r.group.rotation.y = p.rotY;
+      return r;
+    });
+
+    const campCrates = CAMP_CRATE_STACKS.map((p) => {
+      const g = createAmmoCrateStack();
+      g.position.set(p.x, p.y, p.z);
+      g.rotation.y = p.rotY;
+      return g;
+    });
+
+    const campSandbagPosts = CAMP_SANDBAG_POSTS.map((p) => {
+      const g = createSandbagAndWirePost();
+      g.position.set(p.x, p.y, p.z);
+      g.rotation.y = p.rotY;
+      return g;
+    });
+
+    const campGroundDetails = createCampGroundDetails();
+
     const usaJets: UsaJetHandle[] = [createUsaFighterJet(0.9), createUsaFighterJet(0.84)];
     const usaBomber = createB2Bomber({
       scale: 2.25,
@@ -174,7 +246,6 @@ export const Day6World: React.FC = () => {
       showContrails: true,
     });
 
-    // Scene 1 Border Countdown Beacon
     const countdownBeacon: CountdownBeaconHandle = createBorderCountdownBeacon();
     countdownBeacon.group.position.set(
       BORDER_COUNTDOWN_POS.x,
@@ -182,7 +253,6 @@ export const Day6World: React.FC = () => {
       BORDER_COUNTDOWN_POS.z
     );
 
-    // Scene 3 Empty Flank Target Slot Markers
     const targetMarkers: FlankTargetRigHandle[] = EMPTY_FLANK_TARGET_MARKERS.map((m) => {
       const rig = createFlankTargetMarkerRig(m.slotTag);
       rig.group.position.set(m.x, m.y, m.z);
@@ -198,7 +268,14 @@ export const Day6World: React.FC = () => {
       commanderHatch,
       americaTanks,
       chinaMissiles,
-      enemyFlags,
+      nationalFlags,
+      campWatchtower,
+      campTents,
+      campTrucks,
+      campRadars,
+      campCrates,
+      campSandbagPosts,
+      campGroundDetails,
       usaJets,
       usaBomber,
       countdownBeacon,
@@ -221,7 +298,7 @@ export const Day6World: React.FC = () => {
 
     worldObjects.battlefield.setAtmosphere({
       windPhase: timeSec * 1.45,
-      dustIntensity: 0.12,
+      dustIntensity: 0.14,
     });
 
     const isScene1 = frame < 270;
@@ -230,11 +307,9 @@ export const Day6World: React.FC = () => {
     const isScene4 = frame >= 720 && frame < 960;
     const isFinale = frame >= 960;
 
-    // Scene 1 Border Countdown Beacon visible in 1c/1d (175..270)
     worldObjects.countdownBeacon.group.visible = frame >= 175 && frame < 270;
     worldObjects.countdownBeacon.update(frame);
 
-    // Scene 3 Empty Flank Target Markers visible in Scene 3
     worldObjects.targetMarkers.forEach((rig, idx) => {
       if (!isScene3) {
         rig.group.visible = false;
@@ -244,24 +319,22 @@ export const Day6World: React.FC = () => {
       }
     });
 
-    // Commander Hatch golden beam highlights cleanly during Scene 4 & Finale
     worldObjects.commanderHatch.group.visible = isScene4 || isFinale;
     worldObjects.commanderHatch.update(frame);
 
-    // Hero Indian Tank gentle turret track during Scene 4
+    worldObjects.campRadars.forEach((r) => r.update(timeSec));
+
     if (isScene4) {
       const u = (frame - 720) / 240;
       worldObjects.indiaTanks[0].setPose({
-        turretYaw: 0.16 + Math.sin(u * Math.PI * 2) * 0.08,
+        turretYaw: 0.15 + Math.sin(u * Math.PI * 2) * 0.08,
         gunElevation: 0.05 + Math.sin(u * Math.PI) * 0.04,
       });
     } else {
-      worldObjects.indiaTanks[0].setPose({ turretYaw: 0.16, gunElevation: 0.04 });
+      worldObjects.indiaTanks[0].setPose({ turretYaw: 0.15, gunElevation: 0.04 });
     }
 
-    // Update Hero, Followers & Enemy Soldiers (ZERO silhouette cutouts)
     for (const { slot, handle } of worldObjects.soldiers) {
-      // In Scene 3, Hero stands ALONE at the front border while empty flanks fill with target markers
       if (slot.role === "follower" && isScene3) {
         handle.group.visible = false;
         continue;
@@ -329,9 +402,7 @@ export const Day6World: React.FC = () => {
       });
     }
 
-    // Update Golden Jasoos (@gumnaam_a_333)
     if (worldObjects.jasoosHandle) {
-      // Hidden in Scene 3 so Hero stands completely alone at the front border
       worldObjects.jasoosHandle.group.visible = !isScene3;
       worldObjects.jasoosHalo.visible = !isScene3;
 
@@ -357,42 +428,29 @@ export const Day6World: React.FC = () => {
       }
     }
 
-    // Enemy National Flags wind animation
-    worldObjects.enemyFlags.forEach((wf, i) => wf.updateWind(timeSec + i * 0.4));
+    worldObjects.nationalFlags.forEach((wf, i) => wf.updateWind(timeSec + i * 0.4));
 
-    // America Fighter Jets & B-2 Bomber flight pass in Scene 2C (440..545) & Scene 5 (960..1110)
-    const showUsaAir = (frame >= 435 && frame < 548) || isFinale;
+    // America Fighter Jets & B-2 Bomber flying safely above all flagpoles
     worldObjects.usaJets.forEach((uj, idx) => {
-      if (!showUsaAir) {
+      const jp = getUsaJetPose(frame, idx);
+      if (!jp.visible) {
         uj.group.visible = false;
         return;
       }
       uj.group.visible = true;
-      const u =
-        frame < 600
-          ? clamp((frame - 435 - idx * 14) / 96, 0, 1)
-          : clamp((frame - 960 - idx * 16) / 135, 0, 1);
-      const px = lerp(5.0, 21.0, u) - idx * 3.4;
-      const py = lerp(6.2, 8.6, u) + idx * 1.1;
-      const pz = lerp(-34.0, -21.0, u) - idx * 2.5;
-      const uNext = clamp(u + 0.03, 0, 1);
-      const nx = lerp(5.0, 21.0, uNext) - idx * 3.4;
-      const ny = lerp(6.2, 8.6, uNext) + idx * 1.1;
-      const nz = lerp(-34.0, -21.0, uNext) - idx * 2.5;
+      const [px, py, pz] = jp.pos;
+      const [nx, ny, nz] = jp.nextPos;
       uj.group.position.set(px, py, pz);
       uj.group.lookAt(2 * px - nx, 2 * py - ny, 2 * pz - nz);
-      uj.group.rotateZ(-0.22);
+      uj.group.rotateZ(-0.2);
       uj.updateFlight(timeSec, 1.15);
     });
 
-    if (showUsaAir) {
+    const bp = getUsaBomberPose(frame);
+    if (bp.visible) {
       worldObjects.usaBomber.visible = true;
-      const u = frame < 600 ? clamp((frame - 445) / 95, 0, 1) : clamp((frame - 975) / 135, 0, 1);
-      const bx = lerp(7.0, 18.0, u);
-      const by = lerp(8.4, 10.2, u);
-      const bz = lerp(-38.0, -24.5, u);
-      worldObjects.usaBomber.position.set(bx, by, bz);
-      worldObjects.usaBomber.lookAt(bx + 11.0, by + 1.8, bz + 13.5);
+      worldObjects.usaBomber.position.set(...bp.pos);
+      worldObjects.usaBomber.lookAt(...bp.lookAt);
       updateB2Bomber(worldObjects.usaBomber, timeSec, { flying: true, bank: -0.16 });
     } else {
       worldObjects.usaBomber.visible = false;
@@ -448,13 +506,30 @@ export const Day6World: React.FC = () => {
       color: "#FFD700",
     }),
     React.createElement("pointLight", {
-      position: [-7.9, 4.0, -1.2],
+      position: [-7.0, 4.0, -1.2],
       intensity: frame >= 720 && frame < 960 ? 22 : 6,
       distance: 14,
       decay: 1.4,
       color: "#FFD700",
     }),
     React.createElement("primitive", { object: worldObjects.battlefield.group }),
+    React.createElement("primitive", { object: worldObjects.campGroundDetails }),
+    React.createElement("primitive", { object: worldObjects.campWatchtower }),
+    ...worldObjects.campTents.map((g, i) =>
+      React.createElement("primitive", { key: `tent_${i}`, object: g })
+    ),
+    ...worldObjects.campTrucks.map((g, i) =>
+      React.createElement("primitive", { key: `trk_${i}`, object: g })
+    ),
+    ...worldObjects.campRadars.map((r, i) =>
+      React.createElement("primitive", { key: `rad_${i}`, object: r.group })
+    ),
+    ...worldObjects.campCrates.map((g, i) =>
+      React.createElement("primitive", { key: `crt_${i}`, object: g })
+    ),
+    ...worldObjects.campSandbagPosts.map((g, i) =>
+      React.createElement("primitive", { key: `sbp_${i}`, object: g })
+    ),
     React.createElement("primitive", { object: worldObjects.countdownBeacon.group }),
     React.createElement("primitive", { object: worldObjects.jasoosHalo }),
     ...(worldObjects.jasoosHandle
@@ -475,8 +550,8 @@ export const Day6World: React.FC = () => {
     ...worldObjects.chinaMissiles.map((m, i) =>
       React.createElement("primitive", { key: `cm_${i}`, object: m })
     ),
-    ...worldObjects.enemyFlags.map((f, i) =>
-      React.createElement("primitive", { key: `ef_${i}`, object: f.group })
+    ...worldObjects.nationalFlags.map((f, i) =>
+      React.createElement("primitive", { key: `nf_${i}`, object: f.group })
     ),
     ...worldObjects.usaJets.map((j, i) =>
       React.createElement("primitive", { key: `uj_${i}`, object: j.group })

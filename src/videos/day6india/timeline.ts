@@ -1,9 +1,11 @@
 // DAY 6 ("INDIA KI FAUJ - DAY 6: 3 VS 1") AUDIO-LOCKED TIMELINE & CAMERA CHOREOGRAPHY
 // Exact 37.00s (1110 frames @ 30fps) synced to public/audio/day6_india_ki_fauj.mp3.
 // HARD RULE: Every shot <= 90 frames (3.0s) with continuous smooth interpolate() + Easing motion.
+// Includes damped high-frequency camera shake during EMERGENCY! (frames 0..85, decaying after 75).
 
 import { Easing, interpolate } from "remotion";
 import { DAY6_VO_RMS } from "./voRms";
+import { MAX_FLAGPOLE_TOP_Y, MIN_FLAG_Z } from "./crowdLayout";
 
 export const DAY6_INDIA_WIDTH = 1080;
 export const DAY6_INDIA_HEIGHT = 1920;
@@ -54,10 +56,10 @@ export const DAY6_SHOTS: readonly Day6CameraShot[] = [
     scene: "emergency_deadline",
     startFrame: 0,
     endFrame: 85,
-    posStart: [-0.55, 1.24, 10.9],
-    posEnd: [0.24, 1.34, 9.85],
-    lookStart: [0.0, 1.24, 5.5],
-    lookEnd: [0.0, 1.28, 5.5],
+    posStart: [-0.55, 1.26, 11.6],
+    posEnd: [0.22, 1.34, 10.55],
+    lookStart: [0.0, 1.24, 6.2],
+    lookEnd: [0.0, 1.28, 6.2],
     fovStart: 46,
     fovEnd: 43,
   },
@@ -66,10 +68,10 @@ export const DAY6_SHOTS: readonly Day6CameraShot[] = [
     scene: "emergency_deadline",
     startFrame: 85,
     endFrame: 175,
-    posStart: [0.9, 1.36, 9.3],
-    posEnd: [2.45, 1.44, 7.55],
-    lookStart: [1.65, 1.26, 3.6],
-    lookEnd: [2.45, 1.32, 2.9],
+    posStart: [0.9, 1.36, 9.8],
+    posEnd: [2.45, 1.44, 8.05],
+    lookStart: [1.65, 1.26, 4.1],
+    lookEnd: [2.45, 1.32, 3.4],
     fovStart: 46,
     fovEnd: 43,
     roll: -0.022,
@@ -118,26 +120,26 @@ export const DAY6_SHOTS: readonly Day6CameraShot[] = [
     scene: "pak_china_usa_reveal",
     startFrame: 360,
     endFrame: 450,
-    posStart: [1.4, 1.32, -16.2],
-    posEnd: [-2.8, 2.35, -15.2],
-    lookStart: [-2.5, 1.65, -21.5],
-    lookEnd: [-9.2, 3.2, -27.5],
-    fovStart: 44,
-    fovEnd: 54,
-    roll: -0.025,
+    posStart: [-6.4, 1.85, -16.2],
+    posEnd: [-10.2, 2.7, -15.8],
+    lookStart: [-9.2, 2.2, -24.5],
+    lookEnd: [-14.2, 3.7, -28.8],
+    fovStart: 46,
+    fovEnd: 52,
+    roll: -0.022,
   },
   {
     id: "s2c_america_reveal",
     scene: "pak_china_usa_reveal",
     startFrame: 450,
     endFrame: 540,
-    posStart: [0.4, 2.15, -15.4],
-    posEnd: [5.4, 2.75, -15.8],
-    lookStart: [6.2, 2.4, -23.5],
-    lookEnd: [12.8, 4.3, -28.0],
-    fovStart: 50,
-    fovEnd: 54,
-    roll: 0.025,
+    posStart: [3.6, 2.35, -15.8],
+    posEnd: [7.8, 2.95, -16.4],
+    lookStart: [9.5, 4.8, -25.5],
+    lookEnd: [14.2, 7.6, -29.5],
+    fovStart: 54,
+    fovEnd: 58,
+    roll: 0.02,
   },
 
   // Scene 3 (540..720 | 6.00s)
@@ -146,10 +148,10 @@ export const DAY6_SHOTS: readonly Day6CameraShot[] = [
     scene: "one_lakh_mission",
     startFrame: 540,
     endFrame: 630,
-    posStart: [-1.25, 1.05, 10.6],
-    posEnd: [0.38, 1.18, 9.75],
-    lookStart: [0.0, 1.28, 5.5],
-    lookEnd: [0.0, 1.34, 4.6],
+    posStart: [-1.25, 1.08, 11.3],
+    posEnd: [0.38, 1.2, 10.45],
+    lookStart: [0.0, 1.28, 6.2],
+    lookEnd: [0.0, 1.34, 5.2],
     fovStart: 46,
     fovEnd: 44,
   },
@@ -158,24 +160,24 @@ export const DAY6_SHOTS: readonly Day6CameraShot[] = [
     scene: "one_lakh_mission",
     startFrame: 630,
     endFrame: 720,
-    posStart: [-5.4, 4.2, 11.4],
-    posEnd: [5.4, 4.8, 12.2],
-    lookStart: [-1.2, 1.1, 1.0],
-    lookEnd: [1.4, 1.1, 0.5],
-    fovStart: 54,
-    fovEnd: 56,
+    posStart: [-1.4, 5.4, 16.2],
+    posEnd: [1.4, 5.8, 16.6],
+    lookStart: [-0.2, 1.1, 0.8],
+    lookEnd: [0.2, 1.1, 0.8],
+    fovStart: 58,
+    fovEnd: 60,
   },
 
-  // Scene 4 (720..960 | 8.00s) — Indian Battle Tank [-8.5, y, -1.5]
+  // Scene 4 (720..960 | 8.00s) — Indian Battle Tank [-7.5, y, -1.5]
   {
     id: "s4a_tank_crane",
     scene: "tank_commander_reveal",
     startFrame: 720,
     endFrame: 800,
-    posStart: [-16.6, 1.85, 6.2],
-    posEnd: [-0.8, 3.65, 6.4],
-    lookStart: [-8.5, 1.4, -1.5],
-    lookEnd: [-8.4, 1.8, -1.5],
+    posStart: [-15.8, 1.85, 6.2],
+    posEnd: [-0.2, 3.65, 6.4],
+    lookStart: [-7.5, 1.4, -1.5],
+    lookEnd: [-7.4, 1.8, -1.5],
     fovStart: 54,
     fovEnd: 50,
   },
@@ -184,10 +186,10 @@ export const DAY6_SHOTS: readonly Day6CameraShot[] = [
     scene: "tank_commander_reveal",
     startFrame: 800,
     endFrame: 880,
-    posStart: [-4.2, 3.85, 2.7],
-    posEnd: [-5.8, 3.35, 1.55],
-    lookStart: [-8.14, 2.28, -1.04],
-    lookEnd: [-8.14, 2.42, -1.04],
+    posStart: [-3.3, 3.85, 2.7],
+    posEnd: [-4.9, 3.35, 1.55],
+    lookStart: [-7.14, 2.28, -1.04],
+    lookEnd: [-7.14, 2.42, -1.04],
     fovStart: 42,
     fovEnd: 38,
   },
@@ -196,10 +198,10 @@ export const DAY6_SHOTS: readonly Day6CameraShot[] = [
     scene: "tank_commander_reveal",
     startFrame: 880,
     endFrame: 960,
-    posStart: [-16.2, 2.35, 4.4],
-    posEnd: [-1.8, 2.85, 6.8],
-    lookStart: [-8.5, 1.55, -1.5],
-    lookEnd: [-7.8, 1.75, -1.2],
+    posStart: [-15.4, 2.35, 4.4],
+    posEnd: [-1.2, 2.85, 6.8],
+    lookStart: [-7.5, 1.55, -1.5],
+    lookEnd: [-6.8, 1.75, -1.2],
     fovStart: 52,
     fovEnd: 50,
   },
@@ -210,23 +212,23 @@ export const DAY6_SHOTS: readonly Day6CameraShot[] = [
     scene: "urgent_finale",
     startFrame: 960,
     endFrame: 1035,
-    posStart: [0.45, 1.68, 13.0],
-    posEnd: [0.85, 1.54, 11.45],
-    lookStart: [0.95, 1.38, 4.4],
-    lookEnd: [1.05, 1.4, 4.35],
-    fovStart: 50,
-    fovEnd: 46,
+    posStart: [0.65, 1.72, 14.3],
+    posEnd: [0.95, 1.56, 13.2],
+    lookStart: [1.05, 1.4, 4.9],
+    lookEnd: [1.08, 1.42, 4.85],
+    fovStart: 51,
+    fovEnd: 48,
   },
   {
     id: "s5b_finale_pullback",
     scene: "urgent_finale",
     startFrame: 1035,
     endFrame: DAY6_INDIA_FRAMES,
-    posStart: [-2.6, 3.4, 11.6],
-    posEnd: [-3.8, 6.5, 18.8],
-    lookStart: [-2.4, 1.6, 0.2],
-    lookEnd: [-3.0, 1.55, -7.2],
-    fovStart: 52,
+    posStart: [-1.2, 3.6, 12.8],
+    posEnd: [-1.0, 6.8, 19.8],
+    lookStart: [-1.1, 1.6, 0.5],
+    lookEnd: [-0.8, 1.6, -7.5],
+    fovStart: 54,
     fovEnd: 60,
   },
 ];
@@ -243,6 +245,25 @@ export interface Day6CameraState {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smoothEase = Easing.inOut(Easing.cubic);
+
+/**
+ * Damped high-frequency camera shake during "EMERGENCY! EMERGENCY!" (frames 0..85),
+ * decaying smoothly after frame 75.
+ */
+export function getEmergencyShakeOffset(frame: number): {
+  x: number;
+  y: number;
+  active: boolean;
+} {
+  if (frame < 0 || frame >= 85) return { x: 0, y: 0, active: false };
+  const decay = frame <= 75 ? 1.0 : Math.max(0, 1 - (frame - 75) / 10);
+  const amp = 0.085 * decay;
+  return {
+    x: Math.sin(frame * 2.85) * amp,
+    y: Math.cos(frame * 3.65) * amp * 0.85,
+    active: amp > 0.001,
+  };
+}
 
 export function getDay6Scene(frame: number): Day6SceneRange {
   const f = clamp(frame, 0, DAY6_INDIA_FRAMES - 1);
@@ -272,19 +293,27 @@ export function day6Camera(frame: number): Day6CameraState {
       easing: smoothEase,
     });
 
-  // Impact tremor on dossier slam (85..100) and JAI HIND! slam (1070..1088)
   let shakeX = 0;
   let shakeY = 0;
+
+  // 1. Damped high-frequency shake during "EMERGENCY! EMERGENCY!" (0..85, decaying after 75)
+  const emergencyShake = getEmergencyShakeOffset(f);
+  if (emergencyShake.active) {
+    shakeX += emergencyShake.x;
+    shakeY += emergencyShake.y;
+  }
+
+  // 2. Impact tremor on dossier slam (85..100) and JAI HIND! slam (1070..1088)
   if (f >= 85 && f <= 100) {
     const dt = (f - 85) / 15;
     const amp = Math.exp(-dt * 4.5) * 0.09;
-    shakeX = Math.sin(f * 3.3) * amp;
-    shakeY = Math.cos(f * 4.1) * amp * 0.8;
+    shakeX += Math.sin(f * 3.3) * amp;
+    shakeY += Math.cos(f * 4.1) * amp * 0.8;
   } else if (f >= 1070 && f <= 1088) {
     const dt = (f - 1070) / 18;
     const amp = Math.exp(-dt * 4.2) * 0.15;
-    shakeX = Math.sin(f * 3.1) * amp;
-    shakeY = Math.cos(f * 3.9) * amp * 0.85;
+    shakeX += Math.sin(f * 3.1) * amp;
+    shakeY += Math.cos(f * 3.9) * amp * 0.85;
   }
 
   const rawProgress = (f - sh.startFrame) / Math.max(1, sh.endFrame - sh.startFrame);
@@ -298,8 +327,8 @@ export function day6Camera(frame: number): Day6CameraState {
       interp(sh.posStart[2], sh.posEnd[2]),
     ],
     lookAt: [
-      interp(sh.lookStart[0], sh.lookEnd[0]) + shakeX * 0.3,
-      interp(sh.lookStart[1], sh.lookEnd[1]) + shakeY * 0.3,
+      interp(sh.lookStart[0], sh.lookEnd[0]) + shakeX * 0.45,
+      interp(sh.lookStart[1], sh.lookEnd[1]) + shakeY * 0.45,
       interp(sh.lookStart[2], sh.lookEnd[2]),
     ],
     fov: interp(sh.fovStart, sh.fovEnd),
@@ -378,4 +407,54 @@ export function getActiveDay6Subtitle(frame: number): Day6SubtitleCue | null {
     if (frame >= cue.startFrame && frame <= cue.endFrame) return cue;
   }
   return null;
+}
+
+/**
+ * Deterministic jet flight coordinates guaranteed safely above every flagpole top
+ * (`y >= MAX_FLAGPOLE_TOP_Y + 6.5m`) and well behind all flags (`z <= MIN_FLAG_Z - 8.0m`).
+ */
+export function getUsaJetPose(
+  frame: number,
+  idx: number
+): { visible: boolean; pos: [number, number, number]; nextPos: [number, number, number] } {
+  const inScene2C = frame >= 435 && frame < 548;
+  const inFinale = frame >= 960;
+  if (!inScene2C && !inFinale) {
+    return { visible: false, pos: [0, 20, -40], nextPos: [1, 20, -40] };
+  }
+  const u = inScene2C
+    ? clamp((frame - 435 - idx * 14) / 96, 0, 1)
+    : clamp((frame - 960 - idx * 16) / 140, 0, 1);
+  const uNext = clamp(u + 0.03, 0, 1);
+
+  const baseY = MAX_FLAGPOLE_TOP_Y + 7.2 + idx * 1.4;
+  const baseZ = MIN_FLAG_Z - 9.0 - idx * 2.4;
+
+  const calc = (t: number): [number, number, number] => [
+    inScene2C ? lerp(4.0, 22.0, t) - idx * 3.5 : lerp(-14.0, 18.0, t) - idx * 3.5,
+    baseY + Math.sin(t * Math.PI) * 1.6,
+    baseZ - (1 - t) * 4.5,
+  ];
+  return { visible: true, pos: calc(u), nextPos: calc(uNext) };
+}
+
+export function getUsaBomberPose(
+  frame: number
+): { visible: boolean; pos: [number, number, number]; lookAt: [number, number, number] } {
+  const inScene2C = frame >= 445 && frame < 548;
+  const inFinale = frame >= 970;
+  if (!inScene2C && !inFinale) {
+    return { visible: false, pos: [0, 22, -45], lookAt: [1, 22, -45] };
+  }
+  const u = inScene2C
+    ? clamp((frame - 445) / 95, 0, 1)
+    : clamp((frame - 970) / 135, 0, 1);
+  const bx = inScene2C ? lerp(6.0, 19.0, u) : lerp(-10.0, 16.0, u);
+  const by = MAX_FLAGPOLE_TOP_Y + 8.6 + Math.sin(u * Math.PI) * 1.2;
+  const bz = MIN_FLAG_Z - 12.5 + u * 3.5;
+  return {
+    visible: true,
+    pos: [bx, by, bz],
+    lookAt: [bx + 12.0, by + 1.0, bz + 4.0],
+  };
 }

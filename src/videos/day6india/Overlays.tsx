@@ -98,6 +98,14 @@ const MiniFlagSvg: React.FC<{ country: "china" | "pak" | "usa" }> = ({ country }
   );
 };
 
+export function computeEmergencyFlashOpacity(frame: number): number {
+  if (frame < 0 || frame >= 85) return 0;
+  const wave = 0.5 - 0.5 * Math.cos(frame * 0.62);
+  const env = frame <= 75 ? 1.0 : Math.max(0, 1 - (frame - 75) / 10);
+  const base = frame < 3 ? (frame / 3) * 0.08 : 0.08;
+  return Number(((base + wave * 0.3) * env).toFixed(3));
+}
+
 export function computeJasoosBadgeLayout(frame: number): {
   show: boolean;
   x: number;
@@ -122,10 +130,26 @@ export const Day6Overlays: React.FC = () => {
 
   const pulseScale = 1 + Math.sin(frame * 0.28) * 0.035;
   const flashRed = Math.sin(frame * 0.55) > 0;
+  const emergencyFlashOpacity = computeEmergencyFlashOpacity(frame);
   const jasoosBadge = computeJasoosBadgeLayout(frame);
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none", fontFamily: "Impact, Arial Black, sans-serif" }}>
+      {/* Pulsing Crimson Emergency Vignette & Border Flash (Frames 0..85, ZERO blur) */}
+      {emergencyFlashOpacity > 0 && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: emergencyFlashOpacity,
+            background:
+              "radial-gradient(circle at 50% 45%, rgba(255, 30, 30, 0) 40%, rgba(255, 30, 30, 0.92) 100%)",
+            border: "14px solid #FF1E1E",
+            boxSizing: "border-box",
+          }}
+        />
+      )}
+
       {/* Top Series Header */}
       <div
         style={{
