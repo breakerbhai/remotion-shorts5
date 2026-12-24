@@ -1,9 +1,9 @@
 // DAY 7 ("DIGITAL ARMY: 25,000 JAWAN & AGNI-5 UNLOCK") THREE.JS WORLD
 // - ZERO silhouette cutouts, ZERO blurry crowd clones.
-// - Reuses battlefield.ts, tank.ts, soldier.ts, rafaleJet.ts, and camp props from day6india/fx.ts.
-// - Unique @username from followers.json on every Indian soldier.
-// - BrahMos, S-400, Agni-5 w/ Golden Lock Hologram, Arjun Battle Tank, Milestone Board,
-//   Huge Waving Indian Tiranga, and Twin IAF Rafale Fighter Jets (>= 6.5m above flagpoles).
+// - Wide weapon spacing (>= 24m): BrahMos (-26,-4), S-400 (+26,-4), Agni-5 (0,-18).
+// - 48 articulated Indian soldiers (followers.json @usernames) guarding ALL zones +
+//   Enemy Ridge (z = -38) with Pakistan (-18), China (0), USA (+18) flags & compact enemy rows
+//   (hidden in Scene 1A 0..90 so zero enemy flag is visible in hook, visible across all wide/orbit shots).
 
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -23,6 +23,7 @@ import {
 } from "../../kit/military";
 import {
   AGNI5_POS,
+  ALL_DETAILED_SOLDIERS,
   ARJUN_TANK_POS,
   BRAHMOS_POS,
   CAMP_CRATE_STACKS,
@@ -30,11 +31,11 @@ import {
   CAMP_SANDBAG_POSTS,
   CAMP_TENTS,
   CAMP_TRUCKS,
-  INDIA_DETAILED_SOLDIERS,
+  ENEMY_RIDGE_FLAGS,
+  INDIA_FLAGS,
   INDIA_WATCHTOWER_POS,
   JASOOS_POS,
   MILESTONE_BOARD_POS,
-  NATIONAL_FLAGS,
   S400_POS,
   type DetailedSoldierSlot,
 } from "./crowdLayout";
@@ -93,10 +94,22 @@ export const Day7World: React.FC = () => {
       dustIntensity: 0.13,
     });
 
-    const soldiers: SoldierEntry[] = [];
+    // Seamless ground apron extending south of z = +31 for wide lineup & 360 orbits
+    const apronMat = new THREE.MeshStandardMaterial({
+      color: "#7C6E51",
+      roughness: 0.94,
+      metalness: 0.02,
+    });
+    const groundApron = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), apronMat);
+    groundApron.rotation.x = -Math.PI / 2;
+    groundApron.position.set(0, -0.22, 10);
+    groundApron.receiveShadow = true;
+
+    const indiaSoldiers: SoldierEntry[] = [];
+    const enemySoldiers: SoldierEntry[] = [];
     let jasoosHandle: Day7GoldenJasoosHandle | null = null;
 
-    for (const slot of INDIA_DETAILED_SOLDIERS) {
+    for (const slot of ALL_DETAILED_SOLDIERS) {
       if (slot.role === "jasoos") {
         jasoosHandle = createDay7GoldenJasoos({
           pose: slot.pose,
@@ -111,14 +124,18 @@ export const Day7World: React.FC = () => {
           faction: slot.faction,
           loadout: slot.loadout,
           pose: slot.pose,
-          brow: "neutral",
+          brow: slot.side === "enemy" ? "angry" : "neutral",
           mouth: "closed",
           username: slot.username,
           scale: slot.scale,
           position: [slot.x, slot.y, slot.z],
           blinkSeed: slot.blinkSeed,
         });
-        soldiers.push({ slot, handle });
+        if (slot.side === "enemy") {
+          enemySoldiers.push({ slot, handle });
+        } else {
+          indiaSoldiers.push({ slot, handle });
+        }
       }
     }
 
@@ -155,7 +172,7 @@ export const Day7World: React.FC = () => {
       getBattlefieldGroundHeight(BRAHMOS_POS.x, BRAHMOS_POS.z),
       BRAHMOS_POS.z
     );
-    brahmos.group.rotation.y = 0.32;
+    brahmos.group.rotation.y = 0.28;
 
     const s400: S400SystemHandle = createS400System();
     s400.group.position.set(
@@ -163,7 +180,7 @@ export const Day7World: React.FC = () => {
       getBattlefieldGroundHeight(S400_POS.x, S400_POS.z),
       S400_POS.z
     );
-    s400.group.rotation.y = -0.32;
+    s400.group.rotation.y = -0.28;
 
     const agni5: Agni5HologramHandle = createAgni5GoldenHologram();
     agni5.group.position.set(
@@ -180,7 +197,7 @@ export const Day7World: React.FC = () => {
     );
     milestoneBoard.group.rotation.y = MILESTONE_BOARD_POS.rotY;
 
-    const nationalFlags: WavingFlagHandle[] = NATIONAL_FLAGS.map((f) => {
+    const indiaFlags: WavingFlagHandle[] = INDIA_FLAGS.map((f) => {
       const wf = createWavingNationalFlag(
         f.country,
         f.poleHeight,
@@ -191,7 +208,18 @@ export const Day7World: React.FC = () => {
       return wf;
     });
 
-    // Camp Tactical Props (Watchtower strictly off-center)
+    const enemyFlags: WavingFlagHandle[] = ENEMY_RIDGE_FLAGS.map((f) => {
+      const wf = createWavingNationalFlag(
+        f.country,
+        f.poleHeight,
+        f.flagWidth,
+        f.flagHeight
+      );
+      wf.group.position.set(f.x, f.y, f.z);
+      return wf;
+    });
+
+    // Camp Tactical Props
     const campWatchtower = createCampWatchtower();
     campWatchtower.position.set(
       INDIA_WATCHTOWER_POS.x,
@@ -237,15 +265,16 @@ export const Day7World: React.FC = () => {
 
     const campGroundDetails = createCampGroundDetails();
 
-    // Twin IAF Rafale Fighter Jets
     const rafales = [
-      createRafaleJet({ scale: 1.45, afterburner: 1.35, tricolorSmoke: true }),
-      createRafaleJet({ scale: 1.35, afterburner: 1.3, tricolorSmoke: true }),
+      createRafaleJet({ scale: 1.5, afterburner: 1.35, tricolorSmoke: true }),
+      createRafaleJet({ scale: 1.4, afterburner: 1.3, tricolorSmoke: true }),
     ];
 
     return {
       battlefield,
-      soldiers,
+      groundApron,
+      indiaSoldiers,
+      enemySoldiers,
       jasoosHandle,
       jasoosHalo,
       arjunTank,
@@ -253,7 +282,8 @@ export const Day7World: React.FC = () => {
       s400,
       agni5,
       milestoneBoard,
-      nationalFlags,
+      indiaFlags,
+      enemyFlags,
       campWatchtower,
       campTents,
       campTrucks,
@@ -283,33 +313,26 @@ export const Day7World: React.FC = () => {
       dustIntensity: 0.13,
     });
 
-    worldObjects.brahmos.update(frame, frame >= 450 && frame < 540);
-    worldObjects.s400.update(frame, frame >= 540 && frame < 630);
-    worldObjects.agni5.update(frame, frame >= 840 && frame < 1020);
+    worldObjects.brahmos.update(frame, frame >= 510 && frame < 600);
+    worldObjects.s400.update(frame, frame >= 600 && frame < 690);
+    worldObjects.agni5.update(frame, frame >= 840 && frame < 1110);
     worldObjects.milestoneBoard.update(frame);
     worldObjects.campRadars.forEach((r) => r.update(timeSec));
 
-    // Arjun Battle Tank subtle turret sweep in Scene 4C (1290..1380)
-    if (frame >= 1290 && frame < 1380) {
-      const u = (frame - 1290) / 90;
-      worldObjects.arjunTank.setPose({
-        turretYaw: 0.14 + Math.sin(u * Math.PI * 2) * 0.08,
-        gunElevation: 0.05 + Math.sin(u * Math.PI) * 0.04,
-      });
-    } else {
-      worldObjects.arjunTank.setPose({ turretYaw: 0.14, gunElevation: 0.04 });
-    }
+    worldObjects.arjunTank.setPose({ turretYaw: 0.14, gunElevation: 0.04 });
 
-    const isScene1B = frame >= 90 && frame < 180;
-    const isScene1C = frame >= 180 && frame < 270;
-    const isScene1D = frame >= 270 && frame < 360;
-    const isScene2Dual = frame >= 630 && frame < 750;
+    const showEnemyRidge = frame >= 90;
+    const isScene1B = frame >= 90 && frame < 150;
+    const isOrbit1 = frame >= 150 && frame < 360;
+    const isHeroPoint = frame >= 360 && frame < 450;
+    const isScene2Dual = frame >= 690 && frame < 750;
     const isScene4Challenge = frame >= 1110 && frame < 1200;
-    const isScene4Dual = frame >= 1380 && frame < 1500;
+    const isOrbit2 = frame >= 1200 && frame < 1410;
+    const isScene4Dual = frame >= 1410 && frame < 1500;
     const isScene5Salute = frame >= 1680;
 
-    for (let idx = 0; idx < worldObjects.soldiers.length; idx++) {
-      const { slot, handle } = worldObjects.soldiers[idx];
+    for (let idx = 0; idx < worldObjects.indiaSoldiers.length; idx++) {
+      const { slot, handle } = worldObjects.indiaSoldiers[idx];
       const yaw = Math.atan2(camState.position[0] - slot.x, camState.position[2] - slot.z);
       handle.group.rotation.y = yaw;
 
@@ -329,23 +352,15 @@ export const Day7World: React.FC = () => {
         } else if (isScene1B) {
           brow = "angry";
           pose = "ready";
-        } else if (isScene1C) {
+        } else if (isOrbit1 || isHeroPoint) {
           brow = "angry";
           pose = "point";
           loadout = "none";
-        } else if (isScene1D) {
-          brow = "proud";
-          pose = "wave";
-          loadout = "none";
-        } else if (isScene2Dual) {
+        } else if (isScene2Dual || isScene4Challenge) {
           brow = "angry";
           pose = "point";
           loadout = "none";
-        } else if (isScene4Challenge) {
-          brow = "angry";
-          pose = "point";
-          loadout = "none";
-        } else if (isScene4Dual) {
+        } else if (isOrbit2 || isScene4Dual) {
           brow = "proud";
           pose = "wave";
           loadout = "none";
@@ -358,14 +373,13 @@ export const Day7World: React.FC = () => {
           pose = "ready";
         }
       } else {
-        // Indian follower soldiers
         if (isScene1B) {
           loadout = slot.loadout === "flag" ? "flag" : "rifle";
           pose = "ready";
           brow = "angry";
-        } else if (isScene1D && slot.z >= -1.5) {
-          pose = idx % 2 === 0 ? "wave" : "ready";
-          loadout = idx % 2 === 0 ? "none" : slot.loadout;
+        } else if ((isOrbit1 || isOrbit2) && idx % 3 === 0) {
+          pose = "wave";
+          loadout = slot.loadout === "flag" ? "flag" : "none";
           brow = "proud";
         } else if (isScene5Salute) {
           brow = "proud";
@@ -388,13 +402,33 @@ export const Day7World: React.FC = () => {
       });
     }
 
+    for (const { slot, handle } of worldObjects.enemySoldiers) {
+      handle.group.visible = showEnemyRidge;
+      if (!showEnemyRidge) continue;
+      const yaw = Math.atan2(camState.position[0] - slot.x, camState.position[2] - slot.z);
+      handle.group.rotation.y = yaw;
+      handle.update({
+        faction: slot.faction,
+        loadout: slot.loadout,
+        pose: slot.pose,
+        brow: "angry",
+        mouth: slot.pose === "laugh" ? "laugh" : "closed",
+        blink: periodicBlink(frame, DAY7_INDIA_FPS, slot.blinkSeed),
+        frame,
+        fps: DAY7_INDIA_FPS,
+        blinkSeed: slot.blinkSeed,
+        windPhase: timeSec * 1.45,
+        username: slot.username,
+      });
+    }
+
     if (worldObjects.jasoosHandle) {
       const yaw = Math.atan2(
         camState.position[0] - JASOOS_POS.x,
         camState.position[2] - JASOOS_POS.z
       );
       worldObjects.jasoosHandle.group.rotation.y = yaw;
-      const slamPhase = isScene2Dual ? clamp((frame - 630) / 14, 0.15, 1.0) : 1.0;
+      const slamPhase = isScene2Dual ? clamp((frame - 690) / 14, 0.15, 1.0) : 1.0;
       worldObjects.jasoosHandle.update({
         pose: isScene5Salute ? "salute" : isScene4Dual ? "wave" : "ready",
         brow: isScene2Dual ? "shocked" : "proud",
@@ -407,9 +441,12 @@ export const Day7World: React.FC = () => {
       worldObjects.jasoosHalo.scale.setScalar(1.0 + Math.sin(timeSec * 4.2) * 0.08);
     }
 
-    worldObjects.nationalFlags.forEach((wf, i) => wf.updateWind(timeSec + i * 0.45));
+    worldObjects.indiaFlags.forEach((wf, i) => wf.updateWind(timeSec + i * 0.45));
+    worldObjects.enemyFlags.forEach((wf, i) => {
+      wf.group.visible = showEnemyRidge;
+      if (showEnemyRidge) wf.updateWind(timeSec + 1.2 + i * 0.5);
+    });
 
-    // Twin IAF Rafale fighter jets high above flagpoles
     worldObjects.rafales.forEach((rf, idx) => {
       const rp = getRafalePose(frame, idx);
       if (!rp.visible) {
@@ -427,7 +464,7 @@ export const Day7World: React.FC = () => {
     });
   }
 
-  const isAgniSpotlight = frame >= 840 && frame < 1020;
+  const isAgniSpotlight = frame >= 840 && frame < 1110;
 
   return React.createElement(
     React.Fragment,
@@ -452,17 +489,17 @@ export const Day7World: React.FC = () => {
       "shadow-mapSize-width": 2048,
       "shadow-mapSize-height": 2048,
       "shadow-camera-near": 1,
-      "shadow-camera-far": 110,
-      "shadow-camera-left": -34,
-      "shadow-camera-right": 34,
-      "shadow-camera-top": 34,
-      "shadow-camera-bottom": -34,
+      "shadow-camera-far": 140,
+      "shadow-camera-left": -48,
+      "shadow-camera-right": 48,
+      "shadow-camera-top": 48,
+      "shadow-camera-bottom": -48,
       "shadow-bias": -0.0004,
     }),
     React.createElement("pointLight", {
       position: [2.5, 4.5, 8.5],
       intensity: lighting.indiaAmberIntensity * 10,
-      distance: 34,
+      distance: 44,
       decay: 1.6,
       color: lighting.indiaAmberColor,
     }),
@@ -478,12 +515,13 @@ export const Day7World: React.FC = () => {
       color: "#FFD700",
     }),
     React.createElement("pointLight", {
-      position: [AGNI5_POS.x, 7.5, AGNI5_POS.z + 3.2],
-      intensity: isAgniSpotlight ? 28 : 8,
-      distance: 18,
+      position: [AGNI5_POS.x, 7.5, AGNI5_POS.z + 4.0],
+      intensity: isAgniSpotlight ? 30 : 8,
+      distance: 22,
       decay: 1.3,
       color: isAgniSpotlight ? "#FFD700" : "#60A5FA",
     }),
+    React.createElement("primitive", { object: worldObjects.groundApron }),
     React.createElement("primitive", { object: worldObjects.battlefield.group }),
     React.createElement("primitive", { object: worldObjects.campGroundDetails }),
     React.createElement("primitive", { object: worldObjects.campWatchtower }),
@@ -511,11 +549,17 @@ export const Day7World: React.FC = () => {
     ...(worldObjects.jasoosHandle
       ? [React.createElement("primitive", { key: "jasoos", object: worldObjects.jasoosHandle.group })]
       : []),
-    ...worldObjects.soldiers.map((s) =>
+    ...worldObjects.indiaSoldiers.map((s) =>
       React.createElement("primitive", { key: s.slot.id, object: s.handle.group })
     ),
-    ...worldObjects.nationalFlags.map((f, i) =>
-      React.createElement("primitive", { key: `nf_${i}`, object: f.group })
+    ...worldObjects.enemySoldiers.map((s) =>
+      React.createElement("primitive", { key: s.slot.id, object: s.handle.group })
+    ),
+    ...worldObjects.indiaFlags.map((f, i) =>
+      React.createElement("primitive", { key: `inf_${i}`, object: f.group })
+    ),
+    ...worldObjects.enemyFlags.map((f, i) =>
+      React.createElement("primitive", { key: `enf_${i}`, object: f.group })
     ),
     ...worldObjects.rafales.map((r, i) =>
       React.createElement("primitive", { key: `rf_${i}`, object: r })

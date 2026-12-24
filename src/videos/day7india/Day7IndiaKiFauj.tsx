@@ -35,7 +35,7 @@ export const Day7IndiaKiFauj: React.FC = () => {
         camera={{
           fov: initialCam.fov,
           near: 0.1,
-          far: 300,
+          far: 450,
           position: initialCam.position,
         }}
         gl={{

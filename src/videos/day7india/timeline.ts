@@ -1,10 +1,16 @@
 // DAY 7 ("DIGITAL ARMY: 25,000 JAWAN & AGNI-5 UNLOCK") AUDIO-LOCKED TIMELINE & CAMERA CHOREOGRAPHY
 // Exact 64.00s (1920 frames @ 30fps) synced to public/audio/day7_digital_army.mp3.
-// HARD RULE: Every shot <= 90 frames (3.0s) with continuous interpolate() + Easing.inOut(Easing.cubic) motion.
+// - Every shot <= 90 frames (3.0s) with continuous interpolate() + Easing.inOut(Easing.cubic) motion.
+// - Exact audio-visual weapon sync:
+//   * 510..600 ("BrahMos"): exclusive 3/4 orbit on BrahMos Pad (-26, -4) (S-400 out of frame).
+//   * 600..690 ("S-400"): exclusive 3/4 orbit on S-400 Pad (+26, -4) (BrahMos out of frame).
+//   * 840..1110 ("Agni-5"): dramatic rising drone orbit around Agni-5 Silo Pad (0, -18).
+// - Two full 360-degree rising drone orbits at 00:05-00:12 (150..360) and 00:40-00:47 (1200..1410).
+// - Emergency shake & red flash strictly clamped to frames 0..90.
 
 import { Easing, interpolate } from "remotion";
 import { DAY7_VO_RMS } from "./voRms";
-import { MAX_FLAGPOLE_TOP_Y, MIN_FLAG_Z } from "./crowdLayout";
+import { ENEMY_RIDGE_Z, MAX_FLAGPOLE_TOP_Y, MIN_INDIA_FLAG_Z } from "./crowdLayout";
 
 export const DAY7_INDIA_WIDTH = 1080;
 export const DAY7_INDIA_HEIGHT = 1920;
@@ -26,10 +32,10 @@ export interface Day7SceneRange {
 }
 
 export const DAY7_SCENES: readonly Day7SceneRange[] = [
-  { id: "emergency_callout", label: "Scene 1: EMERGENCY! & Digital Army Callout", startFrame: 0, endFrame: 450 },
-  { id: "brahmos_s400_unlocked", label: "Scene 2: BrahMos & S-400 Already Unlocked", startFrame: 450, endFrame: 750 },
-  { id: "target_25k_agni5_reveal", label: "Scene 3: 25,000 Digital Jawan & Agni-5 Reveal", startFrame: 750, endFrame: 1110 },
-  { id: "challenge_join_call", label: "Scene 4: Challenge & Join Call", startFrame: 1110, endFrame: 1500 },
+  { id: "emergency_callout", label: "Scene 1: EMERGENCY! & 1st 360 Drone Orbit", startFrame: 0, endFrame: 450 },
+  { id: "brahmos_s400_unlocked", label: "Scene 2: Exclusive BrahMos, S-400 & Mission Brief", startFrame: 450, endFrame: 750 },
+  { id: "target_25k_agni5_reveal", label: "Scene 3: 25,000 Digital Jawan & Agni-5 Orbit", startFrame: 750, endFrame: 1110 },
+  { id: "challenge_join_call", label: "Scene 4: Challenge, 2nd 360 Drone Orbit & Join Call", startFrame: 1110, endFrame: 1500 },
   { id: "cta_finale_disclaimer", label: "Scene 5: Action CTA, Finale & Disclaimer", startFrame: 1500, endFrame: DAY7_INDIA_FRAMES },
 ];
 
@@ -47,7 +53,39 @@ export interface Day7CameraShot {
   roll?: number;
 }
 
-// 23 Dynamic Shots across 5 scenes (every single shot <= 90 frames / 3.0s)
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const smoothEase = Easing.inOut(Easing.cubic);
+
+function orbit1Point(frame: number): { pos: [number, number, number]; look: [number, number, number]; fov: number } {
+  const t = clamp((frame - 150) / 210, 0, 1);
+  const theta = -0.35 + t * Math.PI * 2;
+  const r = lerp(19.5, 34.0, t);
+  const y = lerp(6.2, 17.5, t);
+  const cx = 0.0;
+  const cz = -5.0;
+  return {
+    pos: [cx + Math.sin(theta) * r, y, cz + Math.cos(theta) * r],
+    look: [0.0, 1.8, -5.0],
+    fov: lerp(56, 62, t),
+  };
+}
+
+function orbit2Point(frame: number): { pos: [number, number, number]; look: [number, number, number]; fov: number } {
+  const t = clamp((frame - 1200) / 210, 0, 1);
+  const theta = 0.25 + t * Math.PI * 2;
+  const r = lerp(21.0, 36.0, t);
+  const y = lerp(7.0, 18.5, t);
+  const cx = 0.0;
+  const cz = -7.0;
+  return {
+    pos: [cx + Math.sin(theta) * r, y, cz + Math.cos(theta) * r],
+    look: [0.0, 1.8, -7.0],
+    fov: lerp(58, 64, t),
+  };
+}
+
+// 24 Dynamic Shots across 5 scenes (every single shot <= 90 frames / 3.0s)
 export const DAY7_SHOTS: readonly Day7CameraShot[] = [
   // Scene 1 (0..450 | 00:00..00:15)
   {
@@ -55,111 +93,123 @@ export const DAY7_SHOTS: readonly Day7CameraShot[] = [
     scene: "emergency_callout",
     startFrame: 0,
     endFrame: 90,
-    posStart: [0.35, 1.38, 12.6],
+    posStart: [1.3, 1.38, 12.8],
     posEnd: [-0.25, 1.48, 11.4],
-    lookStart: [-0.15, 1.8, 4.5],
-    lookEnd: [-0.1, 1.85, 4.5],
-    fovStart: 54,
-    fovEnd: 51,
+    lookStart: [-0.6, 1.68, 4.0],
+    lookEnd: [-0.35, 1.72, 4.0],
+    fovStart: 56,
+    fovEnd: 53,
   },
   {
-    id: "s1b_camp_drone_truck",
+    id: "s1b_camp_sandbags_guards",
     scene: "emergency_callout",
     startFrame: 90,
-    endFrame: 180,
-    posStart: [-11.5, 3.2, 8.6],
-    posEnd: [9.5, 3.4, 8.6],
-    lookStart: [-7.5, 1.3, -1.5],
-    lookEnd: [6.5, 1.3, -1.5],
-    fovStart: 56,
+    endFrame: 150,
+    posStart: [-11.0, 2.8, 8.8],
+    posEnd: [6.0, 3.3, 8.8],
+    lookStart: [-7.5, 1.3, -1.0],
+    lookEnd: [2.5, 1.35, -1.0],
+    fovStart: 55,
     fovEnd: 54,
   },
   {
-    id: "s1c_hero_point_oye_jawan",
+    id: "s1c_orbit_360_a",
     scene: "emergency_callout",
-    startFrame: 180,
-    endFrame: 270,
-    posStart: [0.65, 1.38, 12.0],
-    posEnd: [-0.25, 1.42, 11.2],
-    lookStart: [0.0, 1.3, 6.4],
-    lookEnd: [0.0, 1.32, 6.4],
-    fovStart: 50,
-    fovEnd: 47,
+    startFrame: 150,
+    endFrame: 220,
+    posStart: orbit1Point(150).pos,
+    posEnd: orbit1Point(220).pos,
+    lookStart: orbit1Point(150).look,
+    lookEnd: orbit1Point(220).look,
+    fovStart: orbit1Point(150).fov,
+    fovEnd: orbit1Point(220).fov,
   },
   {
-    id: "s1d_frontline_wave_stance",
+    id: "s1d_orbit_360_b",
     scene: "emergency_callout",
-    startFrame: 270,
+    startFrame: 220,
+    endFrame: 290,
+    posStart: orbit1Point(220).pos,
+    posEnd: orbit1Point(290).pos,
+    lookStart: orbit1Point(220).look,
+    lookEnd: orbit1Point(290).look,
+    fovStart: orbit1Point(220).fov,
+    fovEnd: orbit1Point(290).fov,
+  },
+  {
+    id: "s1e_orbit_360_c",
+    scene: "emergency_callout",
+    startFrame: 290,
     endFrame: 360,
-    posStart: [-6.8, 2.25, 6.2],
-    posEnd: [6.8, 2.35, 6.2],
-    lookStart: [-4.5, 1.25, 1.0],
-    lookEnd: [4.5, 1.25, 1.0],
-    fovStart: 54,
-    fovEnd: 52,
+    posStart: orbit1Point(290).pos,
+    posEnd: orbit1Point(360).pos,
+    lookStart: orbit1Point(290).look,
+    lookEnd: orbit1Point(360).look,
+    fovStart: orbit1Point(290).fov,
+    fovEnd: orbit1Point(360).fov,
   },
   {
-    id: "s1e_base_high_pullback",
+    id: "s1f_frontline_hero_push",
     scene: "emergency_callout",
     startFrame: 360,
     endFrame: 450,
-    posStart: [0.0, 5.2, 11.5],
-    posEnd: [0.0, 8.8, 19.5],
-    lookStart: [0.0, 1.6, 0.0],
-    lookEnd: [0.0, 1.8, -4.5],
-    fovStart: 56,
-    fovEnd: 60,
+    posStart: [0.6, 1.45, 11.8],
+    posEnd: [-0.35, 1.5, 10.9],
+    lookStart: [0.0, 1.32, 6.4],
+    lookEnd: [0.0, 1.35, 6.4],
+    fovStart: 50,
+    fovEnd: 47,
   },
 
   // Scene 2 (450..750 | 00:15..00:25)
   {
-    id: "s2a_brahmos_crane",
+    id: "s2a_mission_callout",
     scene: "brahmos_s400_unlocked",
     startFrame: 450,
-    endFrame: 540,
-    posStart: [-8.2, 1.6, 1.4],
-    posEnd: [-1.2, 4.0, 1.6],
-    lookStart: [-4.2, 2.0, -5.8],
-    lookEnd: [-4.2, 2.7, -5.8],
-    fovStart: 56,
+    endFrame: 510,
+    posStart: [-2.4, 2.2, 11.4],
+    posEnd: [-5.6, 2.8, 9.6],
+    lookStart: [0.0, 1.4, 4.0],
+    lookEnd: [-4.5, 1.5, 0.5],
+    fovStart: 54,
     fovEnd: 52,
+  },
+  {
+    id: "s2b_brahmos_exclusive",
+    scene: "brahmos_s400_unlocked",
+    startFrame: 510,
+    endFrame: 600,
+    posStart: [-20.5, 2.3, 4.2],
+    posEnd: [-25.5, 4.5, 5.4],
+    lookStart: [-26.0, 2.3, -4.0],
+    lookEnd: [-26.0, 2.6, -4.0],
+    fovStart: 54,
+    fovEnd: 50,
     roll: -0.018,
   },
   {
-    id: "s2b_s400_side_track",
+    id: "s2c_s400_exclusive",
     scene: "brahmos_s400_unlocked",
-    startFrame: 540,
-    endFrame: 630,
-    posStart: [0.4, 2.2, 1.8],
-    posEnd: [8.4, 3.4, 1.6],
-    lookStart: [4.2, 2.6, -5.8],
-    lookEnd: [4.2, 3.0, -5.8],
-    fovStart: 58,
-    fovEnd: 55,
+    startFrame: 600,
+    endFrame: 690,
+    posStart: [20.5, 2.4, 4.5],
+    posEnd: [26.2, 4.8, 5.6],
+    lookStart: [26.0, 2.7, -4.0],
+    lookEnd: [26.0, 3.0, -4.0],
+    fovStart: 56,
+    fovEnd: 52,
     roll: 0.018,
   },
   {
-    id: "s2c_dual_brief_slam",
-    scene: "brahmos_s400_unlocked",
-    startFrame: 630,
-    endFrame: 690,
-    posStart: [0.75, 1.62, 15.0],
-    posEnd: [0.95, 1.66, 14.5],
-    lookStart: [0.95, 1.38, 5.2],
-    lookEnd: [0.98, 1.4, 5.15],
-    fovStart: 56,
-    fovEnd: 55,
-  },
-  {
-    id: "s2d_dual_brief_tight",
+    id: "s2d_dual_brief_slam",
     scene: "brahmos_s400_unlocked",
     startFrame: 690,
     endFrame: 750,
-    posStart: [0.95, 1.66, 14.5],
+    posStart: [0.75, 1.62, 15.0],
     posEnd: [1.05, 1.72, 14.0],
-    lookStart: [0.98, 1.4, 5.15],
+    lookStart: [0.95, 1.38, 5.2],
     lookEnd: [1.02, 1.42, 5.1],
-    fovStart: 55,
+    fovStart: 56,
     fovEnd: 54,
   },
 
@@ -169,50 +219,50 @@ export const DAY7_SHOTS: readonly Day7CameraShot[] = [
     scene: "target_25k_agni5_reveal",
     startFrame: 750,
     endFrame: 840,
-    posStart: [2.8, 2.15, 8.8],
-    posEnd: [6.4, 2.6, 8.0],
-    lookStart: [6.4, 2.35, 1.2],
-    lookEnd: [6.4, 2.55, 1.2],
+    posStart: [2.8, 2.15, 9.8],
+    posEnd: [6.4, 2.6, 9.0],
+    lookStart: [6.4, 2.35, 2.2],
+    lookEnd: [6.4, 2.55, 2.2],
     fovStart: 56,
     fovEnd: 54,
   },
   {
-    id: "s3b_agni5_spotlight_reveal",
+    id: "s3b_agni5_rise_a",
     scene: "target_25k_agni5_reveal",
     startFrame: 840,
     endFrame: 930,
-    posStart: [-2.8, 1.9, 4.2],
-    posEnd: [1.4, 4.2, 3.6],
-    lookStart: [0.0, 4.5, -8.2],
-    lookEnd: [0.0, 5.2, -8.2],
+    posStart: [-7.5, 2.2, -4.2],
+    posEnd: [5.5, 5.2, -4.8],
+    lookStart: [0.0, 4.8, -18.0],
+    lookEnd: [0.0, 5.2, -18.0],
     fovStart: 58,
-    fovEnd: 56,
+    fovEnd: 55,
     roll: -0.016,
   },
   {
-    id: "s3c_agni5_orbit_gauge",
+    id: "s3c_agni5_orbit_b",
     scene: "target_25k_agni5_reveal",
     startFrame: 930,
     endFrame: 1020,
-    posStart: [4.8, 4.6, 2.8],
-    posEnd: [9.8, 5.0, -1.5],
-    lookStart: [0.4, 5.2, -8.2],
-    lookEnd: [0.4, 5.4, -8.2],
-    fovStart: 58,
-    fovEnd: 56,
+    posStart: [5.5, 5.2, -4.8],
+    posEnd: [13.0, 7.6, -13.5],
+    lookStart: [0.0, 5.2, -18.0],
+    lookEnd: [0.0, 5.4, -18.0],
+    fovStart: 55,
+    fovEnd: 54,
     roll: 0.016,
   },
   {
-    id: "s3d_jets_to_camp_tilt",
+    id: "s3d_agni5_jets_c",
     scene: "target_25k_agni5_reveal",
     startFrame: 1020,
     endFrame: 1110,
-    posStart: [0.0, 4.2, 12.0],
-    posEnd: [-0.6, 3.2, 11.4],
-    lookStart: [0.0, 14.5, -22.0],
-    lookEnd: [0.0, 1.6, 0.5],
-    fovStart: 56,
-    fovEnd: 52,
+    posStart: [13.0, 7.6, -13.5],
+    posEnd: [0.0, 5.8, 1.5],
+    lookStart: [0.0, 8.2, -20.0],
+    lookEnd: [0.0, 4.8, -18.0],
+    fovStart: 62,
+    fovEnd: 56,
   },
 
   // Scene 4 (1110..1500 | 00:37..00:50)
@@ -229,51 +279,51 @@ export const DAY7_SHOTS: readonly Day7CameraShot[] = [
     fovEnd: 47,
   },
   {
-    id: "s4b_follower_army_sweep",
+    id: "s4b_orbit_360_a",
     scene: "challenge_join_call",
     startFrame: 1200,
-    endFrame: 1290,
-    posStart: [-7.5, 4.8, 12.6],
-    posEnd: [7.5, 5.2, 12.6],
-    lookStart: [-3.5, 1.3, 0.2],
-    lookEnd: [3.5, 1.3, 0.2],
-    fovStart: 58,
-    fovEnd: 56,
+    endFrame: 1270,
+    posStart: orbit2Point(1200).pos,
+    posEnd: orbit2Point(1270).pos,
+    lookStart: orbit2Point(1200).look,
+    lookEnd: orbit2Point(1270).look,
+    fovStart: orbit2Point(1200).fov,
+    fovEnd: orbit2Point(1270).fov,
   },
   {
-    id: "s4c_arjun_tank_truck",
+    id: "s4c_orbit_360_b",
     scene: "challenge_join_call",
-    startFrame: 1290,
-    endFrame: 1380,
-    posStart: [-13.2, 2.1, 7.2],
-    posEnd: [-2.4, 2.7, 7.8],
-    lookStart: [-7.2, 1.5, 0.8],
-    lookEnd: [-7.4, 1.6, 0.2],
-    fovStart: 58,
-    fovEnd: 56,
+    startFrame: 1270,
+    endFrame: 1340,
+    posStart: orbit2Point(1270).pos,
+    posEnd: orbit2Point(1340).pos,
+    lookStart: orbit2Point(1270).look,
+    lookEnd: orbit2Point(1340).look,
+    fovStart: orbit2Point(1270).fov,
+    fovEnd: orbit2Point(1340).fov,
   },
   {
-    id: "s4d_dual_join_track",
+    id: "s4d_orbit_360_c",
     scene: "challenge_join_call",
-    startFrame: 1380,
-    endFrame: 1440,
-    posStart: [0.75, 1.62, 15.0],
-    posEnd: [0.95, 1.66, 14.5],
-    lookStart: [0.95, 1.38, 5.2],
-    lookEnd: [0.98, 1.4, 5.15],
-    fovStart: 56,
-    fovEnd: 55,
+    startFrame: 1340,
+    endFrame: 1410,
+    posStart: orbit2Point(1340).pos,
+    posEnd: orbit2Point(1410).pos,
+    lookStart: orbit2Point(1340).look,
+    lookEnd: orbit2Point(1410).look,
+    fovStart: orbit2Point(1340).fov,
+    fovEnd: orbit2Point(1410).fov,
   },
   {
     id: "s4e_dual_join_push",
     scene: "challenge_join_call",
-    startFrame: 1440,
+    startFrame: 1410,
     endFrame: 1500,
-    posStart: [0.95, 1.66, 14.5],
+    posStart: [0.75, 1.62, 15.0],
     posEnd: [1.05, 1.72, 14.0],
-    lookStart: [0.98, 1.4, 5.15],
+    lookStart: [0.95, 1.38, 5.2],
     lookEnd: [1.02, 1.42, 5.1],
-    fovStart: 55,
+    fovStart: 56,
     fovEnd: 54,
   },
 
@@ -283,10 +333,10 @@ export const DAY7_SHOTS: readonly Day7CameraShot[] = [
     scene: "cta_finale_disclaimer",
     startFrame: 1500,
     endFrame: 1590,
-    posStart: [-5.8, 2.05, 10.6],
-    posEnd: [0.45, 1.75, 12.2],
-    lookStart: [0.0, 1.45, 5.4],
-    lookEnd: [0.0, 1.45, 5.4],
+    posStart: [-5.8, 2.05, 11.4],
+    posEnd: [0.45, 1.75, 12.6],
+    lookStart: [0.0, 1.4, 5.4],
+    lookEnd: [0.0, 1.4, 5.4],
     fovStart: 54,
     fovEnd: 50,
   },
@@ -295,12 +345,12 @@ export const DAY7_SHOTS: readonly Day7CameraShot[] = [
     scene: "cta_finale_disclaimer",
     startFrame: 1590,
     endFrame: 1680,
-    posStart: [-0.25, 4.4, 15.0],
-    posEnd: [0.25, 4.8, 16.0],
-    lookStart: [0.0, 4.2, -7.2],
-    lookEnd: [0.0, 4.3, -7.2],
-    fovStart: 64,
-    fovEnd: 62,
+    posStart: [-0.3, 15.0, 78.0],
+    posEnd: [0.3, 18.5, 82.0],
+    lookStart: [0.0, 3.0, -9.0],
+    lookEnd: [0.0, 3.5, -10.0],
+    fovStart: 74,
+    fovEnd: 72,
   },
   {
     id: "s5c_hero_salute_tiranga_jets",
@@ -319,24 +369,24 @@ export const DAY7_SHOTS: readonly Day7CameraShot[] = [
     scene: "cta_finale_disclaimer",
     startFrame: 1770,
     endFrame: 1845,
-    posStart: [-0.5, 4.6, 14.2],
-    posEnd: [0.2, 8.6, 21.5],
-    lookStart: [0.0, 1.8, -1.5],
-    lookEnd: [0.0, 1.8, -6.0],
-    fovStart: 56,
-    fovEnd: 60,
+    posStart: [-0.5, 6.0, 18.0],
+    posEnd: [0.2, 16.0, 56.0],
+    lookStart: [0.0, 2.0, -4.0],
+    lookEnd: [0.0, 2.5, -12.0],
+    fovStart: 58,
+    fovEnd: 64,
   },
   {
     id: "s5e_held_pullback_disclaimer",
     scene: "cta_finale_disclaimer",
     startFrame: 1845,
     endFrame: DAY7_INDIA_FRAMES,
-    posStart: [0.2, 8.6, 21.5],
-    posEnd: [0.8, 9.4, 23.2],
-    lookStart: [0.0, 1.8, -6.0],
-    lookEnd: [0.0, 1.7, -6.5],
-    fovStart: 60,
-    fovEnd: 61,
+    posStart: [0.2, 16.0, 56.0],
+    posEnd: [1.0, 18.0, 62.0],
+    lookStart: [0.0, 2.5, -12.0],
+    lookEnd: [0.0, 2.5, -14.0],
+    fovStart: 64,
+    fovEnd: 65,
   },
 ];
 
@@ -349,13 +399,8 @@ export interface Day7CameraState {
   roll: number;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const smoothEase = Easing.inOut(Easing.cubic);
-
 /**
- * Damped high-frequency camera shake during "EMERGENCY! EMERGENCY!" (frames 0..90),
- * decaying smoothly after frame 76.
+ * Damped high-frequency emergency shake strictly clamped to frames 0..90 (0 after frame 90).
  */
 export function getEmergencyShakeOffset(frame: number): {
   x: number;
@@ -391,35 +436,48 @@ export function getDay7Shot(frame: number): Day7CameraShot {
 export function day7Camera(frame: number): Day7CameraState {
   const f = clamp(frame, 0, DAY7_INDIA_FRAMES - 1);
   const sh = getDay7Shot(f);
-  const spanEnd = Math.max(sh.startFrame + 1, sh.endFrame - 1);
 
-  const interp = (a: number, b: number) =>
-    interpolate(f, [sh.startFrame, spanEnd], [a, b], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-      easing: smoothEase,
-    });
+  let pos: [number, number, number];
+  let look: [number, number, number];
+  let fov: number;
+
+  if (f >= 150 && f < 360) {
+    const o = orbit1Point(f);
+    pos = o.pos;
+    look = o.look;
+    fov = o.fov;
+  } else if (f >= 1200 && f < 1410) {
+    const o = orbit2Point(f);
+    pos = o.pos;
+    look = o.look;
+    fov = o.fov;
+  } else {
+    const spanEnd = Math.max(sh.startFrame + 1, sh.endFrame - 1);
+    const interp = (a: number, b: number) =>
+      interpolate(f, [sh.startFrame, spanEnd], [a, b], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+        easing: smoothEase,
+      });
+    pos = [
+      interp(sh.posStart[0], sh.posEnd[0]),
+      interp(sh.posStart[1], sh.posEnd[1]),
+      interp(sh.posStart[2], sh.posEnd[2]),
+    ];
+    look = [
+      interp(sh.lookStart[0], sh.lookEnd[0]),
+      interp(sh.lookStart[1], sh.lookEnd[1]),
+      interp(sh.lookStart[2], sh.lookEnd[2]),
+    ];
+    fov = interp(sh.fovStart, sh.fovEnd);
+  }
 
   let shakeX = 0;
   let shakeY = 0;
-
   const emergencyShake = getEmergencyShakeOffset(f);
   if (emergencyShake.active) {
     shakeX += emergencyShake.x;
     shakeY += emergencyShake.y;
-  }
-
-  // Impact tremor on mission brief dossier slam (632..648) and JAI HIND! slam (1775..1795)
-  if (f >= 632 && f <= 648) {
-    const dt = (f - 632) / 16;
-    const amp = Math.exp(-dt * 4.5) * 0.085;
-    shakeX += Math.sin(f * 3.3) * amp;
-    shakeY += Math.cos(f * 4.1) * amp * 0.8;
-  } else if (f >= 1775 && f <= 1795) {
-    const dt = (f - 1775) / 20;
-    const amp = Math.exp(-dt * 4.0) * 0.14;
-    shakeX += Math.sin(f * 3.1) * amp;
-    shakeY += Math.cos(f * 3.9) * amp * 0.85;
   }
 
   const rawProgress = (f - sh.startFrame) / Math.max(1, sh.endFrame - sh.startFrame);
@@ -427,17 +485,9 @@ export function day7Camera(frame: number): Day7CameraState {
   return {
     shotId: sh.id,
     scene: sh.scene,
-    position: [
-      interp(sh.posStart[0], sh.posEnd[0]) + shakeX,
-      interp(sh.posStart[1], sh.posEnd[1]) + shakeY,
-      interp(sh.posStart[2], sh.posEnd[2]),
-    ],
-    lookAt: [
-      interp(sh.lookStart[0], sh.lookEnd[0]) + shakeX * 0.45,
-      interp(sh.lookStart[1], sh.lookEnd[1]) + shakeY * 0.45,
-      interp(sh.lookStart[2], sh.lookEnd[2]),
-    ],
-    fov: interp(sh.fovStart, sh.fovEnd),
+    position: [pos[0] + shakeX, pos[1] + shakeY, pos[2]],
+    lookAt: [look[0] + shakeX * 0.45, look[1] + shakeY * 0.45, look[2]],
+    fov,
     roll: (sh.roll ?? 0) * Math.sin(rawProgress * Math.PI),
   };
 }
@@ -460,28 +510,25 @@ export interface Day7LightingState {
 
 export function getDay7Lighting(frame: number): Day7LightingState {
   const f = clamp(frame, 0, DAY7_INDIA_FRAMES - 1);
-  // Scene 1: warm emergency rim; Scene 2A/B: warm sunset rim lighting;
-  // Scene 3B/C (840..1020): deep metallic blue-gold lighting on Agni-5;
-  // Scene 4 & 5: crisp golden-hour patriotic sunlight.
   const isEmergency = f < 450;
-  const isWarmSunset = f >= 450 && f < 630;
-  const isAgniBlueGold = f >= 840 && f < 1020;
+  const isWarmSunset = f >= 510 && f < 690;
+  const isAgniBlueGold = f >= 840 && f < 1110;
 
   if (isAgniBlueGold) {
     return {
       skyTop: "#0F1D3A",
       skyHorizon: "#294D7A",
       sunColor: "#FFD76A",
-      sunIntensity: 2.85,
+      sunIntensity: 2.95,
       sunPosition: [-18, 22, 20],
       indiaAmberColor: "#F59E0B",
       indiaAmberIntensity: 2.8,
       rimSteelColor: "#60A5FA",
       rimSteelIntensity: 2.45,
-      ambientIntensity: 0.78,
+      ambientIntensity: 0.8,
       fogColor: "#1D3557",
-      fogNear: 68,
-      fogFar: 210,
+      fogNear: 135,
+      fogFar: 340,
     };
   }
 
@@ -497,8 +544,8 @@ export function getDay7Lighting(frame: number): Day7LightingState {
     rimSteelIntensity: isEmergency ? 1.85 : 1.35,
     ambientIntensity: 0.82,
     fogColor: isEmergency ? "#66372C" : isWarmSunset ? "#8B4D35" : "#9A744C",
-    fogNear: 68,
-    fogFar: 210,
+    fogNear: 135,
+    fogFar: 340,
   };
 }
 
@@ -515,11 +562,11 @@ export const DAY7_SUBTITLES: readonly Day7SubtitleCue[] = [
   { startFrame: 140, endFrame: 230, text: "Hamari Digital Army ka agla mission shuru ho chuka hai!", emphasis: "navy" },
   { startFrame: 234, endFrame: 284, text: "Oye jawan!", emphasis: "alert" },
   { startFrame: 288, endFrame: 372, text: "Tum abhi tak Bharat ki is Digital Army mein shamil nahi hue?", emphasis: "gold" },
-  { startFrame: 376, endFrame: 454, text: "Ya sirf doosron ko mission poora karte dekhne ka shauk hai?", emphasis: "navy" },
+  { startFrame: 376, endFrame: 472, text: "Ya sirf doosron ko mission poora karte dekhne ka shauk hai?", emphasis: "navy" },
 
-  { startFrame: 482, endFrame: 560, text: "Yaad rakhna, ye koi aam mission nahi hai!", emphasis: "gold" },
-  { startFrame: 564, endFrame: 702, text: "Hamare jawanon ki taqat se BrahMos aur S-400 pehle hi unlock ho chuke hain!", emphasis: "navy" },
-  { startFrame: 708, endFrame: 794, text: "Lekin abhi jashn manane ka samay nahi hai!", emphasis: "alert" },
+  { startFrame: 482, endFrame: 558, text: "Yaad rakhna, ye koi aam mission nahi hai!", emphasis: "gold" },
+  { startFrame: 562, endFrame: 696, text: "Hamare jawanon ki taqat se BrahMos aur S-400 pehle hi unlock ho chuke hain!", emphasis: "navy" },
+  { startFrame: 704, endFrame: 794, text: "Lekin abhi jashn manane ka samay nahi hai!", emphasis: "alert" },
 
   { startFrame: 798, endFrame: 912, text: "Ab hamara agla target hai 25,000 Digital Jawan!", emphasis: "gold" },
   { startFrame: 916, endFrame: 1094, text: "25,000 paar hote hi hamari Digital Army mein Agni-5 unlock ho jayegi!", emphasis: "gold" },
@@ -542,8 +589,8 @@ export function getActiveDay7Subtitle(frame: number): Day7SubtitleCue | null {
 }
 
 /**
- * Deterministic twin IAF Rafale fighter jet flight curves strictly >= 6.5m above
- * every flagpole top (`y >= MAX_FLAGPOLE_TOP_Y + 6.8m`) and separated in Z (`z <= MIN_FLAG_Z - 8.5m`).
+ * Twin IAF Rafale fighter jets flying >= 6.5m above every flagpole top
+ * and >= 8.0m separated in Z from BOTH India flags (z >= -9.5) & Enemy Ridge flags (z = -38).
  */
 export function getRafalePose(
   frame: number,
@@ -552,7 +599,7 @@ export function getRafalePose(
   const inScene3D = frame >= 1015 && frame < 1118;
   const inScene5C = frame >= 1675 && frame < 1775;
   if (!inScene3D && !inScene5C) {
-    return { visible: false, pos: [0, 20, -40], lookAt: [5, 20, -40] };
+    return { visible: false, pos: [0, 22, -25], lookAt: [5, 22, -25] };
   }
 
   const u = inScene3D
@@ -560,13 +607,14 @@ export function getRafalePose(
     : clamp((frame - 1675 - idx * 10) / 88, 0, 1);
   const uNext = clamp(u + 0.04, 0, 1);
 
-  const baseY = MAX_FLAGPOLE_TOP_Y + 7.2 + idx * 1.3; // >= 15.0m (flags top <= 8.0m)
-  const baseZ = MIN_FLAG_Z - 9.0 - idx * 2.2; // <= -21.8m (flags Z >= -12.8m)
+  const baseY = MAX_FLAGPOLE_TOP_Y + 7.2 + idx * 1.4;
+  // Mid-corridor Z (-24..-26) strictly >= 14.5m behind India flags (-9.5) & >= 12m in front of Enemy ridge (-38)
+  const baseZ = Math.min(MIN_INDIA_FLAG_Z - 14.0, ENEMY_RIDGE_Z + 13.0) - idx * 1.6;
 
   const calc = (t: number): [number, number, number] => [
     lerp(-7.5, 8.5, t) - idx * 2.4,
     baseY + Math.sin(t * Math.PI) * 1.4,
-    baseZ - (1 - t) * 3.0,
+    baseZ - (1 - t) * 1.5,
   ];
   const p = calc(u);
   const np = calc(uNext);

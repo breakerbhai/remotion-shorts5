@@ -19,6 +19,7 @@ import {
 } from "./timeline";
 import {
   AGNI5_POS,
+  ALL_DETAILED_SOLDIERS,
   ARJUN_TANK_POS,
   BRAHMOS_POS,
   CAMP_CRATE_STACKS,
@@ -26,13 +27,15 @@ import {
   CAMP_SANDBAG_POSTS,
   CAMP_TENTS,
   CAMP_TRUCKS,
+  ENEMY_DETAILED_SOLDIERS,
+  ENEMY_RIDGE_FLAGS,
   HERO_POS,
   INDIA_DETAILED_SOLDIERS,
+  INDIA_FLAGS,
   INDIA_WATCHTOWER_POS,
   JASOOS_POS,
   MAX_FLAGPOLE_TOP_Y,
   MILESTONE_BOARD_POS,
-  MIN_FLAG_Z,
   MIN_SOLDIER_SPACING,
   NATIONAL_FLAGS,
   S400_POS,
@@ -54,7 +57,7 @@ function projectNormAt(
     c.fov,
     DAY7_INDIA_WIDTH / DAY7_INDIA_HEIGHT,
     0.1,
-    300
+    450
   );
   cam.position.set(...c.position);
   cam.lookAt(...c.lookAt);
@@ -69,6 +72,11 @@ function projectNormAt(
     y: ny * DAY7_INDIA_HEIGHT,
     z: v.z,
   };
+}
+
+function isPointVisibleInFrame(worldPos: [number, number, number], frame: number): boolean {
+  const p = projectNormAt(worldPos, frame);
+  return p.z > -1 && p.z < 1 && p.nx >= -0.05 && p.nx <= 1.05 && p.ny >= -0.05 && p.ny <= 1.05;
 }
 
 function assertInSafeBounds(
@@ -148,15 +156,43 @@ function runChecks(): void {
     );
   }
 
-  // 4. Unique @username from followers.json on EVERY Indian follower soldier (26+)
+  // 4. Wide Weapon Spacing (>= 24m) & Exact Audio-Visual Weapon Sync (Exclusive Isolation)
+  const dBrahmosAgni = Math.hypot(BRAHMOS_POS.x - AGNI5_POS.x, BRAHMOS_POS.z - AGNI5_POS.z);
+  const dS400Agni = Math.hypot(S400_POS.x - AGNI5_POS.x, S400_POS.z - AGNI5_POS.z);
+  const dBrahmosS400 = Math.abs(S400_POS.x - BRAHMOS_POS.x);
+  assert.ok(dBrahmosAgni >= 24.0, `BrahMos & Agni-5 too close (${dBrahmosAgni.toFixed(1)}m < 24m)`);
+  assert.ok(dS400Agni >= 24.0, `S-400 & Agni-5 too close (${dS400Agni.toFixed(1)}m < 24m)`);
+  assert.ok(dBrahmosS400 >= 48.0, `BrahMos & S-400 too close (${dBrahmosS400.toFixed(1)}m < 48m)`);
+
+  // Frames 510..599 ("BrahMos"): S-400 MUST NOT be visible inside frame
+  for (let f = 510; f < 600; f += 5) {
+    assert.equal(
+      isPointVisibleInFrame([S400_POS.x, 2.5, S400_POS.z], f),
+      false,
+      `S-400 leaked into exclusive BrahMos shot at f=${f}`
+    );
+  }
+  // Frames 600..689 ("S-400"): BrahMos MUST NOT be visible inside frame
+  for (let f = 600; f < 690; f += 5) {
+    assert.equal(
+      isPointVisibleInFrame([BRAHMOS_POS.x, 2.5, BRAHMOS_POS.z], f),
+      false,
+      `BrahMos leaked into exclusive S-400 shot at f=${f}`
+    );
+  }
+
+  // 5. 45+ Articulated Indian Soldiers with Unique @username from followers.json + Enemy Ridge
   const followerSet = new Set((followersRaw as string[]).map((u) => u.trim()));
   const hero = INDIA_DETAILED_SOLDIERS.find((s) => s.role === "hero");
   const jasoos = INDIA_DETAILED_SOLDIERS.find((s) => s.role === "jasoos");
   assert.ok(hero && hero.username === "indiakifauj", "Hero must be @indiakifauj");
   assert.ok(jasoos && jasoos.username === "gumnaam_a_333", "Golden Jasoos must be @gumnaam_a_333");
 
+  assert.ok(
+    INDIA_DETAILED_SOLDIERS.length >= 45,
+    `Must have >= 45 articulated Indian soldiers (found ${INDIA_DETAILED_SOLDIERS.length})`
+  );
   const followers = INDIA_DETAILED_SOLDIERS.filter((s) => s.role === "follower");
-  assert.ok(followers.length >= 26, `Must have >= 26 Indian follower soldiers (found ${followers.length})`);
   const seenUsernames = new Set<string>();
   for (const f of followers) {
     assert.ok(followerSet.has(f.username), `Username '${f.username}' not in src/data/followers.json`);
@@ -164,12 +200,34 @@ function runChecks(): void {
     seenUsernames.add(f.username);
   }
 
-  // 5. Minimum character spacing >= 2.20m across all detailed soldiers
+  // Named guard squads near BrahMos, S-400, Agni-5
+  assert.ok(
+    followers.filter((s) => Math.hypot(s.x - BRAHMOS_POS.x, s.z - BRAHMOS_POS.z) <= 8).length >= 6,
+    "BrahMos pad must have >= 6 named Indian guard soldiers"
+  );
+  assert.ok(
+    followers.filter((s) => Math.hypot(s.x - S400_POS.x, s.z - S400_POS.z) <= 8).length >= 6,
+    "S-400 pad must have >= 6 named Indian guard soldiers"
+  );
+  assert.ok(
+    followers.filter((s) => Math.hypot(s.x - AGNI5_POS.x, s.z - AGNI5_POS.z) <= 8).length >= 6,
+    "Agni-5 pad must have >= 6 named Indian guard soldiers"
+  );
+
+  // Enemy Ridge flags & army rows
+  assert.deepEqual(
+    ENEMY_RIDGE_FLAGS.map((f) => `${f.country}:${f.x}`),
+    ["pakistan:-18", "china:0", "usa:18"],
+    "Enemy ridge must have Pakistan (-18), China (0), USA (+18) flags"
+  );
+  assert.ok(ENEMY_DETAILED_SOLDIERS.length >= 12, "Must have compact enemy army rows on ridge");
+
+  // 6. Minimum character spacing >= 2.20m across ALL detailed soldiers
   let minPairDist = Infinity;
-  for (let i = 0; i < INDIA_DETAILED_SOLDIERS.length; i++) {
-    for (let j = i + 1; j < INDIA_DETAILED_SOLDIERS.length; j++) {
-      const a = INDIA_DETAILED_SOLDIERS[i];
-      const b = INDIA_DETAILED_SOLDIERS[j];
+  for (let i = 0; i < ALL_DETAILED_SOLDIERS.length; i++) {
+    for (let j = i + 1; j < ALL_DETAILED_SOLDIERS.length; j++) {
+      const a = ALL_DETAILED_SOLDIERS[i];
+      const b = ALL_DETAILED_SOLDIERS[j];
       const dist = Math.hypot(a.x - b.x, a.z - b.z);
       if (dist < minPairDist) minPairDist = dist;
       assert.ok(
@@ -179,32 +237,30 @@ function runChecks(): void {
     }
   }
 
-  // 6. Camp tactical props, watchtower away from center, NO enemy flags, flagpoles >= 5.0m apart
+  // 7. Camp props, watchtower away from center, flagpole separation >= 5.0m, jet clearance >= 6.5m & Z sep
   assert.ok(CAMP_TENTS.length >= 4, "Must have camp tents");
-  assert.ok(CAMP_TRUCKS.length >= 2, "Must have supply trucks");
+  assert.ok(CAMP_TRUCKS.length >= 4, "Must have supply trucks");
   assert.ok(CAMP_RADARS.length >= 2, "Must have radar dishes");
-  assert.ok(CAMP_CRATE_STACKS.length >= 4, "Must have ammo crate stacks");
-  assert.ok(CAMP_SANDBAG_POSTS.length >= 4, "Must have sandbag & wire posts");
+  assert.ok(CAMP_CRATE_STACKS.length >= 6, "Must have ammo crate stacks");
+  assert.ok(CAMP_SANDBAG_POSTS.length >= 6, "Must have sandbag & wire posts");
   assert.ok(
     Math.abs(INDIA_WATCHTOWER_POS.x) >= 12.0,
     `Watchtower x=${INDIA_WATCHTOWER_POS.x} must be away from center framing`
   );
-
-  assert.ok(NATIONAL_FLAGS.length >= 2, "Must have separated Indian Tiranga flagpoles");
-  for (const f of NATIONAL_FLAGS) {
-    assert.equal(f.country, "india", "Only Indian Tiranga flags allowed (no enemy flags)");
-  }
+  assert.ok(INDIA_FLAGS.length >= 3, "Must have separated Indian Tiranga flagpoles");
   for (let i = 0; i < NATIONAL_FLAGS.length; i++) {
     for (let j = i + 1; j < NATIONAL_FLAGS.length; j++) {
-      const dx = Math.abs(NATIONAL_FLAGS[i].x - NATIONAL_FLAGS[j].x);
+      const d = Math.hypot(
+        NATIONAL_FLAGS[i].x - NATIONAL_FLAGS[j].x,
+        NATIONAL_FLAGS[i].z - NATIONAL_FLAGS[j].z
+      );
       assert.ok(
-        dx >= 5.0,
-        `Flagpoles ${NATIONAL_FLAGS[i].id} & ${NATIONAL_FLAGS[j].id} too close (${dx.toFixed(2)}m < 5.0m)`
+        d >= 5.0,
+        `Flagpoles ${NATIONAL_FLAGS[i].id} & ${NATIONAL_FLAGS[j].id} too close (${d.toFixed(2)}m < 5.0m)`
       );
     }
   }
 
-  // 7. Fighter jet clearance >= 6.5m above every flagpole top and separated in Z
   let minJetClearY = Infinity;
   for (let f = 0; f < DAY7_INDIA_FRAMES; f++) {
     for (const idx of [0, 1]) {
@@ -216,15 +272,17 @@ function runChecks(): void {
           clearY >= 6.5,
           `Rafale ${idx} at f=${f} clears flagpole tops by only ${clearY.toFixed(2)}m (< 6.5m)`
         );
-        assert.ok(
-          rp.pos[2] <= MIN_FLAG_Z - 8.0,
-          `Rafale ${idx} at f=${f} Z=${rp.pos[2].toFixed(2)} too close to flags (MIN_FLAG_Z=${MIN_FLAG_Z})`
-        );
+        for (const nf of NATIONAL_FLAGS) {
+          assert.ok(
+            Math.abs(rp.pos[2] - nf.z) >= 8.0,
+            `Rafale ${idx} at f=${f} Z=${rp.pos[2].toFixed(2)} too close to flag ${nf.id} (z=${nf.z})`
+          );
+        }
       }
     }
   }
 
-  // 8. Emergency Shake & Red Flash active for frames 0..89
+  // 8. Emergency Shake & Red Flash strictly clamped to frames 0..90
   let maxFlash = 0;
   let activeShakeCount = 0;
   for (let f = 0; f < 90; f++) {
@@ -234,11 +292,33 @@ function runChecks(): void {
     if (sh.active && Math.hypot(sh.x, sh.y) > 0.004) activeShakeCount++;
   }
   assert.ok(maxFlash >= 0.34, `Emergency red flash peak (${maxFlash}) must reach >= 0.34`);
-  assert.equal(computeEmergencyFlashOpacity(90), 0, "Emergency flash must stop at frame 90");
   assert.ok(activeShakeCount >= 76, `Emergency shake active frames (${activeShakeCount}) must span 0..89`);
-  assert.equal(getEmergencyShakeOffset(90).active, false, "Emergency shake must stop at frame 90");
+  for (let f = 90; f < DAY7_INDIA_FRAMES; f++) {
+    assert.equal(computeEmergencyFlashOpacity(f), 0, `Red flash must be 0 after frame 90 (f=${f})`);
+    assert.equal(getEmergencyShakeOffset(f).active, false, `Emergency shake must be 0 after frame 90 (f=${f})`);
+  }
 
-  // 9. Golden Jasoos styling & badge safe zone
+  // 9. Both 360-degree Rising Drone Orbits (150..360 & 1200..1410) sweep all 4 quadrants & rise
+  for (const [label, sF, eF, cz] of [
+    ["Orbit1", 150, 360, -5.0],
+    ["Orbit2", 1200, 1410, -7.0],
+  ] as const) {
+    let minY = Infinity;
+    let maxY = -Infinity;
+    const quadrants = new Set<number>();
+    for (let f = sF; f < eF; f += 5) {
+      const c = day7Camera(f);
+      if (c.position[1] < minY) minY = c.position[1];
+      if (c.position[1] > maxY) maxY = c.position[1];
+      const ang = Math.atan2(c.position[0], c.position[2] - cz);
+      const q = Math.floor(((ang + Math.PI) / (Math.PI * 2)) * 4) % 4;
+      quadrants.add(q);
+    }
+    assert.equal(quadrants.size, 4, `${label} must sweep all 4 quadrants (360 degrees)`);
+    assert.ok(maxY - minY >= 8.0, `${label} must rise significantly (${minY.toFixed(1)}m -> ${maxY.toFixed(1)}m)`);
+  }
+
+  // 10. Golden Jasoos styling & badge safe zone
   assert.equal(GOLDEN_JASOOS_PALETTE.goldBright, "#FFD700", "Golden Jasoos must use #FFD700 gold");
   for (let f = 0; f < DAY7_INDIA_FRAMES; f += 5) {
     const b = computeJasoosBadgeLayout(f);
@@ -250,66 +330,52 @@ function runChecks(): void {
     }
   }
 
-  // 10. Programmatic Safe-Bounds / Frustum-Projection Assertions ([0.08..0.92] X & Y)
-  // Hero @indiakifauj (feet to @username badge top) across solo & dual shots
+  // 11. Programmatic Safe-Bounds / Frustum-Projection Assertions ([0.08..0.92] X & Y)
   assertInSafeBounds(
     "Hero @indiakifauj",
     [
       [HERO_POS.x - 0.55, 0.08, HERO_POS.z],
       [HERO_POS.x + 0.55, 2.35, HERO_POS.z],
     ],
-    [0, 45, 89, 185, 225, 269, 635, 690, 745, 1115, 1155, 1195, 1385, 1440, 1495, 1685, 1725, 1765]
+    [0, 45, 89, 365, 405, 445, 695, 720, 745, 1115, 1155, 1195, 1415, 1455, 1495, 1685, 1725, 1765]
   );
 
-  // Golden Jasoos @gumnaam_a_333 across dual shots (Scene 2C/D & Scene 4D/E)
   assertInSafeBounds(
     "Golden Jasoos @gumnaam_a_333",
     [
       [JASOOS_POS.x - 0.55, 0.08, JASOOS_POS.z],
       [JASOOS_POS.x + 0.55, 2.35, JASOOS_POS.z],
     ],
-    [635, 690, 745, 1385, 1440, 1495]
+    [695, 720, 745, 1415, 1455, 1495]
   );
 
-  // BrahMos Launcher in Scene 2A (450..540) & Scene 5B (1590..1680)
   assertInSafeBounds(
     "BrahMos Launcher",
     [
       [BRAHMOS_POS.x - 1.2, 0.2, BRAHMOS_POS.z],
       [BRAHMOS_POS.x + 1.2, 4.7, BRAHMOS_POS.z],
     ],
-    [455, 495, 535, 1595, 1635, 1675]
+    [515, 555, 595, 1595, 1635, 1675]
   );
 
-  // S-400 System in Scene 2B (540..630) & Scene 5B (1590..1680)
   assertInSafeBounds(
     "S-400 Air Defence",
     [
       [S400_POS.x - 1.3, 0.2, S400_POS.z],
       [S400_POS.x + 1.3, 5.8, S400_POS.z],
     ],
-    [545, 585, 625, 1595, 1635, 1675]
+    [605, 645, 685, 1595, 1635, 1675]
   );
 
-  // Agni-5 ICBM + Golden Hologram in Scene 3B/C (840..1020) & Scene 5B (1590..1680)
   assertInSafeBounds(
     "Agni-5 ICBM",
     [
       [AGNI5_POS.x - 1.5, 0.2, AGNI5_POS.z],
       [AGNI5_POS.x + 1.5, 9.8, AGNI5_POS.z],
     ],
-    [845, 885, 925, 1595, 1635, 1675]
-  );
-  assertInSafeBounds(
-    "Agni-5 Nosecone & Gauge Orbit",
-    [
-      [AGNI5_POS.x, 9.4, AGNI5_POS.z],
-      [AGNI5_POS.x + 1.65, 2.75, AGNI5_POS.z + 0.45],
-    ],
-    [935, 975, 1015]
+    [845, 885, 925, 965, 1015, 1595, 1635, 1675]
   );
 
-  // Milestone Board in Scene 3A (750..840) & Arjun Tank in Scene 4C (1290..1380)
   assertInSafeBounds(
     "Milestone Board",
     [
@@ -318,19 +384,22 @@ function runChecks(): void {
     ],
     [755, 795, 835]
   );
+
   assertInSafeBounds(
     "Arjun Battle Tank",
     [
       [ARJUN_TANK_POS.x, 0.3, ARJUN_TANK_POS.z],
       [ARJUN_TANK_POS.x, 2.5, ARJUN_TANK_POS.z],
     ],
-    [1295, 1335, 1375]
+    [15, 45, 75]
   );
 
-  // 11. Required HUD markers, Root.tsx registration, and Cloud Workflow config
+  // 12. Required HUD markers, Root.tsx registration, and Cloud Workflow config
   const overlaysSrc = fs.readFileSync(path.resolve("src/videos/day7india/Overlays.tsx"), "utf8");
   for (const marker of [
     "EMERGENCY! • 25,000 TARGET",
+    "16,000+ JOINED",
+    "FOLLOW = APNA NAAM &amp; TITLE!",
     "BRAHMOS: UNLOCKED ✅",
     "S-400: UNLOCKED ✅",
     "NEXT TARGET: 25,000 JAWAN",
@@ -357,7 +426,7 @@ function runChecks(): void {
     "render-video.yml must NEVER invoke node node_modules/esbuild/bin/esbuild"
   );
 
-  // 12. Scene & Shot continuity + HARD RULE: <= 90 frames (3.0s) per shot & continuous camera motion
+  // 13. Scene & Shot continuity + HARD RULE: <= 90 frames (3.0s) per shot & continuous camera motion
   assert.equal(DAY7_SCENES.length, 5, "Must have 5 exact scenes");
   assert.ok(
     DAY7_SHOTS.length >= 22 && DAY7_SHOTS.length <= 24,
@@ -412,7 +481,7 @@ function runChecks(): void {
   }
 
   console.log(
-    `DAY7_CHECKS_PASSED | frames=${DAY7_INDIA_FRAMES} (${probeSec.toFixed(3)}s @ ${DAY7_INDIA_FPS}fps) | shots=${DAY7_SHOTS.length} | soldiers=${INDIA_DETAILED_SOLDIERS.length} | followers=${followers.length} | minSpacing=${minPairDist.toFixed(2)}m | minJetClearY=${minJetClearY.toFixed(2)}m | safeBounds=OK | zeroBlur=OK | zeroSilhouettes=OK | crf=18`
+    `DAY7_CHECKS_PASSED | frames=${DAY7_INDIA_FRAMES} (${probeSec.toFixed(3)}s @ ${DAY7_INDIA_FPS}fps) | shots=${DAY7_SHOTS.length} | indiaSoldiers=${INDIA_DETAILED_SOLDIERS.length} | enemySoldiers=${ENEMY_DETAILED_SOLDIERS.length} | minSpacing=${minPairDist.toFixed(2)}m | weaponSpacing=26m/52m | minJetClearY=${minJetClearY.toFixed(2)}m | safeBounds=OK | zeroBlur=OK | zeroSilhouettes=OK | crf=18`
   );
 }
 
