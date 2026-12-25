@@ -450,8 +450,6 @@ export const Day8World: React.FC = () => {
     gl.toneMappingExposure = lighting.exposure;
 
     worldObjects.battlefield.setAtmosphere({
-      skyTop: lighting.skyTop,
-      skyHorizon: lighting.skyHorizon,
       windPhase: timeSec * 1.9,
       dustIntensity: 0.4,
     });
