@@ -452,9 +452,14 @@ body {
 }
 
 .status-username {
-  font-size: 15px;
-  font-weight: 800;
-  color: #ffffff;
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 900;
+  color: #111111;
+  background: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 999px;
+  padding: 2px 10px;
   word-break: break-word;
 }
 
@@ -600,7 +605,7 @@ body {
   color: var(--muted);
 }
 
-/* Modals: Unlocked Armory & Virtualized 10,406-Follower Roster */
+/* Modals: Unlocked Armory & Virtualized Follower Roster */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -897,9 +902,15 @@ body {
 }
 
 .roster-user {
-  font-size: 13.5px;
-  font-weight: 800;
-  color: #ffffff;
+  display: inline-block;
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 900;
+  color: #111111;
+  background: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 999px;
+  padding: 1px 9px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

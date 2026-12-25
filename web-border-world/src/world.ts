@@ -32,7 +32,7 @@ function makeLaunchpadSignTexture(count: number, goal: number): THREE.CanvasText
 
   ctx.fillStyle = "#FACC15";
   ctx.font = "900 28px Arial Black, Impact, sans-serif";
-  ctx.fillText("10K+ UNLOCKED · NEXT: AGNI-5", 256, 114);
+  ctx.fillText(`${count.toLocaleString("en-IN")}+ DEPLOYED · NEXT: AGNI-5`, 256, 114);
 
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "bold 24px Arial, sans-serif";

@@ -180,7 +180,7 @@ export class BorderPopulation {
   private lastEnemyCamZ = Infinity;
 
   constructor() {
-    this.group.name = "BorderPopulation10K";
+    this.group.name = "BorderPopulationLive";
 
     const displayNameMap = new Map<string, string>();
     for (const entry of npcsRaw as NpcEntry[]) {
@@ -321,7 +321,7 @@ export class BorderPopulation {
       maxZoomOut: Math.max(160, Math.round(Math.max(layoutWidth, layoutDepth) * 1.15)),
     };
 
-    // 1. Shared Full-Detail 512x640 Soldier InstancedMeshes with GPU Y-axis billboarding (3 draw calls for all 10,406 jawans!)
+    // 1. Shared Full-Detail 512x640 Soldier InstancedMeshes with GPU Y-axis billboarding (3 draw calls for all jawans)
     this.soldierGeo = new THREE.PlaneGeometry(1.6, 2.0);
     this.soldierGeo.translate(0, 1.0, 0);
 
@@ -525,7 +525,7 @@ export class BorderPopulation {
     drawRoundedPill(ctx, px + pad + 4, py + pad + 5, bw, bh, 26);
     ctx.fill();
 
-    ctx.fillStyle = "#FFFDF5";
+    ctx.fillStyle = "#FFFFFF";
     ctx.strokeStyle = "#111111";
     ctx.lineWidth = 6;
     drawRoundedPill(ctx, px + pad, py + pad, bw, bh, 26);
@@ -678,7 +678,7 @@ export class BorderPopulation {
     const camZ = camera.position.z;
     const frame = Math.floor(elapsed * 30);
 
-    // Update GPU billboard camera position uniform (0 CPU matrix work for 10,406 soldiers!)
+    // Update GPU billboard camera position uniform (0 CPU matrix work for all soldiers)
     this.camPosUniform.value.copy(camera.position);
 
     // Toggle hidden instance only when focused agent changes

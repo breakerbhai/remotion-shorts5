@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import "./style.css";
-import { MILESTONES, NEXT_UNLOCK_GOAL, NEXT_UNLOCK_LABEL, UNLOCKED_RANKS } from "./milestones";
+import { getMilestones, getUnlockedRanks, NEXT_UNLOCK_GOAL, NEXT_UNLOCK_LABEL } from "./milestones";
 import { activityTextForState, type SoldierAgent } from "./npcAI";
 import { BorderWorld } from "./world";
 
@@ -61,30 +61,37 @@ function initApp(): void {
   const agents = world.population.indianAgents;
   const count = agents.length;
 
-  // Dynamic live HUD counters synced to followers.json (10,406) & 25,000 Agni-5 goal
-  const unlockedCount = MILESTONES.filter((m) => count >= m.threshold).length;
+  // Dynamic live HUD counters synced to followers.json & 25,000 Agni-5 goal
+  const milestones = getMilestones(count);
+  const unlockedRanks = getUnlockedRanks(count);
+  const unlockedCount = milestones.filter((m) => count >= m.threshold).length;
   const pct = Math.min(100, (count / NEXT_UNLOCK_GOAL) * 100);
   const remaining = Math.max(0, NEXT_UNLOCK_GOAL - count);
+  const formattedCount = count.toLocaleString("en-IN");
 
-  jawanCountEl.textContent = count.toLocaleString("en-IN");
-  goalCountEl.textContent = `${count.toLocaleString("en-IN")} / ${NEXT_UNLOCK_GOAL.toLocaleString("en-IN")}`;
+  document.title = `India Ki Fauj · ${formattedCount} Jawans Live Border Base`;
+  jawanCountEl.textContent = formattedCount;
+  goalCountEl.textContent = `${formattedCount} / ${NEXT_UNLOCK_GOAL.toLocaleString("en-IN")}`;
   goalBarFillEl.style.width = `${pct.toFixed(1)}%`;
   goalBarLabelEl.textContent =
     count >= NEXT_UNLOCK_GOAL
       ? `${NEXT_UNLOCK_LABEL} UNLOCKED! 🚀`
       : `${pct.toFixed(1)}% → 🔒 ${NEXT_UNLOCK_LABEL}`;
   armoryBtnLabel.textContent = `${unlockedCount} Unlocked`;
-  rosterBtnLabel.textContent = `Roster (${count.toLocaleString("en-IN")})`;
-  rosterTotalNum.textContent = count.toLocaleString("en-IN");
+  rosterBtnLabel.textContent = `Roster (${formattedCount})`;
+  rosterTotalNum.textContent = formattedCount;
+  rosterFilterInput.placeholder = `Filter all ${formattedCount} followers...`;
+  rosterFilterInput.setAttribute("aria-label", `Filter ${formattedCount} followers`);
+  rosterMatchCount.textContent = `${formattedCount} shown`;
 
   // Populate Unlocked Armory & Milestones modal
-  armoryProgressCount.textContent = `${count.toLocaleString("en-IN")} / ${NEXT_UNLOCK_GOAL.toLocaleString("en-IN")} Followers`;
+  armoryProgressCount.textContent = `${formattedCount} / ${NEXT_UNLOCK_GOAL.toLocaleString("en-IN")} Followers`;
   armoryProgressRem.textContent =
     remaining > 0 ? `${remaining.toLocaleString("en-IN")} to Agni-5 🔒` : "Agni-5 Unlocked! ✅";
   armoryTrackFill.style.width = `${pct.toFixed(1)}%`;
 
   milestonesListEl.innerHTML = "";
-  for (const m of MILESTONES) {
+  for (const m of milestones) {
     const isUnlocked = count >= m.threshold;
     const card = document.createElement("div");
     card.className = `milestone-card ${isUnlocked ? "is-unlocked" : "is-locked"}`;
@@ -115,7 +122,7 @@ function initApp(): void {
   }
 
   ranksGridEl.innerHTML = "";
-  for (const r of UNLOCKED_RANKS) {
+  for (const r of unlockedRanks) {
     const chip = document.createElement("div");
     chip.className = "rank-chip";
     const t = document.createElement("div");
@@ -129,7 +136,7 @@ function initApp(): void {
     ranksGridEl.appendChild(chip);
   }
 
-  // Virtualized 10,406-Follower Roster (constant ~16-20 DOM rows for zero lag on mobile)
+  // Virtualized Follower Roster (constant ~16-20 DOM rows for zero lag on mobile)
   const ROW_HEIGHT = 58;
   let filteredAgents: SoldierAgent[] = agents;
 
