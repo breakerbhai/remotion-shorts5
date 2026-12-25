@@ -1,7 +1,8 @@
-// DAY 7 ("DIGITAL ARMY: 25,000 JAWAN & AGNI-5 UNLOCK") 3D PROPS & CHARACTER RIGS
-// Reuses existing camp props & flags from day6india/fx.ts and builds crisp ink-outlined
-// BrahMos Mobile Launcher, S-400 Air Defence TELAR+Radar, Agni-5 ICBM w/ Golden Lock Hologram,
-// Tactical Milestone Board, and Day 7 Golden Jasoos (@gumnaam_a_333) Mission Brief rig.
+// DAY 7 ("DIGITAL ARMY: 25,000 JAWAN & AGNI-5 UNLOCK") 3D PROPS, CHARACTER RIGS & TOON DUST/SMOKE FX
+// - Day 2 crisp 2.5D ink-outlined toon aesthetic, ZERO blur anywhere.
+// - White/Black crisp pill + gold accent badge for Golden Jasoos (@gumnaam_a_333).
+// - BrahMos, S-400, Agni-5 Golden Lock Silo, Milestone Board, 3-Nation Enemy Launchers,
+//   Drifting Toon Desert Dust Particles & Sand Wisps, and Heavy Toon Smoke/Dust Clouds.
 
 import * as THREE from "three";
 import {
@@ -41,6 +42,11 @@ export {
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+function seeded(i: number, salt: number): number {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
 
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
@@ -180,7 +186,7 @@ function makeStenciledCardTexture(
 }
 
 // ============================================================================
-// 1. DAY 7 GOLDEN JASOOS (@gumnaam_a_333) — MISSION BRIEF FOLDER EDITION
+// 1. DAY 7 GOLDEN JASOOS (@gumnaam_a_333) — CRISP WHITE/BLACK + GOLD BADGE
 // ============================================================================
 export interface Day7GoldenJasoosOptions {
   pose?: SoldierPose;
@@ -190,7 +196,7 @@ export interface Day7GoldenJasoosOptions {
   frame?: number;
   fps?: number;
   blinkSeed?: number;
-  fileSlamPhase?: number; // 0..1 opening slam of MISSION BRIEF: 25,000 JAWAN
+  fileSlamPhase?: number;
   position?: [number, number, number];
   scale?: number;
 }
@@ -256,7 +262,6 @@ export function renderDay7GoldenJasoos2D(
     ctx.stroke();
   }
 
-  // Boots with gold trim
   for (const [fx, fy, dir] of [
     [footL[0], footL[1], -1],
     [footR[0], footR[1], 1],
@@ -283,7 +288,6 @@ export function renderDay7GoldenJasoos2D(
     ctx.restore();
   }
 
-  // Torso & Gold Tactical Vest
   const torsoTop = -232 + bob;
   const torsoBot = -114 + bob;
   ctx.save();
@@ -335,7 +339,6 @@ export function renderDay7GoldenJasoos2D(
   ctx.stroke();
   ctx.restore();
 
-  // Neck + Collar
   ctx.fillStyle = GOLDEN_JASOOS_PALETTE.skinShade;
   ctx.strokeStyle = ink;
   ctx.lineWidth = 4.5;
@@ -343,7 +346,6 @@ export function renderDay7GoldenJasoos2D(
   ctx.fill();
   ctx.stroke();
 
-  // Arms
   const shL: [number, number] = [-48, torsoTop + 18];
   const shR: [number, number] = [48, torsoTop + 18];
   let elbowL: [number, number] = [-74, torsoTop + 56];
@@ -385,7 +387,7 @@ export function renderDay7GoldenJasoos2D(
     ctx.restore();
   }
 
-  // Slamming Open Day 7 Mission Brief Folder ("25,000 JAWAN • AGNI-5")
+  // Slamming Open Day 7 Mission Brief Folder
   {
     const fx = -8;
     const fy = torsoTop + 58;
@@ -554,37 +556,45 @@ export function renderDay7GoldenJasoos2D(
   drawStar(ctx, -26, -48, 9.5, 5, "#111111");
   ctx.restore();
 
-  // `#FFD700` Nameplate (`@gumnaam_a_333`)
+  // Crisp WHITE pill (#FFFFFF) + BLACK border (#111111) + BLACK bold text (#111111) + GOLD accent badge
   {
     const tag = "@gumnaam_a_333";
     const bxTop = headY - 102;
     ctx.save();
-    ctx.font = "bold 25px monospace";
-    const tw = ctx.measureText ? ctx.measureText(tag).width : tag.length * 15;
-    const bw = Math.max(210, tw + 38);
-    const bh = 44;
+    ctx.font = "900 23px monospace";
+    const tw = ctx.measureText ? ctx.measureText(tag).width : tag.length * 14;
+    const bw = Math.max(226, tw + 54);
+    const bh = 42;
     const bx = -bw * 0.5;
     const by = bxTop - bh;
 
+    // Hard comic drop shadow
     ctx.fillStyle = ink;
-    roundRectPath(ctx, bx + 5, by + 6, bw, bh, 16);
+    roundRectPath(ctx, bx + 5, by + 6, bw, bh, 15);
     ctx.fill();
 
-    ctx.fillStyle = "#0F172A";
-    ctx.strokeStyle = GOLDEN_JASOOS_PALETTE.goldBright;
+    // White pill + thick black border
+    ctx.fillStyle = "#FFFFFF";
+    ctx.strokeStyle = "#111111";
     ctx.lineWidth = 4.5;
-    roundRectPath(ctx, bx, by, bw, bh, 16);
+    roundRectPath(ctx, bx, by, bw, bh, 15);
     ctx.fill();
     ctx.stroke();
 
+    // Gold accent badge strip on left inside white pill
+    ctx.fillStyle = GOLDEN_JASOOS_PALETTE.goldBright;
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, bx + 6, by + 6, 26, bh - 12, 8);
+    ctx.fill();
+    ctx.stroke();
+    drawStar(ctx, bx + 19, by + bh * 0.5, 8, 5, "#111111");
+
+    // Bold black text
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 5;
-    ctx.lineJoin = "round";
-    ctx.strokeText(tag, 0, by + bh * 0.53);
-    ctx.fillStyle = GOLDEN_JASOOS_PALETTE.goldBright;
-    ctx.fillText(tag, 0, by + bh * 0.53);
+    ctx.fillStyle = "#111111";
+    ctx.fillText(tag, 12, by + bh * 0.52);
     ctx.restore();
   }
 
@@ -641,7 +651,7 @@ export function createBrahMosLauncher(): BrahMosHandle {
   const group = new THREE.Group();
   group.name = "BrahMosMissileLauncher";
 
-  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.8 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.85 });
   const padMat = new THREE.MeshStandardMaterial({ color: "#3A4038", roughness: 0.82, metalness: 0.25 });
   const truckMat = new THREE.MeshStandardMaterial({ color: "#4A5638", roughness: 0.78, metalness: 0.32 });
   const steelMat = new THREE.MeshStandardMaterial({ color: "#23282D", roughness: 0.65, metalness: 0.68 });
@@ -653,12 +663,10 @@ export function createBrahMosLauncher(): BrahMosHandle {
     side: THREE.DoubleSide,
   });
 
-  // Concrete pad & TEL Truck Chassis
   addInkMesh(group, new THREE.BoxGeometry(3.8, 0.3, 5.2), padMat, inkLine, [0, 0.15, 0]);
   addInkMesh(group, new THREE.BoxGeometry(2.3, 0.65, 4.3), truckMat, inkLine, [0, 0.88, 0]);
   addInkMesh(group, new THREE.BoxGeometry(2.2, 1.15, 1.3), truckMat, inkLine, [0, 1.48, 1.45]);
 
-  // 8x8 Heavy Tires
   const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.34, 14);
   wheelGeo.rotateZ(Math.PI / 2);
   for (const wx of [-1.22, 1.22]) {
@@ -667,10 +675,9 @@ export function createBrahMosLauncher(): BrahMosHandle {
     }
   }
 
-  // Elevated Canister Support Boom + Dual Twin Launch Rails (hinged at rear, lifting nose forward+up)
   const armGroup = new THREE.Group();
   armGroup.position.set(0, 1.35, -0.8);
-  armGroup.rotation.x = -0.68; // Tilts +Z upward toward +Y & forward toward +Z
+  armGroup.rotation.x = -0.68;
   addInkMesh(armGroup, new THREE.BoxGeometry(1.5, 0.55, 3.3), steelMat, inkLine, [0, 0.35, 1.45]);
 
   const canisterMat = new THREE.MeshStandardMaterial({ color: "#586342", roughness: 0.72, metalness: 0.38 });
@@ -684,11 +691,10 @@ export function createBrahMosLauncher(): BrahMosHandle {
     scale: 1.9,
   });
   missile.group.position.set(0, 1.32, 1.85);
-  missile.group.rotation.x = Math.PI; // Flips -Z nose to +Z so nose points out along elevated boom
+  missile.group.rotation.x = Math.PI;
   armGroup.add(missile.group);
   group.add(armGroup);
 
-  // Side placard ("BRAHMOS • UNLOCKED")
   const signTex = makeStenciledCardTexture("BRAHMOS", "UNLOCKED ✅", "#0F172A", "#22C55E", "#FFD700");
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(2.5, 0.95),
@@ -725,7 +731,7 @@ export function createS400System(): S400SystemHandle {
   const group = new THREE.Group();
   group.name = "S400AirDefenceSystem";
 
-  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.8 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.85 });
   const padMat = new THREE.MeshStandardMaterial({ color: "#3A4038", roughness: 0.84, metalness: 0.22 });
   const chassisMat = new THREE.MeshStandardMaterial({ color: "#434E34", roughness: 0.78, metalness: 0.36 });
   const canisterMat = new THREE.MeshStandardMaterial({ color: "#525D40", roughness: 0.68, metalness: 0.42 });
@@ -745,7 +751,6 @@ export function createS400System(): S400SystemHandle {
     }
   }
 
-  // 4 Vertical S-400 Launch Canister Tubes
   const tubeGeo = new THREE.CylinderGeometry(0.32, 0.34, 3.65, 16);
   const capGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.16, 16);
   for (const tx of [-0.62, 0.62]) {
@@ -755,7 +760,6 @@ export function createS400System(): S400SystemHandle {
     }
   }
 
-  // Rotating Phased-Array Radar Mast & Dish
   addInkMesh(group, new THREE.CylinderGeometry(0.24, 0.3, 2.2, 12), steelMat, inkLine, [0, 2.35, 0.6]);
   const radarHead = new THREE.Group();
   radarHead.position.set(0, 3.75, 0.6);
@@ -839,7 +843,6 @@ function makeAgniGaugeTexture(progressFrac: number): THREE.CanvasTexture {
   ctx.font = "bold 32px monospace";
   ctx.fillText("TARGET: 25,000 JAWAN", 256, 150);
 
-  // Progress gauge bar
   ctx.fillStyle = "#1E293B";
   ctx.fillRect(46, 200, 420, 54);
   ctx.strokeStyle = "#FFD700";
@@ -863,7 +866,7 @@ export function createAgni5GoldenHologram(): Agni5HologramHandle {
   const group = new THREE.Group();
   group.name = "Agni5_GoldenLockHologram";
 
-  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.82 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.85 });
   const padMat = new THREE.MeshStandardMaterial({ color: "#2D333B", roughness: 0.8, metalness: 0.35 });
   const chassisMat = new THREE.MeshStandardMaterial({ color: "#3C462B", roughness: 0.8, metalness: 0.38 });
   const steelMat = new THREE.MeshStandardMaterial({ color: "#1F2429", roughness: 0.65, metalness: 0.68 });
@@ -880,11 +883,9 @@ export function createAgni5GoldenHologram(): Agni5HologramHandle {
     }
   }
 
-  // Launch Collar + Gantry Mast
   addInkMesh(group, new THREE.CylinderGeometry(1.1, 1.25, 0.95, 16), steelMat, inkLine, [0, 1.5, 0]);
   addInkMesh(group, new THREE.BoxGeometry(0.55, 6.4, 0.55), steelMat, inkLine, [-1.25, 4.0, -0.5]);
 
-  // Towering Agni-5 ICBM (upright: nose pointing +Y)
   const missile = createMissile({
     serial: "AGNI-5",
     isFiring: false,
@@ -895,7 +896,6 @@ export function createAgni5GoldenHologram(): Agni5HologramHandle {
   missile.group.position.set(0, 5.25, 0);
   group.add(missile.group);
 
-  // Golden Lock Hologram Cage & Rotating Rings
   const holoMat = new THREE.MeshBasicMaterial({
     color: "#FFD700",
     transparent: true,
@@ -931,7 +931,6 @@ export function createAgni5GoldenHologram(): Agni5HologramHandle {
   ringTop.position.y = 7.4;
   group.add(ringTop);
 
-  // Countdown Gauge Panel mounted on right gantry side
   const gaugeTex = makeAgniGaugeTexture(0.76);
   const gaugeFrame = addInkMesh(
     group,
@@ -964,7 +963,7 @@ export function createAgni5GoldenHologram(): Agni5HologramHandle {
 }
 
 // ============================================================================
-// 5. TACTICAL MILESTONE BOARD ("NEXT TARGET: 25,000 JAWAN")
+// 5. TACTICAL MILESTONE BOARD ("TARGET: 25,000 JAWAN" + "16,000+ JOINED")
 // ============================================================================
 export interface MilestoneBoardHandle {
   group: THREE.Group;
@@ -975,7 +974,7 @@ export function createTacticalMilestoneBoard(): MilestoneBoardHandle {
   const group = new THREE.Group();
   group.name = "TacticalMilestoneBoard_25K";
 
-  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.82 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.85 });
   const steelMat = new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.55, metalness: 0.68 });
   const beaconMat = new THREE.MeshBasicMaterial({ color: "#FFD700" });
 
@@ -994,18 +993,17 @@ export function createTacticalMilestoneBoard(): MilestoneBoardHandle {
   ctx.strokeRect(12, 12, 744, 488);
 
   ctx.fillStyle = "#DC2626";
-  ctx.fillRect(36, 36, 696, 86);
+  ctx.fillRect(36, 36, 696, 82);
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "900 44px Impact, Arial Black, sans-serif";
+  ctx.font = "900 40px Impact, Arial Black, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("DIGITAL ARMY MILESTONE", 384, 79);
+  ctx.fillText("16,000+ DIGITAL JAWAN JOINED", 384, 77);
 
   ctx.fillStyle = "#FFD700";
-  ctx.font = "900 66px Impact, Arial Black, sans-serif";
-  ctx.fillText("NEXT: 25,000 JAWAN", 384, 198);
+  ctx.font = "900 62px Impact, Arial Black, sans-serif";
+  ctx.fillText("TARGET: 25,000 JAWAN", 384, 192);
 
-  // Status badges row
   const pills: Array<[string, string, number]> = [
     ["BRAHMOS ✅", "#16A34A", 142],
     ["S-400 ✅", "#16A34A", 384],
@@ -1013,27 +1011,26 @@ export function createTacticalMilestoneBoard(): MilestoneBoardHandle {
   ];
   for (const [label, col, px] of pills) {
     ctx.fillStyle = col;
-    roundRectPath(ctx, px - 104, 272, 208, 72, 14);
+    roundRectPath(ctx, px - 104, 266, 208, 72, 14);
     ctx.fill();
     ctx.strokeStyle = "#FFFFFF";
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "900 30px Impact, Arial Black, sans-serif";
-    ctx.fillText(label, px, 309);
+    ctx.fillText(label, px, 303);
   }
 
-  // Progress bar
   ctx.fillStyle = "#1E293B";
-  ctx.fillRect(58, 384, 652, 62);
+  ctx.fillRect(58, 380, 652, 62);
   ctx.strokeStyle = "#FFD700";
   ctx.lineWidth = 5;
-  ctx.strokeRect(58, 384, 652, 62);
+  ctx.strokeRect(58, 380, 652, 62);
   ctx.fillStyle = "#FF9933";
-  ctx.fillRect(66, 392, 480, 46);
+  ctx.fillRect(66, 388, 430, 46);
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "900 32px monospace";
-  ctx.fillText("25K = AGNI-5 UNLOCK", 384, 416);
+  ctx.fillText("16,000+ / 25,000 • AGNI-5 🔒", 384, 412);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1064,4 +1061,263 @@ export function createTacticalMilestoneBoard(): MilestoneBoardHandle {
       lamps.forEach((l) => l.scale.setScalar(flash ? 1.25 : 0.9));
     },
   };
+}
+
+// ============================================================================
+// 6. 3-NATION ENEMY HEAVY MISSILE LAUNCHER (PAKISTAN, CHINA, USA)
+// ============================================================================
+export function createEnemyHeavyMissileLauncher(
+  country: "pakistan" | "china" | "usa"
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = `EnemyHeavyLauncher_${country}`;
+
+  const palette =
+    country === "pakistan"
+      ? { body: "#264B32", accent: "#FFFFFF", tag: "PAK-SSM", border: "#0E6B38" }
+      : country === "china"
+      ? { body: "#4A2622", accent: "#FFDE00", tag: "DF-21", border: "#DE2910" }
+      : { body: "#464C54", accent: "#B22234", tag: "USA-MLRS", border: "#0A3161" };
+
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.86 });
+  const padMat = new THREE.MeshStandardMaterial({ color: "#2D312E", roughness: 0.86 });
+  const hullMat = new THREE.MeshStandardMaterial({ color: palette.body, roughness: 0.78, metalness: 0.34 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: "#1E2228", roughness: 0.68, metalness: 0.62 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: "#141618", roughness: 0.92 });
+
+  addInkMesh(group, new THREE.BoxGeometry(2.7, 0.28, 3.8), padMat, inkLine, [0, 0.14, 0]);
+  addInkMesh(group, new THREE.BoxGeometry(2.1, 0.68, 3.4), hullMat, inkLine, [0, 0.78, 0]);
+  addInkMesh(group, new THREE.BoxGeometry(1.95, 0.95, 1.05), hullMat, inkLine, [0, 1.28, 1.1]);
+
+  const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.28, 12);
+  wheelGeo.rotateZ(Math.PI / 2);
+  for (const wx of [-1.1, 1.1]) {
+    for (const wz of [-1.15, 0.0, 1.15]) {
+      addInkMesh(group, wheelGeo, wheelMat, inkLine, [wx, 0.4, wz]);
+    }
+  }
+
+  // Elevated twin missile erector pointing toward India (+Z)
+  const boom = new THREE.Group();
+  boom.position.set(0, 1.15, -0.55);
+  boom.rotation.x = -0.62;
+  addInkMesh(boom, new THREE.BoxGeometry(1.25, 0.42, 2.75), steelMat, inkLine, [0, 0.28, 1.15]);
+
+  const m = createMissile({
+    serial: palette.tag,
+    isFiring: false,
+    inkOutlines: true,
+    scale: 1.65,
+  });
+  m.group.position.set(0, 0.92, 1.45);
+  m.group.rotation.x = Math.PI;
+  boom.add(m.group);
+  group.add(boom);
+
+  const cardTex = makeStenciledCardTexture(
+    palette.tag,
+    country.toUpperCase(),
+    "#111827",
+    palette.border,
+    palette.accent
+  );
+  const card = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.9, 0.72),
+    new THREE.MeshBasicMaterial({ map: cardTex, side: THREE.DoubleSide })
+  );
+  card.position.set(0, 3.65, 0.2);
+  group.add(card);
+
+  return group;
+}
+
+// ============================================================================
+// 7. CRISP TOON DESERT DUST PARTICLES & SAND WISPS (ZERO BLUR!)
+// ============================================================================
+export interface DesertDustFxHandle {
+  group: THREE.Group;
+  update: (frame: number, camera: THREE.PerspectiveCamera) => void;
+  dispose: () => void;
+}
+
+export function createDesertDustParticles(): DesertDustFxHandle {
+  const group = new THREE.Group();
+  group.name = "ToonDesertDustAndSandWisps";
+
+  // 96 low-poly flat-shaded toon desert dust specks (zero blur, zero InstancedMesh clones)
+  const SPECK_COUNT = 96;
+  const speckGeo = new THREE.IcosahedronGeometry(0.095, 0);
+  const speckMat = new THREE.MeshToonMaterial({
+    color: "#E3C598",
+  });
+
+  // 28 crisp cel-shaded desert sand wisps (hard-edged crescent ribbons, zero alpha blur)
+  const wispCanvas = document.createElement("canvas");
+  wispCanvas.width = 128;
+  wispCanvas.height = 48;
+  const wctx = wispCanvas.getContext("2d")!;
+  wctx.clearRect(0, 0, 128, 48);
+  wctx.fillStyle = "#E6CAA0";
+  wctx.strokeStyle = "#9C7E54";
+  wctx.lineWidth = 3;
+  wctx.beginPath();
+  wctx.moveTo(6, 28);
+  wctx.bezierCurveTo(34, 8, 86, 12, 122, 22);
+  wctx.bezierCurveTo(92, 30, 36, 36, 6, 28);
+  wctx.closePath();
+  wctx.fill();
+  wctx.stroke();
+
+  const wispTex = new THREE.CanvasTexture(wispCanvas);
+  wispTex.colorSpace = THREE.SRGBColorSpace;
+  const wispGeo = new THREE.PlaneGeometry(1.6, 0.46);
+  const wispMat = new THREE.MeshBasicMaterial({
+    map: wispTex,
+    transparent: true,
+    alphaTest: 0.35,
+    side: THREE.DoubleSide,
+  });
+
+  const speckData = Array.from({ length: SPECK_COUNT }, (_, i) => {
+    const mesh = new THREE.Mesh(speckGeo, speckMat);
+    group.add(mesh);
+    return {
+      mesh,
+      x0: (seeded(i, 1) - 0.5) * 72,
+      y0: 0.35 + seeded(i, 2) * 6.8,
+      z0: -40 + seeded(i, 3) * 56,
+      speed: 1.4 + seeded(i, 4) * 2.2,
+      bobAmp: 0.15 + seeded(i, 5) * 0.35,
+      scale: 0.65 + seeded(i, 6) * 1.15,
+      phase: seeded(i, 7) * Math.PI * 2,
+    };
+  });
+
+  const WISP_COUNT = 28;
+  const wispData = Array.from({ length: WISP_COUNT }, (_, i) => {
+    const mesh = new THREE.Mesh(wispGeo, wispMat);
+    group.add(mesh);
+    return {
+      mesh,
+      x0: (seeded(i, 11) - 0.5) * 68,
+      y0: 0.55 + seeded(i, 12) * 4.4,
+      z0: -39 + seeded(i, 13) * 52,
+      speed: 2.2 + seeded(i, 14) * 2.8,
+      scale: 0.75 + seeded(i, 15) * 0.85,
+      phase: seeded(i, 16) * Math.PI * 2,
+    };
+  });
+
+  const update = (frame: number, camera: THREE.PerspectiveCamera) => {
+    const t = frame / 30;
+    const spanX = 72;
+    for (let i = 0; i < SPECK_COUNT; i++) {
+      const d = speckData[i];
+      const wx = ((((d.x0 + t * d.speed) % spanX) + spanX) % spanX) - spanX * 0.5;
+      const wy = d.y0 + Math.sin(t * 1.8 + d.phase) * d.bobAmp;
+      const wz = d.z0 + Math.cos(t * 1.1 + d.phase) * 0.6;
+      d.mesh.position.set(wx, wy, wz);
+      d.mesh.rotation.set(t * 1.4 + d.phase, t * 1.8, 0);
+      d.mesh.scale.setScalar(d.scale);
+    }
+
+    const camX = camera.position.x;
+    const camZ = camera.position.z;
+    for (let i = 0; i < WISP_COUNT; i++) {
+      const w = wispData[i];
+      const wx = ((((w.x0 + t * w.speed) % 68) + 68) % 68) - 34;
+      const wy = w.y0 + Math.sin(t * 1.3 + w.phase) * 0.25;
+      w.mesh.position.set(wx, wy, w.z0);
+      w.mesh.lookAt(camX, wy, camZ);
+      w.mesh.scale.setScalar(w.scale);
+    }
+  };
+
+  const dispose = () => {
+    speckGeo.dispose();
+    speckMat.dispose();
+    wispGeo.dispose();
+    wispMat.dispose();
+    wispTex.dispose();
+  };
+
+  return { group, update, dispose };
+}
+
+// ============================================================================
+// 8. 3-NATION ENEMY RIDGE HEAVY TOON SMOKE & DUST CLOUDS (ZERO BLUR!)
+// ============================================================================
+export interface EnemySmokeCloudsHandle {
+  group: THREE.Group;
+  update: (frame: number, visible: boolean) => void;
+  dispose: () => void;
+}
+
+export function createEnemyRidgeSmokeClouds(
+  centers: ReadonlyArray<{ x: number; z: number }>
+): EnemySmokeCloudsHandle {
+  const group = new THREE.Group();
+  group.name = "EnemyRidgeToonSmokeClouds";
+
+  const puffGeo = new THREE.IcosahedronGeometry(0.85, 1);
+  const darkSmokeMat = new THREE.MeshToonMaterial({ color: "#4B5563" });
+  const midSmokeMat = new THREE.MeshToonMaterial({ color: "#6B7280" });
+  const dustSmokeMat = new THREE.MeshToonMaterial({ color: "#A89378" });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.45 });
+
+  const puffs: Array<{
+    mesh: THREE.Mesh;
+    cx: number;
+    cz: number;
+    offsetX: number;
+    offsetZ: number;
+    phase: number;
+    baseScale: number;
+  }> = [];
+
+  centers.forEach((c, cIdx) => {
+    for (let i = 0; i < 9; i++) {
+      const mat = i % 3 === 0 ? darkSmokeMat : i % 3 === 1 ? midSmokeMat : dustSmokeMat;
+      const mesh = new THREE.Mesh(puffGeo, mat);
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(puffGeo, 35), inkLine));
+      group.add(mesh);
+      puffs.push({
+        mesh,
+        cx: c.x,
+        cz: c.z,
+        offsetX: (seeded(i + cIdx * 11, 21) - 0.5) * 4.4,
+        offsetZ: (seeded(i + cIdx * 11, 22) - 0.5) * 2.2,
+        phase: i / 9,
+        baseScale: 0.72 + seeded(i + cIdx * 11, 23) * 0.55,
+      });
+    }
+  });
+
+  const update = (frame: number, visible: boolean) => {
+    group.visible = visible;
+    if (!visible) return;
+    const t = frame / 30;
+    for (let i = 0; i < puffs.length; i++) {
+      const p = puffs[i];
+      const cyc = (t * 0.28 + p.phase) % 1;
+      const scale = p.baseScale * (0.55 + Math.sin(cyc * Math.PI) * 0.95);
+      p.mesh.position.set(
+        p.cx + p.offsetX + cyc * 1.1,
+        0.95 + cyc * 4.2,
+        p.cz + p.offsetZ - cyc * 0.8
+      );
+      p.mesh.rotation.set(t * 0.5 + i, t * 0.4, 0);
+      p.mesh.scale.setScalar(scale);
+    }
+  };
+
+  const dispose = () => {
+    puffGeo.dispose();
+    darkSmokeMat.dispose();
+    midSmokeMat.dispose();
+    dustSmokeMat.dispose();
+    inkLine.dispose();
+  };
+
+  return { group, update, dispose };
 }

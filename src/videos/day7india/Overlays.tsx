@@ -1,10 +1,9 @@
 // DAY 7 ("DIGITAL ARMY: 25,000 JAWAN & AGNI-5 UNLOCK") ZERO-BLUR OVERLAYS
 // STRICT RULES:
 // - ZERO backdropFilter, ZERO backdrop-filter, ZERO CSS blur() anywhere.
-// - Emergency red #FF1E1E flash strictly clamped to frames 0..90.
-// - Crisp zero-blur "16,000+ JOINED" scrolling followers.json username ticker ("FOLLOW = APNA NAAM & TITLE!")
-//   active during both 360-degree rising drone orbits (150..360 & 1200..1410).
-// - ALL HUD cards, badges, ticker, subtitles, and footer strictly inside 85% safe zone (>= 80px X, >= 120px Y).
+// - Emergency red #FF1E1E flash strictly clamped to frames 0..85 (0 for frames 86..1170).
+// - Crisp zero-blur "16,000+ DIGITAL JAWAN JOINED" scrolling followers.json ticker during wide/milestone shots.
+// - ALL HUD cards, ticker, subtitles & badges strictly inside [0.08..0.92] safe zone (>= 90px X, >= 156px Y).
 
 import React from "react";
 import * as THREE from "three";
@@ -23,7 +22,7 @@ const INK = "#111111";
 
 const TICKER_HANDLES = (followersRaw as string[])
   .filter((u) => /^[a-z0-9._]{4,15}$/i.test(u.trim()))
-  .slice(0, 36);
+  .slice(0, 40);
 
 const cardStyle = (bg: string, accent = INK): React.CSSProperties => ({
   backgroundColor: bg,
@@ -51,7 +50,7 @@ function projectWorldPoint(
   const x = (v.x * 0.5 + 0.5) * DAY7_INDIA_WIDTH;
   const y = (-v.y * 0.5 + 0.5) * DAY7_INDIA_HEIGHT;
   const visible =
-    v.z > -1 && v.z < 1 && x >= 120 && x <= 960 && y >= 150 && y <= 1650;
+    v.z > -1 && v.z < 1 && x >= 110 && x <= 970 && y >= 170 && y <= 1700;
   return { x, y, visible };
 }
 
@@ -73,11 +72,11 @@ const TirangaSvg: React.FC<{ width?: number; height?: number }> = ({
 );
 
 export function computeEmergencyFlashOpacity(frame: number): number {
-  if (frame < 0 || frame >= 90) return 0;
+  if (frame < 0 || frame > 85) return 0;
   const wave = 0.5 - 0.5 * Math.cos(frame * 0.62);
-  const env = frame <= 76 ? 1.0 : Math.max(0, 1 - (frame - 76) / 14);
-  const base = frame < 3 ? (frame / 3) * 0.08 : 0.08;
-  return Number(((base + wave * 0.3) * env).toFixed(3));
+  const env = frame <= 70 ? 1.0 : Math.max(0, 1 - (frame - 70) / 16);
+  const base = frame < 3 ? (frame / 3) * 0.1 : 0.1;
+  return Number(((base + wave * 0.32) * env).toFixed(3));
 }
 
 export function computeJasoosBadgeLayout(frame: number): {
@@ -85,13 +84,12 @@ export function computeJasoosBadgeLayout(frame: number): {
   x: number;
   y: number;
 } {
-  const canShowFrame =
-    (frame >= 690 && frame < 750) || (frame >= 1410 && frame < 1500);
+  const canShowFrame = frame >= 900 && frame < 1050;
   if (!canShowFrame) return { show: false, x: 540, y: 400 };
-  const proj = projectWorldPoint([JASOOS_POS.x, 2.2, JASOOS_POS.z], frame);
+  const proj = projectWorldPoint([JASOOS_POS.x, 2.25, JASOOS_POS.z], frame);
   if (!proj.visible) return { show: false, x: proj.x, y: proj.y };
   const x = Math.max(220, Math.min(860, proj.x));
-  const y = Math.max(290, Math.min(1480, proj.y - 8));
+  const y = Math.max(300, Math.min(1480, proj.y - 10));
   return { show: true, x, y };
 }
 
@@ -100,20 +98,20 @@ export const Day7Overlays: React.FC = () => {
   const scene = getDay7Scene(frame);
   const subtitle = getActiveDay7Subtitle(frame);
 
-  const pulseScale = 1 + Math.sin(frame * 0.28) * 0.032;
+  const pulseScale = 1 + Math.sin(frame * 0.28) * 0.03;
   const flashRed = Math.sin(frame * 0.55) > 0;
   const emergencyFlashOpacity = computeEmergencyFlashOpacity(frame);
   const jasoosBadge = computeJasoosBadgeLayout(frame);
 
-  const inOrbit1 = frame >= 150 && frame < 360;
-  const inOrbit2 = frame >= 1200 && frame < 1410;
-  const show16kTicker = inOrbit1 || inOrbit2;
-  const tickerStart = inOrbit1 ? 150 : 1200;
-  const tickerShift = -(((frame - tickerStart) * 9) % 3200);
+  const inCampWide = frame >= 90 && frame < 240;
+  const inMilestone = frame >= 690 && frame < 810;
+  const show16kTicker = inCampWide || inMilestone;
+  const tickerStart = inCampWide ? 90 : 690;
+  const tickerShift = -(((frame - tickerStart) * 9) % 3400);
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none", fontFamily: "Impact, Arial Black, sans-serif" }}>
-      {/* Pulsing Crimson Emergency Vignette & Border Flash (Strictly Frames 0..90, ZERO blur) */}
+      {/* Pulsing Crimson #FF1E1E Emergency Border & Vignette (Strictly Frames 0..85, ZERO blur) */}
       {emergencyFlashOpacity > 0 && (
         <div
           style={{
@@ -121,20 +119,20 @@ export const Day7Overlays: React.FC = () => {
             inset: 0,
             opacity: emergencyFlashOpacity,
             background:
-              "radial-gradient(circle at 50% 45%, rgba(255, 30, 30, 0) 40%, rgba(255, 30, 30, 0.92) 100%)",
-            border: "14px solid #FF1E1E",
+              "radial-gradient(circle at 50% 45%, rgba(255, 30, 30, 0) 42%, rgba(255, 30, 30, 0.92) 100%)",
+            border: "16px solid #FF1E1E",
             boxSizing: "border-box",
           }}
         />
       )}
 
-      {/* Top Series Header (strictly inside >= 120px top & >= 80px side safe zone) */}
+      {/* Top Series Header (strictly inside [0.08..0.92] safe zone: top >= 158px, left/right >= 92px) */}
       <div
         style={{
           position: "absolute",
-          top: 124,
-          left: 84,
-          right: 84,
+          top: 158,
+          left: 92,
+          right: 92,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -172,7 +170,7 @@ export const Day7Overlays: React.FC = () => {
         </div>
       </div>
 
-      {/* GOLDEN JASOOS OVERHEAD METALLIC GOLD BADGE */}
+      {/* GOLDEN JASOOS OVERHEAD GOLD ACCENT BADGE (Frames 900..1050) */}
       {jasoosBadge.show && (
         <div
           style={{
@@ -190,7 +188,7 @@ export const Day7Overlays: React.FC = () => {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 10,
+              gap: 8,
               padding: "7px 16px",
               background: "linear-gradient(135deg, #FFF3B0 0%, #FFD700 50%, #D97706 100%)",
               border: "4px solid #111111",
@@ -198,7 +196,7 @@ export const Day7Overlays: React.FC = () => {
               borderRadius: 14,
             }}
           >
-            <span style={{ color: "#111111", fontSize: 24, fontWeight: 900, letterSpacing: 1.2, whiteSpace: "nowrap" }}>
+            <span style={{ color: "#111111", fontSize: 23, fontWeight: 900, letterSpacing: 1.1, whiteSpace: "nowrap" }}>
               GOLDEN JASOOS
             </span>
           </div>
@@ -215,14 +213,14 @@ export const Day7Overlays: React.FC = () => {
         </div>
       )}
 
-      {/* 16,000+ JOINED SCROLLING FOLLOWER TICKER (Active during 360 Drone Orbits 150..360 & 1200..1410) */}
+      {/* 16,000+ DIGITAL JAWAN JOINED SCROLLING TICKER (Frames 90..240 & 690..810, ZERO blur) */}
       {show16kTicker && (
         <div
           style={{
             position: "absolute",
-            top: 282,
-            left: 84,
-            right: 84,
+            top: 320,
+            left: 92,
+            right: 92,
             display: "flex",
             flexDirection: "column",
             gap: 8,
@@ -238,27 +236,27 @@ export const Day7Overlays: React.FC = () => {
           >
             <div
               style={{
-                padding: "6px 14px",
+                padding: "7px 14px",
                 ...cardStyle("#15803D", "#FFD700"),
                 color: "#FFFFFF",
-                fontSize: 22,
+                fontSize: 21,
                 fontWeight: 900,
                 letterSpacing: 1.0,
               }}
             >
-              16,000+ JOINED
+              16,000+ DIGITAL JAWAN JOINED
             </div>
             <div
               style={{
-                padding: "6px 14px",
-                ...cardStyle("#FFD700", "#111111"),
+                padding: "7px 12px",
+                ...cardStyle("#FFFFFF", "#111111"),
                 color: "#111111",
-                fontSize: 21,
+                fontSize: 19,
                 fontWeight: 900,
-                letterSpacing: 0.7,
+                letterSpacing: 0.6,
               }}
             >
-              FOLLOW = APNA NAAM &amp; TITLE!
+              LIVE FOLLOWERS
             </div>
           </div>
 
@@ -272,7 +270,7 @@ export const Day7Overlays: React.FC = () => {
             <div
               style={{
                 display: "flex",
-                gap: 14,
+                gap: 12,
                 whiteSpace: "nowrap",
                 transform: `translateX(${tickerShift}px)`,
                 paddingLeft: 16,
@@ -282,14 +280,14 @@ export const Day7Overlays: React.FC = () => {
                 <span
                   key={`${u}_${idx}`}
                   style={{
-                    backgroundColor: "#1E293B",
-                    border: "2.5px solid #FFD700",
-                    borderRadius: 8,
+                    backgroundColor: "#FFFFFF",
+                    border: "3px solid #111111",
+                    borderRadius: 10,
                     padding: "4px 12px",
-                    color: "#FFD700",
+                    color: "#111111",
                     fontFamily: "monospace",
                     fontSize: 20,
-                    fontWeight: 800,
+                    fontWeight: 900,
                   }}
                 >
                   @{u}
@@ -300,351 +298,204 @@ export const Day7Overlays: React.FC = () => {
         </div>
       )}
 
-      {/* SCENE 1: EMERGENCY! • 25,000 TARGET + 360 ORBIT CALLOUT */}
-      {scene.id === "emergency_callout" && (
-        <div
-          style={{
-            position: "absolute",
-            top: 202,
-            left: 84,
-            right: 84,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 10,
-          }}
-        >
-          {frame < 90 && (
-            <div
-              style={{
-                padding: "14px 24px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle(flashRed ? "#DC2626" : "#991B1B", "#FFD700"),
-                color: "#FFFFFF",
-                fontSize: 34,
-                fontWeight: 900,
-                letterSpacing: 1.4,
-                textAlign: "center",
-              }}
-            >
-              EMERGENCY! • 25,000 TARGET
-            </div>
-          )}
+      {/* MAIN SCENE KINETIC HUD CARDS (Top Band inside safe zone) */}
+      <div
+        style={{
+          position: "absolute",
+          top: 232,
+          left: 92,
+          right: 92,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 10,
+        }}
+      >
+        {scene.id === "emergency_hook" && (
+          <div
+            style={{
+              padding: "14px 28px",
+              transform: `scale(${pulseScale})`,
+              ...cardStyle(flashRed ? "#DC2626" : "#991B1B", "#FFD700"),
+              color: "#FFFFFF",
+              fontSize: 40,
+              fontWeight: 900,
+              letterSpacing: 1.8,
+              textAlign: "center",
+            }}
+          >
+            EMERGENCY!
+          </div>
+        )}
 
-          {frame >= 90 && frame < 150 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "12px 22px",
-                ...cardStyle("#0F172A", "#FF9933"),
-              }}
-            >
-              <TirangaSvg />
-              <span style={{ color: "#FFD700", fontSize: 29, fontWeight: 900, letterSpacing: 1.1 }}>
-                DIGITAL ARMY: POSITION READY!
-              </span>
-            </div>
-          )}
+        {scene.id === "camp_sweep" && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              padding: "12px 24px",
+              ...cardStyle("#0F172A", "#FF9933"),
+            }}
+          >
+            <TirangaSvg />
+            <span style={{ color: "#FFD700", fontSize: 34, fontWeight: 900, letterSpacing: 1.4 }}>
+              MISSION SHURU!
+            </span>
+          </div>
+        )}
 
-          {frame >= 150 && frame < 360 && (
-            <div
-              style={{
-                padding: "11px 22px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle("#DC2626", "#FFD700"),
-                color: "#FFFFFF",
-                fontSize: 29,
-                fontWeight: 900,
-                letterSpacing: 1.2,
-              }}
-            >
-              OYE JAWAN! 360° DIGITAL ARMY
-            </div>
-          )}
+        {scene.id === "enemy_ridge_3v1" && (
+          <div
+            style={{
+              padding: "12px 24px",
+              transform: `scale(${pulseScale})`,
+              ...cardStyle("#991B1B", "#FFD700"),
+              color: "#FFFFFF",
+              fontSize: 33,
+              fontWeight: 900,
+              letterSpacing: 1.4,
+              textAlign: "center",
+            }}
+          >
+            1 JAN: 3 VS 1 ATTACK
+          </div>
+        )}
 
-          {frame >= 360 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "12px 22px",
-                ...cardStyle("#0F172A", "#FFD700"),
-              }}
-            >
-              <TirangaSvg />
-              <span style={{ color: "#FFFFFF", fontSize: 28, fontWeight: 900, letterSpacing: 1.0 }}>
-                BHARAT DIGITAL ARMY BASE
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+        {scene.id === "hero_digital_world" && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              padding: "12px 22px",
+              ...cardStyle("#0F172A", "#FFD700"),
+            }}
+          >
+            <TirangaSvg />
+            <span style={{ color: "#FFFFFF", fontSize: 30, fontWeight: 900, letterSpacing: 1.1 }}>
+              HAR FOLLOWER = EK SOLDIER
+            </span>
+          </div>
+        )}
 
-      {/* SCENE 2: EXACT AUDIO-SYNCED BRAHMOS (510..600), S-400 (600..690) & BRIEF (690..750) */}
-      {scene.id === "brahmos_s400_unlocked" && (
-        <div
-          style={{
-            position: "absolute",
-            top: 202,
-            left: 84,
-            right: 84,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 10,
-          }}
-        >
-          {frame < 510 && (
-            <div
-              style={{
-                padding: "12px 22px",
-                ...cardStyle("#0F172A", "#FF9933"),
-                color: "#FFD700",
-                fontSize: 29,
-                fontWeight: 900,
-                letterSpacing: 1.1,
-              }}
-            >
-              YE KOI AAM MISSION NAHI!
-            </div>
-          )}
+        {scene.id === "brahmos_pad" && (
+          <div
+            style={{
+              padding: "12px 26px",
+              transform: `scale(${pulseScale})`,
+              ...cardStyle("#0F172A", "#22C55E"),
+              color: "#4ADE80",
+              fontSize: 34,
+              fontWeight: 900,
+              letterSpacing: 1.4,
+            }}
+          >
+            BRAHMOS: UNLOCKED ✅
+          </div>
+        )}
 
-          {frame >= 510 && frame < 600 && (
-            <div
-              style={{
-                padding: "12px 24px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle("#0F172A", "#22C55E"),
-                color: "#4ADE80",
-                fontSize: 34,
-                fontWeight: 900,
-                letterSpacing: 1.4,
-              }}
-            >
-              BRAHMOS: UNLOCKED ✅
-            </div>
-          )}
+        {scene.id === "s400_pad" && (
+          <div
+            style={{
+              padding: "12px 26px",
+              transform: `scale(${pulseScale})`,
+              ...cardStyle("#0F172A", "#38BDF8"),
+              color: "#4ADE80",
+              fontSize: 34,
+              fontWeight: 900,
+              letterSpacing: 1.4,
+            }}
+          >
+            S-400: UNLOCKED ✅
+          </div>
+        )}
 
-          {frame >= 600 && frame < 690 && (
-            <div
-              style={{
-                padding: "12px 24px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle("#0F172A", "#38BDF8"),
-                color: "#4ADE80",
-                fontSize: 34,
-                fontWeight: 900,
-                letterSpacing: 1.4,
-              }}
-            >
-              S-400: UNLOCKED ✅
-            </div>
-          )}
+        {scene.id === "target_25k_board" && (
+          <div
+            style={{
+              padding: "12px 24px",
+              transform: `scale(${pulseScale})`,
+              ...cardStyle("#0F172A", "#FFD700"),
+              color: "#FFD700",
+              fontSize: 34,
+              fontWeight: 900,
+              letterSpacing: 1.3,
+            }}
+          >
+            TARGET: 25,000 JAWAN
+          </div>
+        )}
 
-          {frame >= 690 && (
-            <div
-              style={{
-                padding: "12px 22px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle("#DC2626", "#FFD700"),
-                color: "#FFFFFF",
-                fontSize: 28,
-                fontWeight: 900,
-                letterSpacing: 1.1,
-              }}
-            >
-              ABHI JASHN KA SAMAY NAHI!
-            </div>
-          )}
-        </div>
-      )}
+        {scene.id === "agni5_crane" && (
+          <div
+            style={{
+              padding: "12px 26px",
+              transform: `scale(${pulseScale})`,
+              ...cardStyle("#0B1220", "#FFD700"),
+              color: "#FACC15",
+              fontSize: 34,
+              fontWeight: 900,
+              letterSpacing: 1.4,
+            }}
+          >
+            25K = AGNI-5 UNLOCK 🔒
+          </div>
+        )}
 
-      {/* SCENE 3: 25,000 DIGITAL JAWAN & AGNI-5 REVEAL (840..1110) */}
-      {scene.id === "target_25k_agni5_reveal" && (
-        <div
-          style={{
-            position: "absolute",
-            top: 202,
-            left: 84,
-            right: 84,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 10,
-          }}
-        >
-          {frame < 840 ? (
-            <div
-              style={{
-                padding: "12px 22px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle("#0F172A", "#FFD700"),
-                color: "#FFD700",
-                fontSize: 32,
-                fontWeight: 900,
-                letterSpacing: 1.3,
-              }}
-            >
-              NEXT TARGET: 25,000 JAWAN
-            </div>
-          ) : (
-            <div
-              style={{
-                padding: "12px 24px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle("#0B1220", "#FFD700"),
-                color: "#FACC15",
-                fontSize: 34,
-                fontWeight: 900,
-                letterSpacing: 1.4,
-              }}
-            >
-              25K = AGNI-5 LOCK 🔒
-            </div>
-          )}
-        </div>
-      )}
+        {scene.id === "cta_dual_tracking" && (
+          <div
+            style={{
+              padding: "12px 24px",
+              transform: `scale(${pulseScale})`,
+              ...cardStyle("#DC2626", "#FFD700"),
+              color: "#FFFFFF",
+              fontSize: 30,
+              fontWeight: 900,
+              letterSpacing: 1.2,
+              textAlign: "center",
+            }}
+          >
+            FOLLOW + COMMENT + TAG
+          </div>
+        )}
 
-      {/* SCENE 4: CHALLENGE, 360 ORBIT #2 & JOIN CALL */}
-      {scene.id === "challenge_join_call" && (
-        <div
-          style={{
-            position: "absolute",
-            top: 202,
-            left: 84,
-            right: 84,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 10,
-          }}
-        >
-          {frame < 1410 ? (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "12px 22px",
-                ...cardStyle("#1E293B", "#FF9933"),
-              }}
-            >
-              <TirangaSvg />
-              <span style={{ color: "#FFD700", fontSize: 28, fontWeight: 900, letterSpacing: 1.1 }}>
-                FAISLA TUMHARE HAATH MEIN!
-              </span>
-            </div>
-          ) : (
-            <div
-              style={{
-                padding: "13px 26px",
-                transform: `scale(${pulseScale})`,
-                background: "linear-gradient(90deg, #FFD700 0%, #F59E0B 100%)",
-                border: "4px solid #111111",
-                boxShadow: "6px 6px 0px #111111",
-                borderRadius: 14,
-                color: "#111111",
-                fontSize: 32,
-                fontWeight: 900,
-                letterSpacing: 1.2,
-              }}
-            >
-              JOIN THE DIGITAL ARMY
-            </div>
-          )}
-        </div>
-      )}
+        {scene.id === "finale_pullback" && (
+          <div
+            style={{
+              padding: "14px 32px",
+              background: "linear-gradient(180deg, #FF9933 0%, #FFFFFF 50%, #138808 100%)",
+              border: "5px solid #111111",
+              boxShadow: "8px 8px 0px #111111",
+              borderRadius: 16,
+              transform: `scale(${1.02 + Math.sin(frame * 0.36) * 0.03})`,
+              color: "#000080",
+              fontSize: 42,
+              fontWeight: 900,
+              letterSpacing: 2.0,
+              textAlign: "center",
+            }}
+          >
+            JAI HIND! JAI BHARAT!
+          </div>
+        )}
+      </div>
 
-      {/* SCENE 5: ACTION CTA, FINALE & DISCLAIMER */}
-      {scene.id === "cta_finale_disclaimer" && (
-        <div
-          style={{
-            position: "absolute",
-            top: 202,
-            left: 84,
-            right: 84,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 14,
-          }}
-        >
-          {frame < 1590 && (
-            <div
-              style={{
-                padding: "12px 20px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle("#DC2626", "#FFD700"),
-                color: "#FFFFFF",
-                fontSize: 26,
-                fontWeight: 900,
-                letterSpacing: 1.0,
-                textAlign: "center",
-              }}
-            >
-              FOLLOW + COMMENT NAME + SHARE
-            </div>
-          )}
-
-          {frame >= 1590 && frame < 1770 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "12px 22px",
-                transform: `scale(${pulseScale})`,
-                ...cardStyle("#0F172A", "#FFD700"),
-              }}
-            >
-              <TirangaSvg width={38} height={26} />
-              <span style={{ color: "#FFD700", fontSize: 27, fontWeight: 900, letterSpacing: 1.1 }}>
-                25,000 JAWAN KA LAKSHYA!
-              </span>
-            </div>
-          )}
-
-          {frame >= 1770 && (
-            <div
-              style={{
-                marginTop: 12,
-                padding: "16px 36px",
-                background: "linear-gradient(180deg, #FF9933 0%, #FFFFFF 50%, #138808 100%)",
-                border: "5px solid #111111",
-                boxShadow: "8px 8px 0px #111111",
-                borderRadius: 16,
-                transform: `scale(${1.02 + Math.sin(frame * 0.36) * 0.035})`,
-                color: "#000080",
-                fontSize: 48,
-                fontWeight: 900,
-                letterSpacing: 2.5,
-                textAlign: "center",
-              }}
-            >
-              JAI HIND! JAI BHARAT!
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* CRISP VOICEOVER SUBTITLES */}
+      {/* CRISP VOICEOVER SUBTITLES (strictly inside [0.08..0.92] safe zone) */}
       {subtitle && (
         <div
           style={{
             position: "absolute",
-            bottom: 196,
-            left: 84,
-            right: 84,
+            bottom: 222,
+            left: 92,
+            right: 92,
             display: "flex",
             justifyContent: "center",
           }}
         >
           <div
             style={{
-              padding: "13px 24px",
+              padding: "12px 22px",
               ...cardStyle(
                 subtitle.emphasis === "alert"
                   ? "#DC2626"
@@ -656,7 +507,7 @@ export const Day7Overlays: React.FC = () => {
                 subtitle.emphasis === "hero" ? "#FF9933" : "#111111"
               ),
               color: subtitle.emphasis === "gold" ? "#111111" : "#FFFFFF",
-              fontSize: 32,
+              fontSize: 30,
               fontWeight: 900,
               textAlign: "center",
               lineHeight: 1.24,
@@ -668,27 +519,27 @@ export const Day7Overlays: React.FC = () => {
         </div>
       )}
 
-      {/* CLEAN SMALL FOOTER DISCLAIMER (Frames 1845..1920) */}
-      {frame >= 1845 && (
+      {/* CLEAN FOOTER DISCLAIMER (Frames 1110..1170, inside bottom safe margin >= 164px) */}
+      {frame >= 1110 && (
         <div
           style={{
             position: "absolute",
-            bottom: 128,
-            left: 84,
-            right: 84,
+            bottom: 166,
+            left: 92,
+            right: 92,
             display: "flex",
             justifyContent: "center",
           }}
         >
           <div
             style={{
-              padding: "8px 18px",
+              padding: "7px 16px",
               backgroundColor: "#0F172A",
               border: "2.5px solid #FFD700",
               borderRadius: 10,
               color: "#E2E8F0",
               fontFamily: "Arial, sans-serif",
-              fontSize: 21,
+              fontSize: 19,
               fontWeight: 700,
               letterSpacing: 0.4,
               textAlign: "center",

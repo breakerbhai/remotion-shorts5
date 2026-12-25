@@ -1,28 +1,30 @@
-// DAY 7 ("DIGITAL ARMY: 25,000 JAWAN & AGNI-5 UNLOCK") AUDIO-LOCKED TIMELINE & CAMERA CHOREOGRAPHY
-// Exact 64.00s (1920 frames @ 30fps) synced to public/audio/day7_digital_army.mp3.
-// - Every shot <= 90 frames (3.0s) with continuous interpolate() + Easing.inOut(Easing.cubic) motion.
-// - Exact audio-visual weapon sync:
-//   * 510..600 ("BrahMos"): exclusive 3/4 orbit on BrahMos Pad (-26, -4) (S-400 out of frame).
-//   * 600..690 ("S-400"): exclusive 3/4 orbit on S-400 Pad (+26, -4) (BrahMos out of frame).
-//   * 840..1110 ("Agni-5"): dramatic rising drone orbit around Agni-5 Silo Pad (0, -18).
-// - Two full 360-degree rising drone orbits at 00:05-00:12 (150..360) and 00:40-00:47 (1200..1410).
-// - Emergency shake & red flash strictly clamped to frames 0..90.
+// DAY 7 ("DIGITAL ARMY: 25,000 JAWAN & AGNI-5 UNLOCK") 39.00s TIMELINE & CAMERA CHOREOGRAPHY
+// Exact 39.00s (1170 frames @ 30fps) synced to public/audio/day7_digital_army.mp3.
+// - Smooth continuous interpolate() + Easing.inOut(Easing.cubic) motion in every shot.
+// - NEVER repeats the same static front-center angle back-to-back.
+// - Emergency shake strictly clamped to frames 0..85; frames 86..1170 = { x: 0, y: 0, z: 0 }.
+// - Hero (@indiakifauj) cleanly centered in every character-focused shot.
 
 import { Easing, interpolate } from "remotion";
-import { DAY7_VO_RMS } from "./voRms";
-import { ENEMY_RIDGE_Z, MAX_FLAGPOLE_TOP_Y, MIN_INDIA_FLAG_Z } from "./crowdLayout";
+import { DAY7_EXACT_FRAMES } from "./voRms";
+import { ENEMY_RIDGE_Z, HERO_POS, MAX_FLAGPOLE_TOP_Y, MIN_INDIA_FLAG_Z } from "./crowdLayout";
 
 export const DAY7_INDIA_WIDTH = 1080;
 export const DAY7_INDIA_HEIGHT = 1920;
 export const DAY7_INDIA_FPS = 30;
-export const DAY7_INDIA_FRAMES = DAY7_VO_RMS.length; // 1920 frames (64.00s)
+export const DAY7_INDIA_FRAMES = DAY7_EXACT_FRAMES; // 1170 frames (39.00s)
 
 export type Day7SceneId =
-  | "emergency_callout"
-  | "brahmos_s400_unlocked"
-  | "target_25k_agni5_reveal"
-  | "challenge_join_call"
-  | "cta_finale_disclaimer";
+  | "emergency_hook"
+  | "camp_sweep"
+  | "enemy_ridge_3v1"
+  | "hero_digital_world"
+  | "brahmos_pad"
+  | "s400_pad"
+  | "target_25k_board"
+  | "agni5_crane"
+  | "cta_dual_tracking"
+  | "finale_pullback";
 
 export interface Day7SceneRange {
   id: Day7SceneId;
@@ -32,11 +34,16 @@ export interface Day7SceneRange {
 }
 
 export const DAY7_SCENES: readonly Day7SceneRange[] = [
-  { id: "emergency_callout", label: "Scene 1: EMERGENCY! & 1st 360 Drone Orbit", startFrame: 0, endFrame: 450 },
-  { id: "brahmos_s400_unlocked", label: "Scene 2: Exclusive BrahMos, S-400 & Mission Brief", startFrame: 450, endFrame: 750 },
-  { id: "target_25k_agni5_reveal", label: "Scene 3: 25,000 Digital Jawan & Agni-5 Orbit", startFrame: 750, endFrame: 1110 },
-  { id: "challenge_join_call", label: "Scene 4: Challenge, 2nd 360 Drone Orbit & Join Call", startFrame: 1110, endFrame: 1500 },
-  { id: "cta_finale_disclaimer", label: "Scene 5: Action CTA, Finale & Disclaimer", startFrame: 1500, endFrame: DAY7_INDIA_FRAMES },
+  { id: "emergency_hook", label: "0-90: EMERGENCY!", startFrame: 0, endFrame: 90 },
+  { id: "camp_sweep", label: "90-240: MISSION SHURU!", startFrame: 90, endFrame: 240 },
+  { id: "enemy_ridge_3v1", label: "240-390: 1 JAN: 3 VS 1 ATTACK", startFrame: 240, endFrame: 390 },
+  { id: "hero_digital_world", label: "390-510: HAR FOLLOWER = EK SOLDIER", startFrame: 390, endFrame: 510 },
+  { id: "brahmos_pad", label: "510-600: BRAHMOS: UNLOCKED", startFrame: 510, endFrame: 600 },
+  { id: "s400_pad", label: "600-690: S-400: UNLOCKED", startFrame: 600, endFrame: 690 },
+  { id: "target_25k_board", label: "690-810: TARGET: 25,000 JAWAN", startFrame: 690, endFrame: 810 },
+  { id: "agni5_crane", label: "810-900: 25K = AGNI-5 UNLOCK", startFrame: 810, endFrame: 900 },
+  { id: "cta_dual_tracking", label: "900-1050: FOLLOW + COMMENT + TAG", startFrame: 900, endFrame: 1050 },
+  { id: "finale_pullback", label: "1050-1170: JAI HIND! JAI BHARAT!", startFrame: 1050, endFrame: DAY7_INDIA_FRAMES },
 ];
 
 export interface Day7CameraShot {
@@ -51,342 +58,271 @@ export interface Day7CameraShot {
   fovStart: number;
   fovEnd: number;
   roll?: number;
+  orbitHero?: {
+    thetaStart: number;
+    thetaEnd: number;
+    radiusStart: number;
+    radiusEnd: number;
+    yStart: number;
+    yEnd: number;
+  };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smoothEase = Easing.inOut(Easing.cubic);
 
-function orbit1Point(frame: number): { pos: [number, number, number]; look: [number, number, number]; fov: number } {
-  const t = clamp((frame - 150) / 210, 0, 1);
-  const theta = -0.35 + t * Math.PI * 2;
-  const r = lerp(19.5, 34.0, t);
-  const y = lerp(6.2, 17.5, t);
-  const cx = 0.0;
-  const cz = -5.0;
-  return {
-    pos: [cx + Math.sin(theta) * r, y, cz + Math.cos(theta) * r],
-    look: [0.0, 1.8, -5.0],
-    fov: lerp(56, 62, t),
-  };
-}
-
-function orbit2Point(frame: number): { pos: [number, number, number]; look: [number, number, number]; fov: number } {
-  const t = clamp((frame - 1200) / 210, 0, 1);
-  const theta = 0.25 + t * Math.PI * 2;
-  const r = lerp(21.0, 36.0, t);
-  const y = lerp(7.0, 18.5, t);
-  const cx = 0.0;
-  const cz = -7.0;
-  return {
-    pos: [cx + Math.sin(theta) * r, y, cz + Math.cos(theta) * r],
-    look: [0.0, 1.8, -7.0],
-    fov: lerp(58, 64, t),
-  };
-}
-
-// 24 Dynamic Shots across 5 scenes (every single shot <= 90 frames / 3.0s)
 export const DAY7_SHOTS: readonly Day7CameraShot[] = [
-  // Scene 1 (0..450 | 00:00..00:15)
+  // 0..90: "EMERGENCY! EMERGENCY!" — Hero centered + huge Tiranga (NO enemy flags), shake 0..85 only
   {
-    id: "s1a_hero_emergency_hook",
-    scene: "emergency_callout",
+    id: "s01_emergency_hero",
+    scene: "emergency_hook",
     startFrame: 0,
     endFrame: 90,
-    posStart: [1.3, 1.38, 12.8],
-    posEnd: [-0.25, 1.48, 11.4],
-    lookStart: [-0.6, 1.68, 4.0],
-    lookEnd: [-0.35, 1.72, 4.0],
-    fovStart: 56,
-    fovEnd: 53,
-  },
-  {
-    id: "s1b_camp_sandbags_guards",
-    scene: "emergency_callout",
-    startFrame: 90,
-    endFrame: 150,
-    posStart: [-11.0, 2.8, 8.8],
-    posEnd: [6.0, 3.3, 8.8],
-    lookStart: [-7.5, 1.3, -1.0],
-    lookEnd: [2.5, 1.35, -1.0],
-    fovStart: 55,
-    fovEnd: 54,
-  },
-  {
-    id: "s1c_orbit_360_a",
-    scene: "emergency_callout",
-    startFrame: 150,
-    endFrame: 220,
-    posStart: orbit1Point(150).pos,
-    posEnd: orbit1Point(220).pos,
-    lookStart: orbit1Point(150).look,
-    lookEnd: orbit1Point(220).look,
-    fovStart: orbit1Point(150).fov,
-    fovEnd: orbit1Point(220).fov,
-  },
-  {
-    id: "s1d_orbit_360_b",
-    scene: "emergency_callout",
-    startFrame: 220,
-    endFrame: 290,
-    posStart: orbit1Point(220).pos,
-    posEnd: orbit1Point(290).pos,
-    lookStart: orbit1Point(220).look,
-    lookEnd: orbit1Point(290).look,
-    fovStart: orbit1Point(220).fov,
-    fovEnd: orbit1Point(290).fov,
-  },
-  {
-    id: "s1e_orbit_360_c",
-    scene: "emergency_callout",
-    startFrame: 290,
-    endFrame: 360,
-    posStart: orbit1Point(290).pos,
-    posEnd: orbit1Point(360).pos,
-    lookStart: orbit1Point(290).look,
-    lookEnd: orbit1Point(360).look,
-    fovStart: orbit1Point(290).fov,
-    fovEnd: orbit1Point(360).fov,
-  },
-  {
-    id: "s1f_frontline_hero_push",
-    scene: "emergency_callout",
-    startFrame: 360,
-    endFrame: 450,
-    posStart: [0.6, 1.45, 11.8],
-    posEnd: [-0.35, 1.5, 10.9],
-    lookStart: [0.0, 1.32, 6.4],
-    lookEnd: [0.0, 1.35, 6.4],
-    fovStart: 50,
-    fovEnd: 47,
+    posStart: [0.55, 2.0, 22.8],
+    posEnd: [-0.35, 2.25, 21.2],
+    lookStart: [0.0, 2.35, 2.0],
+    lookEnd: [0.0, 2.4, 2.0],
+    fovStart: 60,
+    fovEnd: 58,
   },
 
-  // Scene 2 (450..750 | 00:15..00:25)
+  // 90..240: "Sabhi jawan apni position sambhal lo! Digital Army ka sabse bada mission shuru ho chuka hai!"
+  // Wide left-to-right sweeping drone arc across Indian camp
   {
-    id: "s2a_mission_callout",
-    scene: "brahmos_s400_unlocked",
+    id: "s02a_camp_sweep_l2c",
+    scene: "camp_sweep",
+    startFrame: 90,
+    endFrame: 165,
+    posStart: [-5.2, 13.8, 34.5],
+    posEnd: [0.0, 11.8, 36.2],
+    lookStart: [-0.6, 1.8, 0.5],
+    lookEnd: [0.0, 1.8, 0.5],
+    fovStart: 62,
+    fovEnd: 60,
+    roll: -0.014,
+  },
+  {
+    id: "s02b_camp_sweep_c2r",
+    scene: "camp_sweep",
+    startFrame: 165,
+    endFrame: 240,
+    posStart: [0.0, 11.8, 36.2],
+    posEnd: [5.2, 10.6, 34.2],
+    lookStart: [0.0, 1.8, 0.5],
+    lookEnd: [0.6, 1.8, 0.5],
+    fovStart: 60,
+    fovEnd: 62,
+    roll: 0.014,
+  },
+
+  // 240..390: "1 tarikh ko Pakistan, China aur America milkar India pe missile attack karne wale hain..."
+  // Dramatic sweeping pan across the 3-nation ridge (z = -36m): Pakistan (-18), China (0), USA (+18)
+  {
+    id: "s03a_ridge_pakistan",
+    scene: "enemy_ridge_3v1",
+    startFrame: 240,
+    endFrame: 290,
+    posStart: [-20.5, 4.6, -10.0],
+    posEnd: [-16.0, 5.4, -10.5],
+    lookStart: [-17.5, 2.8, -36.0],
+    lookEnd: [-17.5, 2.9, -36.0],
+    fovStart: 58,
+    fovEnd: 56,
+    roll: -0.012,
+  },
+  {
+    id: "s03b_ridge_china",
+    scene: "enemy_ridge_3v1",
+    startFrame: 290,
+    endFrame: 340,
+    posStart: [-2.4, 5.0, -10.0],
+    posEnd: [2.8, 5.4, -10.0],
+    lookStart: [0.5, 2.8, -36.0],
+    lookEnd: [0.5, 2.9, -36.0],
+    fovStart: 56,
+    fovEnd: 58,
+  },
+  {
+    id: "s03c_ridge_usa",
+    scene: "enemy_ridge_3v1",
+    startFrame: 340,
+    endFrame: 390,
+    posStart: [15.5, 5.2, -10.0],
+    posEnd: [20.5, 5.8, -9.5],
+    lookStart: [18.5, 2.8, -36.0],
+    lookEnd: [18.5, 2.9, -36.0],
+    fovStart: 58,
+    fovEnd: 56,
+    roll: 0.012,
+  },
+
+  // 390..510: "Yeh jung mere digital world mein hogi. Yahan har follower ek soldier hai."
+  // Smooth 3/4 orbit around Hero @indiakifauj centered with crisp white-black @username flanking squads
+  {
+    id: "s04a_hero_orbit_left",
+    scene: "hero_digital_world",
+    startFrame: 390,
+    endFrame: 450,
+    posStart: [-7.6, 2.6, 21.0],
+    posEnd: [0.0, 2.3, 21.6],
+    lookStart: [HERO_POS.x, 1.45, HERO_POS.z],
+    lookEnd: [HERO_POS.x, 1.45, HERO_POS.z],
+    fovStart: 58,
+    fovEnd: 56,
+    orbitHero: {
+      thetaStart: -0.48,
+      thetaEnd: 0.0,
+      radiusStart: 16.5,
+      radiusEnd: 15.2,
+      yStart: 2.6,
+      yEnd: 2.3,
+    },
+  },
+  {
+    id: "s04b_hero_orbit_right",
+    scene: "hero_digital_world",
     startFrame: 450,
     endFrame: 510,
-    posStart: [-2.4, 2.2, 11.4],
-    posEnd: [-5.6, 2.8, 9.6],
-    lookStart: [0.0, 1.4, 4.0],
-    lookEnd: [-4.5, 1.5, 0.5],
-    fovStart: 54,
-    fovEnd: 52,
+    posStart: [0.0, 2.3, 21.6],
+    posEnd: [7.5, 2.8, 20.8],
+    lookStart: [HERO_POS.x, 1.45, HERO_POS.z],
+    lookEnd: [HERO_POS.x, 1.45, HERO_POS.z],
+    fovStart: 56,
+    fovEnd: 58,
+    orbitHero: {
+      thetaStart: 0.0,
+      thetaEnd: 0.48,
+      radiusStart: 15.2,
+      radiusEnd: 16.2,
+      yStart: 2.3,
+      yEnd: 2.8,
+    },
   },
+
+  // 510..600: "Aapke follow se BrahMos..." — Isolated left-wing BrahMos Pad (-26, -4) low-angle crane sweep
   {
-    id: "s2b_brahmos_exclusive",
-    scene: "brahmos_s400_unlocked",
+    id: "s05_brahmos_pad",
+    scene: "brahmos_pad",
     startFrame: 510,
     endFrame: 600,
-    posStart: [-20.5, 2.3, 4.2],
-    posEnd: [-25.5, 4.5, 5.4],
-    lookStart: [-26.0, 2.3, -4.0],
-    lookEnd: [-26.0, 2.6, -4.0],
-    fovStart: 54,
-    fovEnd: 50,
-    roll: -0.018,
-  },
-  {
-    id: "s2c_s400_exclusive",
-    scene: "brahmos_s400_unlocked",
-    startFrame: 600,
-    endFrame: 690,
-    posStart: [20.5, 2.4, 4.5],
-    posEnd: [26.2, 4.8, 5.6],
-    lookStart: [26.0, 2.7, -4.0],
-    lookEnd: [26.0, 3.0, -4.0],
-    fovStart: 56,
-    fovEnd: 52,
-    roll: 0.018,
-  },
-  {
-    id: "s2d_dual_brief_slam",
-    scene: "brahmos_s400_unlocked",
-    startFrame: 690,
-    endFrame: 750,
-    posStart: [0.75, 1.62, 15.0],
-    posEnd: [1.05, 1.72, 14.0],
-    lookStart: [0.95, 1.38, 5.2],
-    lookEnd: [1.02, 1.42, 5.1],
-    fovStart: 56,
-    fovEnd: 54,
-  },
-
-  // Scene 3 (750..1110 | 00:25..00:37)
-  {
-    id: "s3a_milestone_board_slide",
-    scene: "target_25k_agni5_reveal",
-    startFrame: 750,
-    endFrame: 840,
-    posStart: [2.8, 2.15, 9.8],
-    posEnd: [6.4, 2.6, 9.0],
-    lookStart: [6.4, 2.35, 2.2],
-    lookEnd: [6.4, 2.55, 2.2],
-    fovStart: 56,
-    fovEnd: 54,
-  },
-  {
-    id: "s3b_agni5_rise_a",
-    scene: "target_25k_agni5_reveal",
-    startFrame: 840,
-    endFrame: 930,
-    posStart: [-7.5, 2.2, -4.2],
-    posEnd: [5.5, 5.2, -4.8],
-    lookStart: [0.0, 4.8, -18.0],
-    lookEnd: [0.0, 5.2, -18.0],
+    posStart: [-22.0, 2.5, 14.5],
+    posEnd: [-29.0, 5.8, 15.0],
+    lookStart: [-26.0, 2.35, -4.0],
+    lookEnd: [-26.0, 2.55, -4.0],
     fovStart: 58,
     fovEnd: 55,
-    roll: -0.016,
+    roll: -0.018,
   },
+
+  // 600..690: "...aur S-400 pehle hi unlock ho chuke hain!" — Isolated right-wing S-400 Pad (+26, -4) side-track
   {
-    id: "s3c_agni5_orbit_b",
-    scene: "target_25k_agni5_reveal",
-    startFrame: 930,
-    endFrame: 1020,
-    posStart: [5.5, 5.2, -4.8],
-    posEnd: [13.0, 7.6, -13.5],
-    lookStart: [0.0, 5.2, -18.0],
-    lookEnd: [0.0, 5.4, -18.0],
-    fovStart: 55,
-    fovEnd: 54,
-    roll: 0.016,
+    id: "s06_s400_pad",
+    scene: "s400_pad",
+    startFrame: 600,
+    endFrame: 690,
+    posStart: [22.0, 2.8, 15.0],
+    posEnd: [29.5, 5.8, 15.5],
+    lookStart: [26.0, 2.8, -4.0],
+    lookEnd: [26.0, 3.0, -4.0],
+    fovStart: 58,
+    fovEnd: 56,
+    roll: 0.018,
   },
+
+  // 690..810: "Ab target hai 25,000 Digital Jawan." — Uncropped pullback framing glowing Milestone Board
   {
-    id: "s3d_agni5_jets_c",
-    scene: "target_25k_agni5_reveal",
-    startFrame: 1020,
-    endFrame: 1110,
-    posStart: [13.0, 7.6, -13.5],
-    posEnd: [0.0, 5.8, 1.5],
-    lookStart: [0.0, 8.2, -20.0],
-    lookEnd: [0.0, 4.8, -18.0],
-    fovStart: 62,
+    id: "s07a_target_25k_board",
+    scene: "target_25k_board",
+    startFrame: 690,
+    endFrame: 750,
+    posStart: [3.6, 2.6, 7.6],
+    posEnd: [4.8, 3.1, 10.6],
+    lookStart: [4.8, 2.3, -3.8],
+    lookEnd: [4.8, 2.3, -3.8],
+    fovStart: 58,
     fovEnd: 56,
   },
-
-  // Scene 4 (1110..1500 | 00:37..00:50)
   {
-    id: "s4a_hero_challenge_push",
-    scene: "challenge_join_call",
-    startFrame: 1110,
-    endFrame: 1200,
-    posStart: [-0.75, 1.38, 12.4],
-    posEnd: [0.2, 1.44, 11.4],
-    lookStart: [0.0, 1.32, 6.4],
-    lookEnd: [0.0, 1.34, 6.4],
-    fovStart: 50,
-    fovEnd: 47,
-  },
-  {
-    id: "s4b_orbit_360_a",
-    scene: "challenge_join_call",
-    startFrame: 1200,
-    endFrame: 1270,
-    posStart: orbit2Point(1200).pos,
-    posEnd: orbit2Point(1270).pos,
-    lookStart: orbit2Point(1200).look,
-    lookEnd: orbit2Point(1270).look,
-    fovStart: orbit2Point(1200).fov,
-    fovEnd: orbit2Point(1270).fov,
-  },
-  {
-    id: "s4c_orbit_360_b",
-    scene: "challenge_join_call",
-    startFrame: 1270,
-    endFrame: 1340,
-    posStart: orbit2Point(1270).pos,
-    posEnd: orbit2Point(1340).pos,
-    lookStart: orbit2Point(1270).look,
-    lookEnd: orbit2Point(1340).look,
-    fovStart: orbit2Point(1270).fov,
-    fovEnd: orbit2Point(1340).fov,
-  },
-  {
-    id: "s4d_orbit_360_c",
-    scene: "challenge_join_call",
-    startFrame: 1340,
-    endFrame: 1410,
-    posStart: orbit2Point(1340).pos,
-    posEnd: orbit2Point(1410).pos,
-    lookStart: orbit2Point(1340).look,
-    lookEnd: orbit2Point(1410).look,
-    fovStart: orbit2Point(1340).fov,
-    fovEnd: orbit2Point(1410).fov,
-  },
-  {
-    id: "s4e_dual_join_push",
-    scene: "challenge_join_call",
-    startFrame: 1410,
-    endFrame: 1500,
-    posStart: [0.75, 1.62, 15.0],
-    posEnd: [1.05, 1.72, 14.0],
-    lookStart: [0.95, 1.38, 5.2],
-    lookEnd: [1.02, 1.42, 5.1],
+    id: "s07b_target_25k_pullback",
+    scene: "target_25k_board",
+    startFrame: 750,
+    endFrame: 810,
+    posStart: [4.8, 3.1, 10.6],
+    posEnd: [6.2, 4.2, 14.5],
+    lookStart: [4.8, 2.3, -3.8],
+    lookEnd: [4.6, 2.3, -3.8],
     fovStart: 56,
-    fovEnd: 54,
+    fovEnd: 58,
   },
 
-  // Scene 5 (1500..1920 | 00:50..01:04)
+  // 810..900: "Jaise hi aankda paar hoga — Agni-5 unlock!" — Dramatic bottom-to-top rising crane reveal of Agni-5
   {
-    id: "s5a_cta_side_to_front",
-    scene: "cta_finale_disclaimer",
-    startFrame: 1500,
-    endFrame: 1590,
-    posStart: [-5.8, 2.05, 11.4],
-    posEnd: [0.45, 1.75, 12.6],
-    lookStart: [0.0, 1.4, 5.4],
-    lookEnd: [0.0, 1.4, 5.4],
-    fovStart: 54,
-    fovEnd: 50,
+    id: "s08_agni5_crane_reveal",
+    scene: "agni5_crane",
+    startFrame: 810,
+    endFrame: 900,
+    posStart: [-3.2, 1.8, 5.2],
+    posEnd: [2.4, 9.0, 7.2],
+    lookStart: [0.0, 3.8, -18.0],
+    lookEnd: [0.0, 5.2, -18.0],
+    fovStart: 64,
+    fovEnd: 60,
+    roll: -0.015,
   },
+
+  // 900..1050: "Toh sirf dekhte mat raho. Abhi Follow karo, apna naam comment karo... Dost ko bhi tag karo!"
+  // Dual tracking shot: Hero centered + Golden Jasoos + Arjun Tank + drifting dust
   {
-    id: "s5b_weapons_epic_lineup",
-    scene: "cta_finale_disclaimer",
-    startFrame: 1590,
-    endFrame: 1680,
-    posStart: [-0.3, 15.0, 78.0],
-    posEnd: [0.3, 18.5, 82.0],
-    lookStart: [0.0, 3.0, -9.0],
-    lookEnd: [0.0, 3.5, -10.0],
-    fovStart: 74,
-    fovEnd: 72,
-  },
-  {
-    id: "s5c_hero_salute_tiranga_jets",
-    scene: "cta_finale_disclaimer",
-    startFrame: 1680,
-    endFrame: 1770,
-    posStart: [0.65, 1.32, 14.0],
-    posEnd: [-0.35, 1.38, 13.4],
-    lookStart: [0.0, 3.3, 0.0],
-    lookEnd: [0.0, 3.4, 0.0],
+    id: "s09a_cta_dual_left",
+    scene: "cta_dual_tracking",
+    startFrame: 900,
+    endFrame: 975,
+    posStart: [-3.4, 2.1, 22.0],
+    posEnd: [0.0, 2.35, 21.0],
+    lookStart: [HERO_POS.x, 1.65, 4.8],
+    lookEnd: [HERO_POS.x, 1.65, 4.8],
     fovStart: 60,
     fovEnd: 58,
   },
   {
-    id: "s5d_finale_pullback_slam",
-    scene: "cta_finale_disclaimer",
-    startFrame: 1770,
-    endFrame: 1845,
-    posStart: [-0.5, 6.0, 18.0],
-    posEnd: [0.2, 16.0, 56.0],
-    lookStart: [0.0, 2.0, -4.0],
-    lookEnd: [0.0, 2.5, -12.0],
+    id: "s09b_cta_dual_right",
+    scene: "cta_dual_tracking",
+    startFrame: 975,
+    endFrame: 1050,
+    posStart: [0.0, 2.35, 21.0],
+    posEnd: [3.2, 2.55, 20.0],
+    lookStart: [HERO_POS.x, 1.65, 4.8],
+    lookEnd: [HERO_POS.x, 1.65, 4.8],
     fovStart: 58,
-    fovEnd: 64,
+    fovEnd: 56,
+  },
+
+  // 1050..1170: "Peeche hatna mana hai! Jai Hind! Jai Bharat!"
+  // Hero salute + Tiranga + Rafales -> Epic high-angle pullback showing BrahMos, S-400 & Agni-5
+  {
+    id: "s10a_hero_salute_jets",
+    scene: "finale_pullback",
+    startFrame: 1050,
+    endFrame: 1110,
+    posStart: [-1.8, 2.3, 21.8],
+    posEnd: [0.0, 4.6, 25.5],
+    lookStart: [0.0, 3.8, -1.0],
+    lookEnd: [0.0, 3.8, -1.0],
+    fovStart: 64,
+    fovEnd: 66,
   },
   {
-    id: "s5e_held_pullback_disclaimer",
-    scene: "cta_finale_disclaimer",
-    startFrame: 1845,
+    id: "s10b_finale_pullback",
+    scene: "finale_pullback",
+    startFrame: 1110,
     endFrame: DAY7_INDIA_FRAMES,
-    posStart: [0.2, 16.0, 56.0],
-    posEnd: [1.0, 18.0, 62.0],
-    lookStart: [0.0, 2.5, -12.0],
-    lookEnd: [0.0, 2.5, -14.0],
-    fovStart: 64,
-    fovEnd: 65,
+    posStart: [0.0, 28.0, 88.0],
+    posEnd: [0.0, 32.0, 96.0],
+    lookStart: [0.0, 3.2, -6.0],
+    lookEnd: [0.0, 3.2, -6.0],
+    fovStart: 74,
+    fovEnd: 72,
   },
 ];
 
@@ -400,20 +336,25 @@ export interface Day7CameraState {
 }
 
 /**
- * Damped high-frequency emergency shake strictly clamped to frames 0..90 (0 after frame 90).
+ * Damped emergency shake strictly clamped to frames 0..85.
+ * Frames 86..1170 MUST return { x: 0, y: 0, z: 0, active: false }.
  */
 export function getEmergencyShakeOffset(frame: number): {
   x: number;
   y: number;
+  z: number;
   active: boolean;
 } {
-  if (frame < 0 || frame >= 90) return { x: 0, y: 0, active: false };
-  const decay = frame <= 76 ? 1.0 : Math.max(0, 1 - (frame - 76) / 14);
+  if (frame < 0 || frame > 85) {
+    return { x: 0, y: 0, z: 0, active: false };
+  }
+  const decay = frame <= 70 ? 1.0 : Math.max(0, 1 - (frame - 70) / 16);
   const amp = 0.085 * decay;
   return {
     x: Math.sin(frame * 2.85) * amp,
     y: Math.cos(frame * 3.65) * amp * 0.85,
-    active: amp > 0.001,
+    z: Math.sin(frame * 2.35) * amp * 0.5,
+    active: amp > 0.0005,
   };
 }
 
@@ -436,29 +377,29 @@ export function getDay7Shot(frame: number): Day7CameraShot {
 export function day7Camera(frame: number): Day7CameraState {
   const f = clamp(frame, 0, DAY7_INDIA_FRAMES - 1);
   const sh = getDay7Shot(f);
+  const spanEnd = Math.max(sh.startFrame + 1, sh.endFrame - 1);
+
+  const interp = (a: number, b: number) =>
+    interpolate(f, [sh.startFrame, spanEnd], [a, b], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: smoothEase,
+    });
 
   let pos: [number, number, number];
   let look: [number, number, number];
-  let fov: number;
 
-  if (f >= 150 && f < 360) {
-    const o = orbit1Point(f);
-    pos = o.pos;
-    look = o.look;
-    fov = o.fov;
-  } else if (f >= 1200 && f < 1410) {
-    const o = orbit2Point(f);
-    pos = o.pos;
-    look = o.look;
-    fov = o.fov;
+  if (sh.orbitHero) {
+    const theta = interp(sh.orbitHero.thetaStart, sh.orbitHero.thetaEnd);
+    const r = interp(sh.orbitHero.radiusStart, sh.orbitHero.radiusEnd);
+    const y = interp(sh.orbitHero.yStart, sh.orbitHero.yEnd);
+    pos = [
+      HERO_POS.x + Math.sin(theta) * r,
+      y,
+      HERO_POS.z + Math.cos(theta) * r,
+    ];
+    look = [HERO_POS.x, 1.45, HERO_POS.z];
   } else {
-    const spanEnd = Math.max(sh.startFrame + 1, sh.endFrame - 1);
-    const interp = (a: number, b: number) =>
-      interpolate(f, [sh.startFrame, spanEnd], [a, b], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-        easing: smoothEase,
-      });
     pos = [
       interp(sh.posStart[0], sh.posEnd[0]),
       interp(sh.posStart[1], sh.posEnd[1]),
@@ -469,24 +410,25 @@ export function day7Camera(frame: number): Day7CameraState {
       interp(sh.lookStart[1], sh.lookEnd[1]),
       interp(sh.lookStart[2], sh.lookEnd[2]),
     ];
-    fov = interp(sh.fovStart, sh.fovEnd);
   }
 
-  let shakeX = 0;
-  let shakeY = 0;
-  const emergencyShake = getEmergencyShakeOffset(f);
-  if (emergencyShake.active) {
-    shakeX += emergencyShake.x;
-    shakeY += emergencyShake.y;
-  }
-
+  const fov = interp(sh.fovStart, sh.fovEnd);
+  const shake = getEmergencyShakeOffset(f);
   const rawProgress = (f - sh.startFrame) / Math.max(1, sh.endFrame - sh.startFrame);
 
   return {
     shotId: sh.id,
     scene: sh.scene,
-    position: [pos[0] + shakeX, pos[1] + shakeY, pos[2]],
-    lookAt: [look[0] + shakeX * 0.45, look[1] + shakeY * 0.45, look[2]],
+    position: [
+      pos[0] + shake.x,
+      pos[1] + shake.y,
+      pos[2] + shake.z,
+    ],
+    lookAt: [
+      look[0] + shake.x * 0.4,
+      look[1] + shake.y * 0.4,
+      look[2],
+    ],
     fov,
     roll: (sh.roll ?? 0) * Math.sin(rawProgress * Math.PI),
   };
@@ -510,42 +452,42 @@ export interface Day7LightingState {
 
 export function getDay7Lighting(frame: number): Day7LightingState {
   const f = clamp(frame, 0, DAY7_INDIA_FRAMES - 1);
-  const isEmergency = f < 450;
-  const isWarmSunset = f >= 510 && f < 690;
-  const isAgniBlueGold = f >= 840 && f < 1110;
+  const isEmergency = f < 90;
+  const isEnemyRidge = f >= 240 && f < 390;
+  const isAgniBlueGold = f >= 810 && f < 900;
 
   if (isAgniBlueGold) {
     return {
-      skyTop: "#0F1D3A",
-      skyHorizon: "#294D7A",
-      sunColor: "#FFD76A",
-      sunIntensity: 2.95,
-      sunPosition: [-18, 22, 20],
+      skyTop: "#273A54",
+      skyHorizon: "#B59A72",
+      sunColor: "#FFE49E",
+      sunIntensity: 2.35,
+      sunPosition: [-18, 28, 24],
       indiaAmberColor: "#F59E0B",
-      indiaAmberIntensity: 2.8,
+      indiaAmberIntensity: 2.2,
       rimSteelColor: "#60A5FA",
-      rimSteelIntensity: 2.45,
-      ambientIntensity: 0.8,
-      fogColor: "#1D3557",
-      fogNear: 135,
-      fogFar: 340,
+      rimSteelIntensity: 1.75,
+      ambientIntensity: 0.92,
+      fogColor: "#9A876A",
+      fogNear: 95,
+      fogFar: 260,
     };
   }
 
   return {
-    skyTop: isEmergency ? "#1F2238" : isWarmSunset ? "#2B2440" : "#223958",
-    skyHorizon: isEmergency ? "#B0462C" : isWarmSunset ? "#E07A3A" : "#D49B54",
-    sunColor: isWarmSunset ? "#FFC478" : "#FFE6B3",
-    sunIntensity: isWarmSunset ? 3.55 : 3.25,
-    sunPosition: [-24, 24, 24],
-    indiaAmberColor: "#FFA53B",
-    indiaAmberIntensity: isWarmSunset ? 2.9 : 2.45,
-    rimSteelColor: "#60A5FA",
-    rimSteelIntensity: isEmergency ? 1.85 : 1.35,
-    ambientIntensity: 0.82,
-    fogColor: isEmergency ? "#66372C" : isWarmSunset ? "#8B4D35" : "#9A744C",
-    fogNear: 135,
-    fogFar: 340,
+    skyTop: isEmergency ? "#4A5A6D" : isEnemyRidge ? "#4B4440" : "#556A7D",
+    skyHorizon: isEmergency ? "#D89A74" : isEnemyRidge ? "#B88565" : "#DEC092",
+    sunColor: isEnemyRidge ? "#FFCF99" : "#FFE7BA",
+    sunIntensity: isEnemyRidge ? 2.0 : 2.15,
+    sunPosition: [22, 34, 24],
+    indiaAmberColor: "#FFB74D",
+    indiaAmberIntensity: 1.4,
+    rimSteelColor: isEnemyRidge ? "#EF4444" : "#FFB74D",
+    rimSteelIntensity: isEnemyRidge ? 1.25 : 0.85,
+    ambientIntensity: 0.96,
+    fogColor: isEnemyRidge ? "#B48F73" : "#C9B491",
+    fogNear: 95,
+    fogFar: 270,
   };
 }
 
@@ -557,28 +499,22 @@ export interface Day7SubtitleCue {
 }
 
 export const DAY7_SUBTITLES: readonly Day7SubtitleCue[] = [
-  { startFrame: 0, endFrame: 56, text: "EMERGENCY! EMERGENCY!", emphasis: "alert" },
-  { startFrame: 62, endFrame: 136, text: "Sabhi jawan apni-apni position sambhal lo!", emphasis: "gold" },
-  { startFrame: 140, endFrame: 230, text: "Hamari Digital Army ka agla mission shuru ho chuka hai!", emphasis: "navy" },
-  { startFrame: 234, endFrame: 284, text: "Oye jawan!", emphasis: "alert" },
-  { startFrame: 288, endFrame: 372, text: "Tum abhi tak Bharat ki is Digital Army mein shamil nahi hue?", emphasis: "gold" },
-  { startFrame: 376, endFrame: 472, text: "Ya sirf doosron ko mission poora karte dekhne ka shauk hai?", emphasis: "navy" },
+  { startFrame: 0, endFrame: 60, text: "EMERGENCY! EMERGENCY!", emphasis: "alert" },
+  { startFrame: 66, endFrame: 138, text: "Sabhi jawan apni position sambhal lo!", emphasis: "gold" },
+  { startFrame: 142, endFrame: 235, text: "Hamari Digital Army ka sabse bada mission shuru ho chuka hai!", emphasis: "navy" },
 
-  { startFrame: 482, endFrame: 558, text: "Yaad rakhna, ye koi aam mission nahi hai!", emphasis: "gold" },
-  { startFrame: 562, endFrame: 696, text: "Hamare jawanon ki taqat se BrahMos aur S-400 pehle hi unlock ho chuke hain!", emphasis: "navy" },
-  { startFrame: 704, endFrame: 794, text: "Lekin abhi jashn manane ka samay nahi hai!", emphasis: "alert" },
+  { startFrame: 240, endFrame: 394, text: "1 tarikh ko Pakistan, China aur America India pe attack karne wale hain!", emphasis: "alert" },
+  { startFrame: 400, endFrame: 528, text: "Yeh jung mere digital world mein hogi — har follower ek soldier hai!", emphasis: "gold" },
 
-  { startFrame: 798, endFrame: 912, text: "Ab hamara agla target hai 25,000 Digital Jawan!", emphasis: "gold" },
-  { startFrame: 916, endFrame: 1094, text: "25,000 paar hote hi hamari Digital Army mein Agni-5 unlock ho jayegi!", emphasis: "gold" },
+  { startFrame: 534, endFrame: 656, text: "Aapke follow se BrahMos aur S-400 pehle hi unlock ho chuke hain!", emphasis: "navy" },
+  { startFrame: 662, endFrame: 750, text: "Ab target hai 25,000 Digital Jawan!", emphasis: "gold" },
+  { startFrame: 754, endFrame: 846, text: "Jaise hi aankda paar hoga — Agni-5 unlock!", emphasis: "gold" },
 
-  { startFrame: 1100, endFrame: 1164, text: "Ab faisla tumhare haath mein hai, jawan!", emphasis: "navy" },
-  { startFrame: 1168, endFrame: 1320, text: "Sirf comment karna hai ya mission ko aage badhana hai?", emphasis: "gold" },
-  { startFrame: 1328, endFrame: 1480, text: "Agar desh ke liye junoon hai, toh abhi Digital Army join karo!", emphasis: "alert" },
+  { startFrame: 852, endFrame: 960, text: "Abhi Follow karo aur apna naam comment karo!", emphasis: "alert" },
+  { startFrame: 964, endFrame: 1076, text: "India ki taraf se khade ho jao — dost ko bhi tag karo!", emphasis: "gold" },
 
-  { startFrame: 1484, endFrame: 1614, text: "Follow karo, apna naam comment karo aur doston tak pahunchao!", emphasis: "gold" },
-  { startFrame: 1620, endFrame: 1686, text: "25,000 jawanon ka lakshya hai!", emphasis: "gold" },
-  { startFrame: 1690, endFrame: 1744, text: "Ab peeche hatna mana hai!", emphasis: "alert" },
-  { startFrame: 1748, endFrame: 1802, text: "JAI HIND! JAI BHARAT!", emphasis: "hero" },
+  { startFrame: 1082, endFrame: 1126, text: "Peeche hatna mana hai!", emphasis: "alert" },
+  { startFrame: 1128, endFrame: 1169, text: "JAI HIND! JAI BHARAT!", emphasis: "hero" },
 ];
 
 export function getActiveDay7Subtitle(frame: number): Day7SubtitleCue | null {
@@ -590,31 +526,27 @@ export function getActiveDay7Subtitle(frame: number): Day7SubtitleCue | null {
 
 /**
  * Twin IAF Rafale fighter jets flying >= 6.5m above every flagpole top
- * and >= 8.0m separated in Z from BOTH India flags (z >= -9.5) & Enemy Ridge flags (z = -38).
+ * and >= 8.0m separated in Z from BOTH India flags & Enemy Ridge flags.
  */
 export function getRafalePose(
   frame: number,
   idx: number
 ): { visible: boolean; pos: [number, number, number]; lookAt: [number, number, number] } {
-  const inScene3D = frame >= 1015 && frame < 1118;
-  const inScene5C = frame >= 1675 && frame < 1775;
-  if (!inScene3D && !inScene5C) {
-    return { visible: false, pos: [0, 22, -25], lookAt: [5, 22, -25] };
+  if (frame < 1050 || frame >= DAY7_INDIA_FRAMES) {
+    return { visible: false, pos: [0, 18, -24], lookAt: [5, 18, -24] };
   }
 
-  const u = inScene3D
-    ? clamp((frame - 1015 - idx * 10) / 92, 0, 1)
-    : clamp((frame - 1675 - idx * 10) / 88, 0, 1);
+  const u = clamp((frame - 1050 - idx * 6) / 108, 0, 1);
   const uNext = clamp(u + 0.04, 0, 1);
 
-  const baseY = MAX_FLAGPOLE_TOP_Y + 7.2 + idx * 1.4;
-  // Mid-corridor Z (-24..-26) strictly >= 14.5m behind India flags (-9.5) & >= 12m in front of Enemy ridge (-38)
-  const baseZ = Math.min(MIN_INDIA_FLAG_Z - 14.0, ENEMY_RIDGE_Z + 13.0) - idx * 1.6;
+  const baseY = MAX_FLAGPOLE_TOP_Y + 7.4 + idx * 1.4;
+  // Mid-corridor Z strictly >= 14m behind India flags & >= 12m in front of Enemy ridge
+  const baseZ = Math.min(MIN_INDIA_FLAG_Z - 14.0, ENEMY_RIDGE_Z + 12.5) - idx * 1.6;
 
   const calc = (t: number): [number, number, number] => [
-    lerp(-7.5, 8.5, t) - idx * 2.4,
-    baseY + Math.sin(t * Math.PI) * 1.4,
-    baseZ - (1 - t) * 1.5,
+    lerp(-8.0, 8.5, t) - idx * 2.4,
+    baseY + Math.sin(t * Math.PI) * 1.2,
+    baseZ - (1 - t) * 1.4,
   ];
   const p = calc(u);
   const np = calc(uNext);

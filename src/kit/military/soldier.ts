@@ -9,7 +9,7 @@ export type SoldierFaction = "india" | "pakistan" | "china" | "usa" | "russia" |
 export type SoldierLoadout = "rifle" | "flag" | "shield_grenade" | "none";
 export type SoldierBrowMood = "neutral" | "proud" | "angry" | "laughing" | "shocked";
 export type SoldierMouthShape = "closed" | "open" | "round" | "wide" | "grin" | "laugh";
-export type SoldierPose = "idle" | "ready" | "salute" | "wave" | "point" | "laugh" | "march";
+export type SoldierPose = "idle" | "ready" | "salute" | "wave" | "point" | "laugh" | "march" | "cheer";
 
 export interface SoldierCanvas2DOptions {
   x?: number;
@@ -30,6 +30,8 @@ export interface SoldierOptions {
   blinkSeed?: number;
   windPhase?: number;
   username?: string;
+  glowIntensity?: number; // 0..1 holographic glow around @username badge
+  glowColor?: string;
   skinColor?: string;
   lookX?: number; // -1..1
   lookY?: number; // -1..1
@@ -779,7 +781,9 @@ function drawUsernameBadge(
   cx: number,
   topY: number,
   ink: string,
-  flip = 1
+  flip = 1,
+  glowIntensity = 0,
+  glowColor = "#22D3EE"
 ): void {
   const raw = username.startsWith("@") ? username : `@${username}`;
   const isHero = raw === "@indiakifauj";
@@ -800,33 +804,51 @@ function drawUsernameBadge(
   const bx = cx - bw * 0.5;
   const by = topY - bh;
 
+  // Optional glowing holographic halo behind name tag
+  if (glowIntensity > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.85, glowIntensity * 0.72);
+    ctx.strokeStyle = isHero ? "#FFD700" : glowColor;
+    ctx.lineWidth = 10 * glowIntensity + 2;
+    roundRectPath(ctx, bx - 4, by - 4, bw + 8, bh + 8, 18);
+    ctx.stroke();
+    ctx.globalAlpha = Math.min(0.35, glowIntensity * 0.28);
+    ctx.fillStyle = isHero ? "#FFD700" : glowColor;
+    roundRectPath(ctx, bx - 6, by - 6, bw + 12, bh + 12, 20);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // Hard comic-ink drop shadow
   ctx.fillStyle = ink;
   roundRectPath(ctx, bx + 4, by + 5, bw, bh, 15);
   ctx.fill();
 
-  // Crisp #111111 dark pill with clean high-contrast border
-  ctx.fillStyle = "#111111";
-  ctx.strokeStyle = isHero ? "#FF9933" : "#FFFFFF";
-  ctx.lineWidth = isHero ? 4 : 3;
+  // Crisp WHITE pill background (#FFFFFF) with solid black border (#111111)
+  ctx.fillStyle = "#FFFFFF";
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = isHero ? 4.5 : 3.8;
   roundRectPath(ctx, bx, by, bw, bh, 15);
   ctx.fill();
   ctx.stroke();
 
-  // Outer #111111 outline ring
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2;
-  roundRectPath(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, 16);
-  ctx.stroke();
+  // Hero saffron highlight accent ring or holographic rim
+  if (isHero) {
+    ctx.strokeStyle = "#FF9933";
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, bx + 3.5, by + 3.5, bw - 7, bh - 7, 12);
+    ctx.stroke();
+  } else if (glowIntensity > 0.15) {
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = 2.2;
+    roundRectPath(ctx, bx + 3, by + 3, bw - 6, bh - 6, 12);
+    ctx.stroke();
+  }
 
-  // Crisp #FFFFFF bold text with #111111 outline
+  // Bold BLACK text (#111111) for razor-sharp comic readability
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 4;
-  ctx.lineJoin = "round";
-  ctx.strokeText(tag, cx, by + bh * 0.52, bw - padX * 1.4);
-  ctx.fillStyle = "#FFFFFF";
+  ctx.fillStyle = "#111111";
   ctx.fillText(tag, cx, by + bh * 0.52, bw - padX * 1.4);
   ctx.restore();
 }
@@ -1040,6 +1062,11 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
     handL = [-116, torsoTop + 6];
     elbowR = [72, torsoTop + 56];
     handR = [52, torsoTop + 92];
+  } else if (pose === "cheer") {
+    elbowL = [-86, torsoTop + 8];
+    handL = [-92, torsoTop - 58];
+    elbowR = [86, torsoTop + 8];
+    handR = [92, torsoTop - 58];
   } else if (pose === "laugh") {
     elbowL = [-76, torsoTop + 48];
     handL = [-44, torsoTop + 68];
@@ -1114,17 +1141,37 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
   ctx.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
   ctx.restore();
 
-  // Distinct Chest Faction Badge (IND / PAK / CHN / USA)
+  // Distinct Chest Faction Flag-Colored Badge (IND / PAK / CHN / USA)
   if (faction === "india" || faction === "pakistan" || faction === "china" || faction === "usa") {
     ctx.save();
-    const badgeColor =
-      faction === "india"
-        ? "#FF9933"
-        : faction === "pakistan"
-        ? "#0E6B38"
-        : faction === "china"
-        ? "#DE2910"
-        : "#0A3161";
+    const bx = -29;
+    const by = torsoTop + 20;
+    const bw = 58;
+    const bh = 20;
+    if (faction === "pakistan") {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(bx, by, 14, bh);
+      ctx.fillStyle = "#0E6B38";
+      ctx.fillRect(bx + 14, by, bw - 14, bh);
+    } else if (faction === "china") {
+      ctx.fillStyle = "#DE2910";
+      ctx.fillRect(bx, by, bw, bh);
+    } else if (faction === "usa") {
+      ctx.fillStyle = "#0A3161";
+      ctx.fillRect(bx, by, 24, bh);
+      ctx.fillStyle = "#B22234";
+      ctx.fillRect(bx + 24, by, bw - 24, bh * 0.5);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(bx + 24, by + bh * 0.5, bw - 24, bh * 0.5);
+    } else {
+      ctx.fillStyle = "#FF9933";
+      ctx.fillRect(bx, by, bw, bh);
+    }
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    roundRectPath(ctx, bx, by, bw, bh, 4);
+    ctx.stroke();
+
     const badgeText =
       faction === "india"
         ? "IND"
@@ -1133,17 +1180,20 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
         : faction === "china"
         ? "CHN"
         : "USA";
-    ctx.fillStyle = badgeColor;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2;
-    roundRectPath(ctx, -26, torsoTop + 22, 52, 16, 4);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = faction === "india" ? "#111111" : "#FFFFFF";
-    ctx.font = "bold 11px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(badgeText, 0, torsoTop + 30);
+    ctx.font = "900 12px sans-serif";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    if (faction !== "india") ctx.strokeText(badgeText, 0, by + bh * 0.54);
+    ctx.fillStyle =
+      faction === "india"
+        ? "#111111"
+        : faction === "china"
+        ? "#FFDE00"
+        : "#FFFFFF";
+    ctx.fillText(badgeText, 0, by + bh * 0.54);
     ctx.restore();
   }
 
@@ -1396,7 +1446,16 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
 
   // 7. Overhead @username Floating Badge (always un-mirrored)
   if (options.username) {
-    drawUsernameBadge(ctx, options.username, headX, headY - 98, ink, flip);
+    drawUsernameBadge(
+      ctx,
+      options.username,
+      headX,
+      headY - 98,
+      ink,
+      flip,
+      options.glowIntensity ?? 0,
+      options.glowColor ?? "#22D3EE"
+    );
   }
 
   ctx.restore();
