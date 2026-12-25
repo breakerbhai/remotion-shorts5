@@ -1141,8 +1141,14 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
   ctx.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
   ctx.restore();
 
-  // Distinct Chest Faction Flag-Colored Badge (IND / PAK / CHN / USA)
-  if (faction === "india" || faction === "pakistan" || faction === "china" || faction === "usa") {
+  // Distinct Chest Faction Flag-Colored Badge (IND / RUS / PAK / CHN / USA)
+  if (
+    faction === "india" ||
+    faction === "russia" ||
+    faction === "pakistan" ||
+    faction === "china" ||
+    faction === "usa"
+  ) {
     ctx.save();
     const bx = -29;
     const by = torsoTop + 20;
@@ -1156,6 +1162,13 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
     } else if (faction === "china") {
       ctx.fillStyle = "#DE2910";
       ctx.fillRect(bx, by, bw, bh);
+    } else if (faction === "russia") {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(bx, by, bw, bh / 3);
+      ctx.fillStyle = "#0039A6";
+      ctx.fillRect(bx, by + bh / 3, bw, bh / 3);
+      ctx.fillStyle = "#D52B1E";
+      ctx.fillRect(bx, by + (bh * 2) / 3, bw, bh / 3);
     } else if (faction === "usa") {
       ctx.fillStyle = "#0A3161";
       ctx.fillRect(bx, by, 24, bh);
@@ -1175,6 +1188,8 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
     const badgeText =
       faction === "india"
         ? "IND"
+        : faction === "russia"
+        ? "RUS"
         : faction === "pakistan"
         ? "PAK"
         : faction === "china"
