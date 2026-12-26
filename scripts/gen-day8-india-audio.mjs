@@ -1,5 +1,5 @@
 // Generates src/videos/day8india/voRms.ts (exact 51.00s / 1530 frames @ 30fps RMS envelope)
-// and synthesizes matching 5-beat stereo SFX bed public/audio/day8_digital_army_sfx.wav
+// and synthesizes zero-lag 5-beat stereo SFX bed public/audio/day8_digital_army_sfx.wav
 // from public/audio/day8_digital_army.mp3.
 import fs from "node:fs";
 import path from "node:path";
@@ -16,7 +16,6 @@ if (!fs.existsSync(MP3_PATH)) {
   throw new Error(`Missing voiceover audio: ${MP3_PATH}`);
 }
 
-// 1. Decode exact PCM from MP3 at 48kHz mono for frame-exact RMS extraction
 const pcmBuf = execFileSync(
   "ffmpeg",
   ["-v", "error", "-i", MP3_PATH, "-ac", "1", "-ar", "48000", "-f", "s16le", "pipe:1"],
@@ -26,7 +25,7 @@ const pcmBuf = execFileSync(
 const decRate = 48000;
 const totalDecSamples = Math.floor(pcmBuf.length / 2);
 const sourceDurationSec = totalDecSamples / decRate;
-const samplesPerFrame = decRate / FPS; // 1600
+const samplesPerFrame = decRate / FPS;
 
 const rawRms = [];
 let maxRms = 0;
@@ -67,7 +66,11 @@ console.log(
   `Generated ${VORMS_PATH} (${TARGET_FRAMES} frames @ ${FPS}fps = ${TARGET_DURATION_SEC.toFixed(2)}s, source=${sourceDurationSec.toFixed(4)}s, maxRms=${maxRms.toFixed(4)})`
 );
 
-// 2. Synthesize 5-beat stereo SFX bed at exact 51.00s duration
+// Zero-lag 5-beat SFX aligned to exact speech cues:
+//   3.20s (f=96): 5,000 LIKES pop | 6.60s (f=198): Russia dust/convoy entry
+//   9.80s (f=294): Whip-pan to enemy ridge | 16.60s (f=498): Tank roll | 18.40s (f=552): Hatch pop
+//  28.07s (f=842): BrahMos surge | 29.27s (f=878): S-400 ping | 36.83s (f=1105): Agni-5 lock clank
+//  45.87s (f=1376): Dual CTA | 49.50s (f=1485): Jai Hind slam
 const SR = 44100;
 const SAMPLES = Math.floor(SR * TARGET_DURATION_SEC);
 const left = new Float32Array(SAMPLES);
@@ -91,8 +94,8 @@ for (let i = 0; i < SAMPLES; i++) {
   let mixL = windLP * 0.14;
   let mixR = windLP * 0.13;
 
-  // BEAT 1 (0.00 - 9.00s | frames 0..270): Hero Hook -> 5,000 Likes Pop -> Russia Ally Entry
-  if (t < 9.0) {
+  // BEAT 1 (0.00 - 9.80s)
+  if (t < 9.8) {
     const bt = t % 0.5;
     const warDrum =
       Math.sin(2 * Math.PI * (58 + 26 * Math.exp(-bt * 18)) * bt) * Math.exp(-bt * 9.5) * 0.24;
@@ -101,9 +104,9 @@ for (let i = 0; i < SAMPLES; i++) {
     mixL += warDrum + heroPad;
     mixR += warDrum + heroPad;
 
-    // Frame 90 (3.00s): 5,000 LIKES DONE! bright spring pop chime
-    if (t >= 3.0 && t < 3.65) {
-      const pt = t - 3.0;
+    // 3.20s (f=96): 5,000 LIKES DONE spring pop
+    if (t >= 3.2 && t < 3.85) {
+      const pt = t - 3.2;
       const pop =
         (Math.sin(2 * Math.PI * (520 + pt * 820) * pt) * 0.24 +
           Math.sin(2 * Math.PI * 1046.5 * pt) * 0.18) *
@@ -112,11 +115,11 @@ for (let i = 0; i < SAMPLES; i++) {
       mixR += pop;
     }
 
-    // Frame 150 (5.00s): Russia entry dust plume + heavy convoy boom + brass chord
-    if (t >= 5.0) {
-      const rt = t - 5.0;
+    // 6.60s (f=198): Russia dust plume + convoy entry
+    if (t >= 6.6) {
+      const rt = t - 6.6;
       const impact =
-        rt < 1.35
+        rt < 1.25
           ? Math.sin(2 * Math.PI * (68 * Math.exp(-rt * 3.8) + 32) * rt) * Math.exp(-rt * 3.2) * 0.48
           : 0;
       const convoyRumble = rumbleLP * (0.24 + 0.12 * Math.sin(rt * 3.0));
@@ -129,11 +132,10 @@ for (let i = 0; i < SAMPLES; i++) {
     }
   }
 
-  // BEAT 2 (9.00 - 17.00s | frames 270..510): Fast Whip-Pan + Heavy 3-Nation Enemy Ridge
-  if (t >= 9.0 && t < 17.0) {
-    const dt = t - 9.0;
-    const whip =
-      dt < 0.45 ? rumbleLP * Math.sin((dt / 0.45) * Math.PI) * 0.75 : 0;
+  // BEAT 2 (9.80 - 16.60s): Whip-pan + 3-Nation Enemy Ridge
+  if (t >= 9.8 && t < 16.6) {
+    const dt = t - 9.8;
+    const whip = dt < 0.35 ? rumbleLP * Math.sin((dt / 0.35) * Math.PI) * 0.78 : 0;
     const pingT = dt % 0.72;
     const radar =
       pingT < 0.22 ? Math.sin(2 * Math.PI * 1140 * pingT) * Math.exp(-pingT * 14) * 0.19 : 0;
@@ -144,22 +146,17 @@ for (let i = 0; i < SAMPLES; i++) {
     mixR += whip * 0.85 + radar * 0.9 + tensionDrone + smokeHiss;
   }
 
-  // BEAT 3 (17.00 - 27.00s | frames 510..810): Tank Roll + Turret Lock + @asifrider.12 Hatch Reveal
-  if (t >= 17.0 && t < 27.0) {
-    const dt = t - 17.0;
-    // Diesel engine & heavy tread clatter
+  // BEAT 3 (16.60 - 27.07s): Tank Roll + Hatch Pop (18.40s) + @asifrider.12 Salute
+  if (t >= 16.6 && t < 27.07) {
+    const dt = t - 16.6;
     const diesel =
-      (Math.sin(2 * Math.PI * 42 * t) * 0.15 + Math.sin(2 * Math.PI * 84 * t) * 0.08) +
-      rumbleLP * 0.25;
+      Math.sin(2 * Math.PI * 42 * t) * 0.15 + Math.sin(2 * Math.PI * 84 * t) * 0.08 + rumbleLP * 0.24;
     const treadT = dt % 0.18;
     const treadClank =
-      dt < 3.6
-        ? Math.sin(2 * Math.PI * 240 * treadT) * Math.exp(-treadT * 34) * 0.14
-        : 0;
-    // Hatch pop + salute chime at ~18.5s (frame 555)
+      dt < 2.6 ? Math.sin(2 * Math.PI * 240 * treadT) * Math.exp(-treadT * 34) * 0.14 : 0;
     let hatchPop = 0;
-    if (t >= 18.45 && t < 19.25) {
-      const ht = t - 18.45;
+    if (t >= 18.4 && t < 19.2) {
+      const ht = t - 18.4;
       hatchPop =
         Math.sin(2 * Math.PI * (340 + ht * 460) * ht) * Math.exp(-ht * 8.0) * 0.28 +
         Math.sin(2 * Math.PI * 880 * ht) * Math.exp(-ht * 6.0) * 0.14;
@@ -170,9 +167,9 @@ for (let i = 0; i < SAMPLES; i++) {
     mixR += diesel + treadClank * 0.9 + hatchPop + heroBrass;
   }
 
-  // BEAT 4 (27.00 - 38.00s | frames 810..1140): BrahMos + S-400 + 16,000+ Army Pullback
-  if (t >= 27.0 && t < 38.0) {
-    const dt = t - 27.0;
+  // BEAT 4 (27.07 - 36.83s): Russia Ally -> BrahMos (28.07s) -> S-400 (29.27s) -> 16K Army (30.67s)
+  if (t >= 27.07 && t < 36.83) {
+    const dt = t - 27.07;
     const bt = dt % 0.44;
     const pulseDrum =
       Math.sin(2 * Math.PI * (60 + 28 * Math.exp(-bt * 18)) * bt) * Math.exp(-bt * 9.0) * 0.26;
@@ -182,42 +179,36 @@ for (let i = 0; i < SAMPLES; i++) {
         Math.sin(2 * Math.PI * 293.66 * t) * 0.5) *
       0.085;
     let cue = 0;
-    if (dt < 0.7) {
-      // BrahMos surge
-      cue = Math.sin(2 * Math.PI * (320 + dt * 520) * dt) * Math.exp(-dt * 4.2) * 0.22;
-    } else if (t >= 29.5 && t < 30.2) {
-      // S-400 shield ping
-      const st = t - 29.5;
+    if (t >= 28.07 && t < 28.77) {
+      const bt2 = t - 28.07;
+      cue = Math.sin(2 * Math.PI * (320 + bt2 * 520) * bt2) * Math.exp(-bt2 * 4.2) * 0.22;
+    } else if (t >= 29.27 && t < 29.97) {
+      const st = t - 29.27;
       cue = Math.sin(2 * Math.PI * 987.77 * st) * Math.exp(-st * 6.5) * 0.18;
     }
     mixL += pulseDrum + powerChord + cue;
     mixR += pulseDrum + powerChord + cue;
   }
 
-  // BEAT 5 (38.00 - 51.00s | frames 1140..1530): Agni-5 Locked -> Ending Dual CTA & Jai Hind Slam
-  if (t >= 38.0) {
-    const dt = t - 38.0;
-    const bt = dt % 0.40;
+  // BEAT 5 (36.83 - 51.00s): Agni-5 Locked (36.83s) -> Dual CTA (45.87s) -> Jai Hind (49.50s)
+  if (t >= 36.83) {
+    const dt = t - 36.83;
+    const bt = dt % 0.4;
     const fadeTail = t > 50.2 ? Math.max(0.12, 1 - (t - 50.2) / 0.8) : 1.0;
     const urgentDrum =
       Math.sin(2 * Math.PI * (64 + 30 * Math.exp(-bt * 19)) * bt) *
       Math.exp(-bt * 9.0) *
       0.28 *
       fadeTail;
-    // Heavy metallic lock-clamp at 38.0s (frame 1140)
     const lockClank =
-      dt < 0.6
-        ? Math.sin(2 * Math.PI * 190 * dt) * Math.exp(-dt * 9.5) * 0.36
-        : 0;
-    // Lock warning tick during 38.0 - 45.0s
+      dt < 0.6 ? Math.sin(2 * Math.PI * 190 * dt) * Math.exp(-dt * 9.5) * 0.36 : 0;
     const tickT = dt % 0.25;
     const lockTick =
-      t < 45.0 && tickT < 0.045
+      t < 45.87 && tickT < 0.045
         ? Math.sin(2 * Math.PI * 1320 * tickT) * Math.exp(-tickT * 42) * 0.12
         : 0;
-    // Heroic ending swell at 45.0 - 51.0s (frames 1350..1530)
     const finaleBrass =
-      t >= 45.0
+      t >= 45.87
         ? (Math.sin(2 * Math.PI * 130.81 * t) +
             Math.sin(2 * Math.PI * 196.0 * t) * 0.78 +
             Math.sin(2 * Math.PI * 261.63 * t) * 0.56) *
@@ -225,11 +216,10 @@ for (let i = 0; i < SAMPLES; i++) {
           fadeTail
         : (Math.sin(2 * Math.PI * 65.41 * t) + Math.sin(2 * Math.PI * 130.81 * t) * 0.45) * 0.1;
 
-    // Final Jai Hind impact slam at 50.4s
     const finalSlam =
-      t >= 50.4
-        ? Math.sin(2 * Math.PI * (76 * Math.exp(-(t - 50.4) * 3.5) + 34) * (t - 50.4)) *
-          Math.exp(-(t - 50.4) * 3.5) *
+      t >= 49.5
+        ? Math.sin(2 * Math.PI * (76 * Math.exp(-(t - 49.5) * 3.5) + 34) * (t - 49.5)) *
+          Math.exp(-(t - 49.5) * 3.5) *
           0.62
         : 0;
 
@@ -241,7 +231,6 @@ for (let i = 0; i < SAMPLES; i++) {
   right[i] = Math.tanh(mixR);
 }
 
-// Write 16-bit PCM Stereo WAV
 const dataBytes = SAMPLES * 4;
 const wav = Buffer.alloc(44 + dataBytes);
 wav.write("RIFF", 0);

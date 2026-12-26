@@ -1,16 +1,27 @@
-// DAY 8 ("RUSSIA ALLY + TANK COMMANDER @asifrider.12 — 51.00s") TIMELINE & CAMERA CHOREOGRAPHY
-// Exact 51.00s (1530 frames @ 30fps) synced to public/audio/day8_digital_army.mp3.
-// 5 Beats:
-//   BEAT 1 (  0..270  | 0:00..0:09): Hero cover + 16k+ army -> Frame 90 "5,000 LIKES DONE!" -> Frame 150 Russia Entry
-//   BEAT 2 (270..510  | 0:09..0:17): Fast whip-pan to Heavy 3-Nation Enemy Ridge (Pakistan, China, USA)
-//   BEAT 3 (510..810  | 0:17..0:27): Tank rolls forward, turret locks, hatch opens -> @asifrider.12 salute
-//   BEAT 4 (810..1140 | 0:27..0:38): BrahMos pad -> S-400 shield -> 16,000+ Digital Army high pullback/orbit
-//   BEAT 5 (1140..1530| 0:38..0:51): Agni-5 Locked Pad + 25K progress bar -> Dual Hero Ending Pose (1350..1530)
+// DAY 8 ("RUSSIA ALLY + TANK COMMANDER @asifrider.12 — 51.00s") ZERO-LAG VOICEOVER TIMELINE
+// Exact 51.00s (1530 frames @ 30fps) locked 6-12 frames AHEAD of every spoken phrase in day8_digital_army.mp3:
+//   0..96     : Cover Hook ("Dushmano! Ab bhagne ka rasta nahi bacha!")
+//   96..198   : 5,000 Likes Done pop ("Tumne 5,000 likes poore kiye aur dekho...")
+//   198..294  : Russia Ally Entry -> flag & convoy in place BEFORE "Russia" (f=235)
+//   294..498  : Fast whip-pan to 3-Nation Enemy Ridge BEFORE "Pakistan" (f=303) -> China -> USA -> Wide
+//   498..812  : Arjun Tank roll -> Hatch open & @asifrider.12 raised salute BEFORE "Tank Commander" (f=567)
+//   812..842  : Russia Ally convoy ("Russia ka saath")
+//   842..878  : Isolated BrahMos pad BEFORE "BrahMos" (f=849)
+//   878..920  : Isolated S-400 shield BEFORE "S-400" (f=886)
+//   920..1105 : 16,000+ Army Pullback & 16,000+ JOINED BEFORE "16,000" (f=926)
+//   1105..1376: Locked Agni-5 inside India (z=+19.5) BEFORE "Agni-5" (f=1113)
+//   1376..1530: Dual Hero Ending CTA BEFORE "Abhi follow karo" (f=1384) -> "Jai Hind!" (f=1490)
 
 import { Easing, interpolate } from "remotion";
 import { spring2ndOrder } from "../../utils/segmentZeroStyle";
 import { DAY8_EXACT_FRAMES } from "./voRms";
-import { HERO_POS, HERO_TANK_ENTRY_END, HERO_TANK_ENTRY_START, HERO_TANK_REST_POS } from "./crowdLayout";
+import {
+  AGNI5_POS,
+  HERO_POS,
+  HERO_TANK_ENTRY_END,
+  HERO_TANK_ENTRY_START,
+  HERO_TANK_REST_POS,
+} from "./crowdLayout";
 
 export const DAY8_INDIA_WIDTH = 1080;
 export const DAY8_INDIA_HEIGHT = 1920;
@@ -23,10 +34,12 @@ export type Day8BeatId =
   | "beat1_russia_entry"
   | "beat2_whip_pakistan"
   | "beat2_china"
-  | "beat2_usa_wide"
+  | "beat2_usa"
+  | "beat2_wide_3nation"
   | "beat3_tank_roll"
   | "beat3_commander_reveal"
   | "beat3_commander_lock"
+  | "beat4_russia_ally"
   | "beat4_brahmos"
   | "beat4_s400"
   | "beat4_army_pullback"
@@ -63,14 +76,14 @@ const smoothEase = Easing.inOut(Easing.cubic);
 const fastOutEase = Easing.out(Easing.cubic);
 
 export const DAY8_SHOTS: readonly Day8Shot[] = [
-  // BEAT 1 (0..270)
+  // BEAT 1 (0..294)
   {
     id: "s01_hook_cover",
     beat: "beat1_hook_cover",
     startFrame: 0,
-    endFrame: 90,
+    endFrame: 96,
     posStart: [0.0, 1.85, 11.4],
-    posEnd: [0.45, 2.02, 12.1],
+    posEnd: [0.45, 2.0, 12.1],
     lookStart: [HERO_POS.x, 1.48, 4.2],
     lookEnd: [HERO_POS.x, 1.56, 3.6],
     fovStart: 56,
@@ -79,216 +92,244 @@ export const DAY8_SHOTS: readonly Day8Shot[] = [
   {
     id: "s02_likes_5000_pop",
     beat: "beat1_likes_pop",
-    startFrame: 90,
-    endFrame: 150,
-    posStart: [0.45, 2.02, 12.1],
-    posEnd: [1.35, 2.65, 14.8],
+    startFrame: 96,
+    endFrame: 198,
+    posStart: [0.45, 2.0, 12.1],
+    posEnd: [2.0, 3.4, 21.5],
     lookStart: [HERO_POS.x, 1.56, 3.6],
-    lookEnd: [0.7, 2.15, -0.5],
+    lookEnd: [1.0, 2.5, -6.0],
     fovStart: 58,
-    fovEnd: 60,
+    fovEnd: 66,
   },
   {
     id: "s03_russia_ally_entry",
     beat: "beat1_russia_entry",
-    startFrame: 150,
-    endFrame: 270,
-    posStart: [1.2, 2.8, 16.5],
-    posEnd: [1.5, 3.8, 20.5],
-    lookStart: [0.6, 2.2, -1.5],
-    lookEnd: [0.9, 2.5, -3.5],
-    fovStart: 62,
-    fovEnd: 64,
+    startFrame: 198,
+    endFrame: 294,
+    posStart: [2.0, 3.4, 21.5],
+    posEnd: [0.6, 4.2, 24.5],
+    lookStart: [1.0, 2.5, -6.0],
+    lookEnd: [0.5, 2.8, -12.0],
+    fovStart: 66,
+    fovEnd: 68,
   },
 
-  // BEAT 2 (270..510): Fast whip-pan to Enemy Ridge (z = -36..-48)
+  // BEAT 2 (294..498): Crisp whip-pan BEFORE "Pakistan" (f=303) across z = -52..-67
   {
     id: "s04_whip_to_pakistan",
     beat: "beat2_whip_pakistan",
-    startFrame: 270,
-    endFrame: 350,
-    posStart: [-24.0, 7.2, -13.5],
-    posEnd: [-16.5, 6.0, -15.5],
-    lookStart: [-20.5, 3.2, -41.0],
-    lookEnd: [-18.5, 3.2, -41.0],
+    startFrame: 294,
+    endFrame: 332,
+    posStart: [-23.0, 7.6, -24.0],
+    posEnd: [-17.5, 6.8, -28.0],
+    lookStart: [-19.0, 3.2, -57.5],
+    lookEnd: [-19.0, 3.2, -57.5],
     fovStart: 60,
     fovEnd: 58,
-    rollStart: -0.025,
-    rollEnd: -0.008,
+    rollStart: -0.02,
+    rollEnd: -0.006,
     whipEase: true,
   },
   {
     id: "s05_china_center_ridge",
     beat: "beat2_china",
-    startFrame: 350,
-    endFrame: 420,
-    posStart: [-4.2, 6.0, -15.5],
-    posEnd: [4.2, 6.2, -15.5],
-    lookStart: [-0.5, 3.2, -41.0],
-    lookEnd: [0.5, 3.2, -41.0],
+    startFrame: 332,
+    endFrame: 354,
+    posStart: [-4.5, 6.8, -28.0],
+    posEnd: [3.5, 6.8, -28.0],
+    lookStart: [0.0, 3.2, -57.5],
+    lookEnd: [0.0, 3.2, -57.5],
     fovStart: 58,
     fovEnd: 58,
+    whipEase: true,
   },
   {
-    id: "s06_usa_and_3nation_wide",
-    beat: "beat2_usa_wide",
-    startFrame: 420,
-    endFrame: 510,
-    posStart: [16.5, 6.2, -15.0],
-    posEnd: [0.0, 24.0, 34.0],
-    lookStart: [19.0, 3.2, -41.0],
-    lookEnd: [0.0, 3.4, -40.5],
+    id: "s06_usa_right_ridge",
+    beat: "beat2_usa",
+    startFrame: 354,
+    endFrame: 382,
+    posStart: [16.5, 6.8, -28.0],
+    posEnd: [20.5, 7.4, -27.5],
+    lookStart: [19.0, 3.2, -57.5],
+    lookEnd: [19.0, 3.2, -57.5],
     fovStart: 58,
+    fovEnd: 58,
+    whipEase: true,
+  },
+  {
+    id: "s07_3nation_wide",
+    beat: "beat2_wide_3nation",
+    startFrame: 382,
+    endFrame: 498,
+    posStart: [18.0, 10.5, -18.0],
+    posEnd: [0.0, 26.0, 28.0],
+    lookStart: [6.0, 3.4, -56.0],
+    lookEnd: [0.0, 3.4, -56.0],
+    fovStart: 62,
     fovEnd: 70,
+    whipEase: true,
   },
 
-  // BEAT 3 (510..810): Tank Rolls Forward + Hatch Opens + @asifrider.12 Salute
+  // BEAT 3 (498..812): Tank Rolls Forward + Raised @asifrider.12 Salute BEFORE "Tank Commander" (f=567)
   {
-    id: "s07_tank_roll_forward",
+    id: "s08_tank_roll_forward",
     beat: "beat3_tank_roll",
-    startFrame: 510,
-    endFrame: 565,
-    posStart: [3.2, 1.55, 10.8],
-    posEnd: [1.8, 1.85, 9.8],
-    lookStart: [-0.9, 1.9, 2.2],
-    lookEnd: [-0.2, 2.45, -0.4],
-    fovStart: 60,
-    fovEnd: 60,
+    startFrame: 498,
+    endFrame: 552,
+    posStart: [2.0, 2.05, 12.6],
+    posEnd: [1.0, 2.25, 12.2],
+    lookStart: [-0.8, 2.2, -2.5],
+    lookEnd: [0.0, 2.85, -6.5],
+    fovStart: 66,
+    fovEnd: 68,
   },
   {
-    id: "s08_commander_hatch_salute",
+    id: "s09_commander_hatch_salute",
     beat: "beat3_commander_reveal",
-    startFrame: 565,
-    endFrame: 690,
-    posStart: [1.8, 1.85, 9.8],
-    posEnd: [-1.6, 2.25, 10.0],
-    lookStart: [-0.2, 2.45, -0.4],
-    lookEnd: [-0.2, 2.55, -0.8],
-    fovStart: 60,
-    fovEnd: 61,
+    startFrame: 552,
+    endFrame: 675,
+    posStart: [1.0, 2.25, 12.2],
+    posEnd: [-0.6, 2.6, 12.4],
+    lookStart: [0.0, 2.85, -6.5],
+    lookEnd: [0.0, 2.95, -6.5],
+    fovStart: 68,
+    fovEnd: 68,
   },
   {
-    id: "s09_commander_turret_lock",
+    id: "s10_commander_turret_lock",
     beat: "beat3_commander_lock",
-    startFrame: 690,
-    endFrame: 810,
-    posStart: [-1.6, 2.25, 10.0],
-    posEnd: [2.0, 2.8, 10.4],
-    lookStart: [-0.2, 2.55, -0.8],
-    lookEnd: [-0.15, 2.5, -1.4],
-    fovStart: 61,
-    fovEnd: 61,
+    startFrame: 675,
+    endFrame: 812,
+    posStart: [-0.6, 2.6, 12.4],
+    posEnd: [1.0, 3.0, 12.6],
+    lookStart: [0.0, 2.95, -6.5],
+    lookEnd: [0.0, 2.85, -7.2],
+    fovStart: 68,
+    fovEnd: 68,
   },
 
-  // BEAT 4 (810..1140): BrahMos Isolation -> S-400 Isolation -> 16,000+ Army Pullback / Orbit
+  // BEAT 4 (812..1105): Russia Ally -> BrahMos -> S-400 -> 16,000+ Army Pullback
   {
-    id: "s10_brahmos_isolated",
+    id: "s11_russia_ally_flank",
+    beat: "beat4_russia_ally",
+    startFrame: 812,
+    endFrame: 842,
+    posStart: [10.0, 4.2, 8.8],
+    posEnd: [12.4, 4.8, 7.6],
+    lookStart: [12.0, 2.6, -4.5],
+    lookEnd: [12.0, 2.6, -4.5],
+    fovStart: 60,
+    fovEnd: 58,
+    whipEase: true,
+  },
+  {
+    id: "s12_brahmos_isolated",
     beat: "beat4_brahmos",
-    startFrame: 810,
-    endFrame: 880,
-    posStart: [-23.5, 2.7, 13.5],
-    posEnd: [-31.0, 5.4, 14.0],
-    lookStart: [-28.0, 2.45, -4.0],
+    startFrame: 842,
+    endFrame: 878,
+    posStart: [-24.0, 3.0, 13.0],
+    posEnd: [-30.5, 5.2, 13.5],
+    lookStart: [-28.0, 2.5, -4.0],
     lookEnd: [-28.0, 2.55, -4.0],
     fovStart: 58,
     fovEnd: 55,
-    rollStart: -0.015,
-    rollEnd: -0.008,
+    whipEase: true,
   },
   {
-    id: "s11_s400_isolated",
+    id: "s13_s400_isolated",
     beat: "beat4_s400",
-    startFrame: 880,
-    endFrame: 945,
-    posStart: [23.5, 2.8, 14.0],
-    posEnd: [31.0, 5.6, 14.5],
+    startFrame: 878,
+    endFrame: 920,
+    posStart: [24.0, 3.0, 13.5],
+    posEnd: [30.5, 5.4, 14.0],
     lookStart: [28.0, 2.8, -4.0],
     lookEnd: [28.0, 2.9, -4.0],
     fovStart: 58,
     fovEnd: 55,
-    rollStart: 0.015,
-    rollEnd: 0.008,
+    whipEase: true,
   },
   {
-    id: "s12_army_orbit_sweep",
+    id: "s14_army_orbit_sweep",
     beat: "beat4_army_pullback",
-    startFrame: 945,
-    endFrame: 1050,
-    posStart: [24.0, 14.0, 38.0],
-    posEnd: [-26.0, 22.0, 44.0],
-    lookStart: [0.0, 2.6, -5.0],
-    lookEnd: [0.0, 2.8, -6.0],
-    fovStart: 64,
-    fovEnd: 68,
+    startFrame: 920,
+    endFrame: 1015,
+    posStart: [24.0, 15.0, 38.0],
+    posEnd: [-24.0, 22.0, 46.0],
+    lookStart: [0.0, 2.6, -6.0],
+    lookEnd: [0.0, 2.8, -8.0],
+    fovStart: 65,
+    fovEnd: 69,
     orbitSpec: {
-      center: [0.0, 2.6, -4.0],
+      center: [0.0, 2.6, -6.0],
       thetaStart: 0.56,
       thetaEnd: -0.62,
       radiusStart: 48.0,
       radiusEnd: 56.0,
-      yStart: 14.0,
+      yStart: 15.0,
       yEnd: 22.0,
     },
   },
   {
-    id: "s13_army_high_pullback",
+    id: "s15_army_high_pullback",
     beat: "beat4_army_pullback",
-    startFrame: 1050,
-    endFrame: 1140,
-    posStart: [-26.0, 22.0, 44.0],
-    posEnd: [0.0, 33.0, 76.0],
-    lookStart: [0.0, 2.8, -6.0],
-    lookEnd: [0.0, 2.6, -12.0],
-    fovStart: 68,
+    startFrame: 1015,
+    endFrame: 1105,
+    posStart: [-24.0, 22.0, 46.0],
+    posEnd: [0.0, 34.0, 78.0],
+    lookStart: [0.0, 2.8, -8.0],
+    lookEnd: [0.0, 2.6, -14.0],
+    fovStart: 69,
     fovEnd: 72,
   },
 
-  // BEAT 5 (1140..1530): Agni-5 Locked Pad -> Dual Ending Pose (@indiakifauj + @asifrider.12)
+  // BEAT 5 (1105..1530): Agni-5 Locked Pad INSIDE India (0, +19.5) -> Dual Hero Ending Pose
   {
-    id: "s14_agni5_locked_zoom",
+    id: "s16_agni5_locked_zoom",
     beat: "beat5_agni5_locked",
-    startFrame: 1140,
-    endFrame: 1245,
-    posStart: [-5.2, 3.3, -1.8],
-    posEnd: [0.0, 5.2, -3.2],
-    lookStart: [0.0, 4.3, -18.5],
-    lookEnd: [0.0, 4.6, -18.5],
-    fovStart: 64,
+    startFrame: 1105,
+    endFrame: 1240,
+    posStart: [-4.5, 3.6, AGNI5_POS.z + 16.5],
+    posEnd: [0.0, 5.4, AGNI5_POS.z + 15.3],
+    lookStart: [0.0, 4.5, AGNI5_POS.z],
+    lookEnd: [0.0, 4.6, AGNI5_POS.z],
+    fovStart: 62,
     fovEnd: 58,
+    whipEase: true,
   },
   {
-    id: "s15_agni5_locked_crane",
+    id: "s17_agni5_locked_crane",
     beat: "beat5_agni5_locked",
-    startFrame: 1245,
-    endFrame: 1350,
-    posStart: [0.0, 5.2, -3.2],
-    posEnd: [4.2, 7.6, -1.4],
-    lookStart: [0.0, 4.6, -18.5],
-    lookEnd: [0.0, 4.8, -18.5],
+    startFrame: 1240,
+    endFrame: 1376,
+    posStart: [0.0, 5.4, AGNI5_POS.z + 15.3],
+    posEnd: [4.2, 7.6, AGNI5_POS.z + 16.8],
+    lookStart: [0.0, 4.6, AGNI5_POS.z],
+    lookEnd: [0.0, 4.7, AGNI5_POS.z],
     fovStart: 58,
     fovEnd: 60,
   },
   {
-    id: "s16_dual_ending_cta",
+    id: "s18_dual_ending_cta",
     beat: "beat5_dual_ending",
-    startFrame: 1350,
-    endFrame: 1440,
-    posStart: [-1.1, 1.85, 13.8],
+    startFrame: 1376,
+    endFrame: 1460,
+    posStart: [-1.0, 1.85, 13.8],
     posEnd: [0.0, 1.92, 13.4],
-    lookStart: [0.0, 1.45, 5.0],
-    lookEnd: [0.0, 1.48, 4.5],
+    lookStart: [0.0, 1.48, 4.5],
+    lookEnd: [0.0, 1.5, 4.0],
     fovStart: 55,
     fovEnd: 54,
+    whipEase: true,
   },
   {
-    id: "s17_dual_ending_jai_hind",
+    id: "s19_dual_ending_jai_hind",
     beat: "beat5_dual_ending",
-    startFrame: 1440,
+    startFrame: 1460,
     endFrame: DAY8_INDIA_FRAMES,
     posStart: [0.0, 1.92, 13.4],
     posEnd: [0.75, 2.25, 14.3],
-    lookStart: [0.0, 1.48, 4.5],
-    lookEnd: [0.0, 1.56, 3.8],
+    lookStart: [0.0, 1.5, 4.0],
+    lookEnd: [0.0, 1.56, 3.6],
     fovStart: 54,
     fovEnd: 56,
   },
@@ -303,16 +344,14 @@ export interface Day8CameraState {
   roll: number;
 }
 
-// Strict clamped shake: zero during Beat 2 threat reveal & character framing so [0.08..0.92] bounds stay clean
 export function getCameraShakeOffset(frame: number): { x: number; y: number; active: boolean } {
-  // Subtle micro-impact only right at Russia arrival boom (150..185) and Agni-5 lock slam (1140..1165)
-  if (frame >= 150 && frame <= 185) {
-    const decay = 1 - (frame - 150) / 36;
-    const amp = 0.045 * decay;
+  if (frame >= 198 && frame <= 230) {
+    const decay = 1 - (frame - 198) / 33;
+    const amp = 0.04 * decay;
     return { x: Math.sin(frame * 2.8) * amp, y: Math.cos(frame * 3.4) * amp, active: true };
   }
-  if (frame >= 1140 && frame <= 1165) {
-    const decay = 1 - (frame - 1140) / 26;
+  if (frame >= 1105 && frame <= 1130) {
+    const decay = 1 - (frame - 1105) / 26;
     const amp = 0.04 * decay;
     return { x: Math.sin(frame * 3.1) * amp, y: Math.cos(frame * 3.7) * amp, active: true };
   }
@@ -385,22 +424,22 @@ export function day8Camera(frame: number): Day8CameraState {
 }
 
 // ============================================================================
-// BEAT TIMERS & ANIMATION CURVES
+// ZERO-LAG ANIMATION CURVES (ARRIVE BEFORE SPOKEN WORD)
 // ============================================================================
 
 export function getRussiaEntryProgress(frame: number): {
   visible: boolean;
-  flagRise: number; // 0..1 with spring overshoot
-  convoySlide: number; // 0..1
-  dustPlumeIntensity: number; // 0..1
+  flagRise: number; // settles completely by f=226 (before "Russia" at f=235)
+  convoySlide: number;
+  dustPlumeIntensity: number;
 } {
-  if (frame < 150) {
+  if (frame < 198) {
     return { visible: false, flagRise: 0, convoySlide: 0, dustPlumeIntensity: 0 };
   }
-  const flagU = clamp((frame - 150) / 36, 0, 1);
-  const convoyU = clamp((frame - 150) / 68, 0, 1);
+  const flagU = clamp((frame - 198) / 28, 0, 1);
+  const convoyU = clamp((frame - 198) / 42, 0, 1);
   const dustEnv =
-    frame < 150 ? 0 : frame < 210 ? clamp((frame - 150) / 18, 0, 1) : clamp(1 - (frame - 210) / 60, 0, 1);
+    frame < 222 ? clamp((frame - 198) / 14, 0, 1) : clamp(1 - (frame - 222) / 68, 0, 1);
   return {
     visible: true,
     flagRise: spring2ndOrder(flagU),
@@ -415,11 +454,11 @@ export function getTankCommanderState(frame: number): {
   rotY: number;
   trackPhase: number;
   turretYaw: number;
-  hatchOpen: number; // 0..1 with spring overshoot
-  commanderPop: number; // 0..1 with spring overshoot
-  dustTrail: number; // 0..1
+  hatchOpen: number;
+  commanderPop: number;
+  dustTrail: number;
 } {
-  if (frame < 510 || frame >= 1350) {
+  if (frame < 498 || frame >= 1376) {
     return {
       posX: HERO_TANK_REST_POS.x,
       posZ: HERO_TANK_REST_POS.z,
@@ -432,22 +471,21 @@ export function getTankCommanderState(frame: number): {
     };
   }
 
-  // Beat 3 (510..810): Tank rolls forward (510..615), turret locks toward enemy ridge (-Z),
-  // hatch opens (555..575), @asifrider.12 pops up & salutes (562..810).
-  const rollU = clamp((frame - 510) / 105, 0, 1);
+  // Tank rolls forward (498..568), hatch pops open (546..560),
+  // @asifrider.12 stands tall in full salute by f=566 (right BEFORE "Tank Commander" at f=567!)
+  const rollU = clamp((frame - 498) / 70, 0, 1);
   const rollEased = fastOutEase(rollU);
   const posX = HERO_TANK_ENTRY_START.x + (HERO_TANK_ENTRY_END.x - HERO_TANK_ENTRY_START.x) * rollEased;
   const posZ = HERO_TANK_ENTRY_START.z + (HERO_TANK_ENTRY_END.z - HERO_TANK_ENTRY_START.z) * rollEased;
   const trackPhase = rollEased * 4.5;
 
-  // Hull rotY is -0.44 rad; turretYaw rotates smoothly from +0.28 toward +0.44 (aiming straight at enemy ridge -Z!)
-  const turretU = clamp((frame - 525) / 90, 0, 1);
+  const turretU = clamp((frame - 505) / 65, 0, 1);
   const turretYaw = 0.16 + smoothEase(turretU) * 0.28;
 
-  const hatchU = clamp((frame - 555) / 20, 0, 1);
-  const popU = clamp((frame - 562) / 24, 0, 1);
+  const hatchU = clamp((frame - 546) / 14, 0, 1);
+  const popU = clamp((frame - 552) / 14, 0, 1);
   const dustTrail =
-    frame < 625 ? Math.sin(clamp((frame - 510) / 115, 0, 1) * Math.PI) : 0;
+    frame < 582 ? Math.sin(clamp((frame - 498) / 84, 0, 1) * Math.PI) : 0;
 
   return {
     posX,
@@ -455,8 +493,8 @@ export function getTankCommanderState(frame: number): {
     rotY: HERO_TANK_ENTRY_START.rotationY,
     trackPhase,
     turretYaw,
-    hatchOpen: frame >= 555 ? spring2ndOrder(hatchU) : 0,
-    commanderPop: frame >= 562 ? spring2ndOrder(popU) : 0,
+    hatchOpen: frame >= 546 ? spring2ndOrder(hatchU) : 0,
+    commanderPop: frame >= 552 ? spring2ndOrder(popU) : 0,
     dustTrail,
   };
 }
@@ -477,47 +515,46 @@ export interface Day8LightingState {
 }
 
 export function getDay8Lighting(frame: number): Day8LightingState {
-  // Beat 2 (270..510): Menacing overcast steel-red storm sky over 3-Nation Ridge
-  if (frame >= 270 && frame < 510) {
+  // Beat 2 (294..498): Menacing overcast steel-red storm sky over 3-Nation Ridge
+  if (frame >= 294 && frame < 498) {
     return {
       skyTop: "#1F2633",
       skyHorizon: "#8D524A",
       fogColor: "#4B3A3C",
-      fogNear: 75,
-      fogFar: 260,
+      fogNear: 85,
+      fogFar: 280,
       ambientIntensity: 0.72,
       sunIntensity: 2.35,
       sunColor: "#FFD7BA",
-      sunPosition: [-22, 34, -14],
+      sunPosition: [-22, 34, -22],
       rimSteelColor: "#EF4444",
       rimSteelIntensity: 2.1,
       exposure: 1.05,
     };
   }
-  // Beat 5a (1140..1350): Dramatic high-contrast tactical dusk on Agni-5 Locked Pad
-  if (frame >= 1140 && frame < 1350) {
+  // Beat 5a (1105..1376): Dramatic high-contrast tactical dusk on Agni-5 Locked Pad
+  if (frame >= 1105 && frame < 1376) {
     return {
       skyTop: "#182840",
       skyHorizon: "#7A6A58",
       fogColor: "#4D463E",
-      fogNear: 72,
-      fogFar: 250,
+      fogNear: 75,
+      fogFar: 260,
       ambientIntensity: 0.68,
       sunIntensity: 2.55,
       sunColor: "#FFE6B3",
-      sunPosition: [26, 36, 20],
+      sunPosition: [26, 36, 38],
       rimSteelColor: "#F59E0B",
       rimSteelIntensity: 1.85,
       exposure: 1.07,
     };
   }
-  // Beats 1, 3, 4, 5b: Crisp Day-2 bright sky & warm desert key light
   return {
     skyTop: "#3B6FA8",
     skyHorizon: "#C4D6E4",
     fogColor: "#B8AD99",
-    fogNear: 75,
-    fogFar: 290,
+    fogNear: 80,
+    fogFar: 310,
     ambientIntensity: 0.78,
     sunIntensity: 2.75,
     sunColor: "#FFF2D6",
@@ -536,19 +573,19 @@ export interface Day8SubtitleItem {
 }
 
 export const DAY8_SUBTITLES: readonly Day8SubtitleItem[] = [
-  { startFrame: 0, endFrame: 88, text: "DUSHMANO! AB BHAGNE KA RASTA NAHI BACHA!", emphasis: "alert" },
-  { startFrame: 90, endFrame: 150, text: "5,000 LIKES POORE! DEKHO KAUN AAYA HAI!", emphasis: "gold" },
-  { startFrame: 150, endFrame: 270, text: "RUSSIA HAMARE SAATH AA CHUKA HAI! 🇮🇳🇷🇺", emphasis: "hero" },
-  { startFrame: 270, endFrame: 390, text: "UDHAR PAKISTAN, CHINA AUR USA BHARI FAUJ LEKAR KHADE HAIN!", emphasis: "alert" },
-  { startFrame: 390, endFrame: 510, text: "PAR UNKO PATA NAHI — INDIA KABHI AKELA NAHI LADTA!", emphasis: "gold" },
-  { startFrame: 510, endFrame: 660, text: "MILO HAMARE NAYE TANK COMMANDER @asifrider.12 SE!", emphasis: "hero" },
-  { startFrame: 660, endFrame: 810, text: "SEEDHA DUSHMAN KE CAMP MEIN GHUSKAR JAWAB MILEGA!", emphasis: "alert" },
-  { startFrame: 810, endFrame: 945, text: "RUSSIA KA SAATH, BRAHMOS KI SPEED, S-400 KA SHIELD!", emphasis: "gold" },
-  { startFrame: 945, endFrame: 1140, text: "16,000+ DIGITAL JAWANON KI FAUJ — HAWA TIGHT HO CHUKI HAI!", emphasis: "hero" },
-  { startFrame: 1140, endFrame: 1245, text: "PAR ASLI TABAHI AGNI-5 ABHI LOCK HAI! 🔒", emphasis: "alert" },
-  { startFrame: 1245, endFrame: 1350, text: "25,000 JAWAN PE UNLOCK! SIRF ~9,000 AUR CHAHIYE!", emphasis: "gold" },
-  { startFrame: 1350, endFrame: 1470, text: "FOLLOW KARO + NAAM COMMENT KARO — AGLA COMMANDER TUM BANO!", emphasis: "hero" },
-  { startFrame: 1470, endFrame: DAY8_INDIA_FRAMES, text: "JAI HIND! 🇮🇳", emphasis: "gold" },
+  { startFrame: 0, endFrame: 96, text: "DUSHMANO! AB BHAGNE KA RASTA NAHI BACHA!", emphasis: "alert" },
+  { startFrame: 96, endFrame: 198, text: "5,000 LIKES POORE! DEKHO KAUN UTAR AAYA HAI!", emphasis: "gold" },
+  { startFrame: 198, endFrame: 294, text: "RUSSIA HAMARE SAATH AA CHUKA HAI! 🇮🇳🇷🇺", emphasis: "hero" },
+  { startFrame: 294, endFrame: 382, text: "UDHAR PAKISTAN, CHINA AUR USA KHADE HAIN!", emphasis: "alert" },
+  { startFrame: 382, endFrame: 498, text: "BHARI FAUJ AUR MISSILES — PAR INDIA AKELA NAHI LADTA!", emphasis: "gold" },
+  { startFrame: 498, endFrame: 675, text: "MILO HAMARE NAYE TANK COMMANDER @asifrider.12 SE!", emphasis: "hero" },
+  { startFrame: 675, endFrame: 812, text: "SEEDHA DUSHMAN KE CAMP MEIN GHUSKAR JAWAB MILEGA!", emphasis: "alert" },
+  { startFrame: 812, endFrame: 920, text: "RUSSIA KA SAATH, BRAHMOS KI SPEED, S-400 KA SHIELD!", emphasis: "gold" },
+  { startFrame: 920, endFrame: 1105, text: "16,000+ DIGITAL JAWANON KI FAUJ — HAWA TIGHT HO CHUKI HAI!", emphasis: "hero" },
+  { startFrame: 1105, endFrame: 1210, text: "PAR ASLI TABAHI AGNI-5 ABHI LOCK HAI! 🔒", emphasis: "alert" },
+  { startFrame: 1210, endFrame: 1376, text: "25,000 JAWAN PE UNLOCK! SIRF ~9,000 AUR CHAHIYE!", emphasis: "gold" },
+  { startFrame: 1376, endFrame: 1485, text: "FOLLOW KARO + NAAM COMMENT KARO — AGLA COMMANDER TUM BANO!", emphasis: "hero" },
+  { startFrame: 1485, endFrame: DAY8_INDIA_FRAMES, text: "JAI HIND! 🇮🇳", emphasis: "gold" },
 ];
 
 export function getActiveDay8Subtitle(frame: number): Day8SubtitleItem | null {
@@ -562,13 +599,12 @@ export function getRafalePose(
   frame: number,
   idx: number
 ): { visible: boolean; pos: [number, number, number]; lookAt: [number, number, number] } {
-  // Dramatic twin Rafale flyby in Beat 4 army pullback (980..1130)
-  if (frame < 980 || frame >= 1135) {
+  if (frame < 940 || frame >= 1100) {
     return { visible: false, pos: [0, 30, 0], lookAt: [0, 30, -20] };
   }
-  const u = clamp((frame - 980) / 155, 0, 1);
+  const u = clamp((frame - 940) / 160, 0, 1);
   const offset = idx === 0 ? -5.5 : 5.5;
-  const pz = 42 - u * 96;
+  const pz = 42 - u * 108;
   const py = 20 + Math.sin(u * Math.PI) * 3.5;
   return {
     visible: true,

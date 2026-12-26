@@ -1,7 +1,7 @@
 // DAY 8 ("RUSSIA ALLY + TANK COMMANDER @asifrider.12 — 51.00s") ZERO-BLUR OVERLAYS
 // STRICT RULES:
 // - ZERO backdropFilter, ZERO backdrop-filter, ZERO CSS blur() anywhere.
-// - Crisp comic-toon cards with #111111 ink borders and hard comic shadows.
+// - Zero-lag badges synced 6-12 frames ahead of every spoken cue.
 // - ALL HUD cards, counters, progress bar, subtitles & badges inside [0.08..0.92] safe zone (>= 92px X, >= 158px Y).
 
 import React from "react";
@@ -77,18 +77,18 @@ export const Day8Overlays: React.FC = () => {
   const subtitle = getActiveDay8Subtitle(frame);
 
   const pulseScale = 1 + Math.sin(frame * 0.28) * 0.025;
-  const likesPop = frame >= 90 && frame < 150 ? spring2ndOrder((frame - 90) / 14) : 1;
-  const russiaPop = frame >= 150 && frame < 270 ? spring2ndOrder((frame - 150) / 16) : 1;
-  const commanderPop = frame >= 562 && frame < 810 ? spring2ndOrder((frame - 562) / 16) : 1;
-  const lockPop = frame >= 1140 && frame < 1350 ? spring2ndOrder((frame - 1140) / 14) : 1;
+  const likesPop = frame >= 96 && frame < 198 ? spring2ndOrder((frame - 96) / 12) : 1;
+  const russiaPop = frame >= 198 && frame < 294 ? spring2ndOrder((frame - 198) / 14) : 1;
+  const commanderPop = frame >= 552 && frame < 812 ? spring2ndOrder((frame - 552) / 14) : 1;
+  const lockPop = frame >= 1105 && frame < 1376 ? spring2ndOrder((frame - 1105) / 12) : 1;
 
-  const show16kHud = frame >= 945 && frame < 1140;
-  const tickerShift = -(((Math.max(0, frame - 945)) * 9) % 3400);
+  const show16kHud = frame >= 920 && frame < 1105;
+  const tickerShift = -(((Math.max(0, frame - 920)) * 9) % 3400);
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none", fontFamily: "Impact, Arial Black, sans-serif" }}>
       {/* Beat 2 Subtle Crisp Threat Frame (zero blur) */}
-      {frame >= 270 && frame < 510 && (
+      {frame >= 294 && frame < 498 && (
         <div
           style={{
             position: "absolute",
@@ -158,7 +158,7 @@ export const Day8Overlays: React.FC = () => {
         }}
       >
         {/* BEAT 1a: Cover Hook */}
-        {frame < 90 && (
+        {frame < 96 && (
           <div
             style={{
               display: "flex",
@@ -179,8 +179,8 @@ export const Day8Overlays: React.FC = () => {
           </div>
         )}
 
-        {/* BEAT 1b: Frame 90 — "5,000 LIKES DONE!" spring overshoot pop */}
-        {frame >= 90 && frame < 150 && (
+        {/* BEAT 1b: Frame 96 — "5,000 LIKES DONE!" pops right before "5,000 likes" */}
+        {frame >= 96 && frame < 198 && (
           <div
             style={{
               padding: "14px 30px",
@@ -197,8 +197,8 @@ export const Day8Overlays: React.FC = () => {
           </div>
         )}
 
-        {/* BEAT 1c: Frame 150 — Russia Ally Entry */}
-        {frame >= 150 && frame < 270 && (
+        {/* BEAT 1c: Frame 198..294 — Russia Ally Entry */}
+        {frame >= 198 && frame < 294 && (
           <div
             style={{
               display: "flex",
@@ -221,7 +221,7 @@ export const Day8Overlays: React.FC = () => {
         )}
 
         {/* BEAT 2: Heavy 3-Nation Enemy Ridge */}
-        {frame >= 270 && frame < 510 && (
+        {frame >= 294 && frame < 498 && (
           <div
             style={{
               padding: "12px 24px",
@@ -239,14 +239,14 @@ export const Day8Overlays: React.FC = () => {
         )}
 
         {/* BEAT 3: Tank Commander @asifrider.12 Hero Entry */}
-        {frame >= 510 && frame < 810 && (
+        {frame >= 498 && frame < 812 && (
           <div
             style={{
               display: "flex",
               alignItems: "center",
               gap: 12,
               padding: "11px 22px",
-              transform: `scale(${frame >= 562 ? commanderPop : pulseScale})`,
+              transform: `scale(${frame >= 552 ? commanderPop : pulseScale})`,
               ...cardStyle("#FFFFFF", "#111111"),
               color: "#111111",
               fontSize: 29,
@@ -257,14 +257,35 @@ export const Day8Overlays: React.FC = () => {
           >
             <TirangaSvg width={40} height={26} />
             <span>
-              {frame >= 562
+              {frame >= 552
                 ? "TANK COMMANDER: @asifrider.12"
                 : "ARJUN MBT ADVANCING..."}
             </span>
           </div>
         )}
 
-        {/* BEAT 4a: BrahMos Isolated */}
+        {/* BEAT 4a: Russia Ka Saath */}
+        {shot.beat === "beat4_russia_ally" && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              padding: "12px 24px",
+              transform: `scale(${pulseScale})`,
+              ...cardStyle("#0F172A", "#38BDF8"),
+              color: "#FFFFFF",
+              fontSize: 33,
+              fontWeight: 900,
+              letterSpacing: 1.2,
+            }}
+          >
+            <RussiaFlagSvg />
+            <span>RUSSIA KA SAATH!</span>
+          </div>
+        )}
+
+        {/* BEAT 4b: BrahMos Isolated */}
         {shot.beat === "beat4_brahmos" && (
           <div
             style={{
@@ -281,7 +302,7 @@ export const Day8Overlays: React.FC = () => {
           </div>
         )}
 
-        {/* BEAT 4b: S-400 Isolated */}
+        {/* BEAT 4c: S-400 Isolated */}
         {shot.beat === "beat4_s400" && (
           <div
             style={{
@@ -298,7 +319,7 @@ export const Day8Overlays: React.FC = () => {
           </div>
         )}
 
-        {/* BEAT 4c: 16,000+ JOINED HUD Counter + Live Followers Strip */}
+        {/* BEAT 4d: 16,000+ JOINED HUD Counter + Live Followers Strip */}
         {show16kHud && (
           <div
             style={{
@@ -363,7 +384,7 @@ export const Day8Overlays: React.FC = () => {
         )}
 
         {/* BEAT 5a: Agni-5 Locked + 16,000+ / 25,000 Digital Jawan Progress Bar */}
-        {frame >= 1140 && frame < 1350 && (
+        {frame >= 1105 && frame < 1376 && (
           <div
             style={{
               width: "100%",
@@ -452,7 +473,7 @@ export const Day8Overlays: React.FC = () => {
         )}
 
         {/* BEAT 5b: Ending Dual Hero Pose CTA */}
-        {frame >= 1350 && (
+        {frame >= 1376 && (
           <div
             style={{
               display: "flex",
@@ -465,15 +486,15 @@ export const Day8Overlays: React.FC = () => {
               style={{
                 padding: "12px 26px",
                 transform: `scale(${pulseScale})`,
-                ...cardStyle(frame >= 1470 ? "#FF9933" : "#DC2626", "#FFD700"),
-                color: frame >= 1470 ? "#111111" : "#FFFFFF",
-                fontSize: frame >= 1470 ? 42 : 30,
+                ...cardStyle(frame >= 1485 ? "#FF9933" : "#DC2626", "#FFD700"),
+                color: frame >= 1485 ? "#111111" : "#FFFFFF",
+                fontSize: frame >= 1485 ? 42 : 30,
                 fontWeight: 900,
                 letterSpacing: 1.4,
                 textAlign: "center",
               }}
             >
-              {frame >= 1470 ? "JAI HIND! 🇮🇳" : "FOLLOW KARO • AGLA COMMANDER TUM!"}
+              {frame >= 1485 ? "JAI HIND! 🇮🇳" : "FOLLOW KARO • AGLA COMMANDER TUM!"}
             </div>
           </div>
         )}
