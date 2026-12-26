@@ -154,11 +154,24 @@ function runChecks(): void {
   );
   assert.equal(COMMANDER_HANDLE, "asifrider.12");
 
-  // 4. Agni-5 INSIDE India's camp (z = +18..+22), Zero Flags Between Camera & Agni-5
+  // 4. Agni-5 INSIDE India's camp (z = +18..+22), Zero Flags & No Beat 1 Pullback Clip
   assert.ok(
     AGNI5_POS.z >= 18.0 && AGNI5_POS.z <= 22.0,
     `Agni-5 z=${AGNI5_POS.z} must be inside India's camp [18..22]`
   );
+  for (let f = 0; f < 294; f += 5) {
+    assert.ok(
+      day8Camera(f).position[2] < AGNI5_POS.z - 2.5,
+      `Beat 1 camera z=${day8Camera(f).position[2].toFixed(2)} too close to Agni-5 at f=${f}`
+    );
+  }
+  for (let f = 498; f < 812; f += 5) {
+    const c = day8Camera(f);
+    assert.ok(
+      c.position[1] > c.lookAt[1] + 1.0,
+      `Beat 3 camera pitch tilted upward at f=${f}: camY=${c.position[1].toFixed(2)}, lookY=${c.lookAt[1].toFixed(2)}`
+    );
+  }
   assert.ok(Math.abs(INDIA_FLAGS[0].x) >= 10.0, "Indian main flag must flank >= 10m");
   assert.ok(Math.abs(RUSSIA_FLAG.x) >= 10.0, "Russian flag must flank >= 10m");
   for (const nf of [INDIA_FLAGS[0], RUSSIA_FLAG]) {
@@ -274,16 +287,16 @@ function runChecks(): void {
     [226, 255, 290]
   );
 
-  // Beat 2: 3-Nation Enemy Ridge (z = -52..-67)
-  assertInSafeBounds("Beat2_Pakistan", [[-19.0, 0.5, -55.5], [-19.0, 8.6, -65.5]], [300, 325]);
-  assertInSafeBounds("Beat2_China", [[0.0, 0.5, -55.5], [0.0, 8.8, -65.5]], [336, 350]);
-  assertInSafeBounds("Beat2_USA", [[19.0, 0.5, -55.5], [19.0, 8.6, -65.5]], [360, 378]);
+  // Beat 2: 3-Nation Enemy Ridge (flat elevated plateau z = -48..-60)
+  assertInSafeBounds("Beat2_Pakistan", [[-19.0, 2.8, -51.5], [-19.0, 11.2, -59.5]], [300, 325]);
+  assertInSafeBounds("Beat2_China", [[0.0, 2.8, -51.5], [0.0, 11.4, -59.5]], [336, 350]);
+  assertInSafeBounds("Beat2_USA", [[19.0, 2.8, -51.5], [19.0, 11.2, -59.5]], [360, 378]);
   assertInSafeBounds(
     "Beat2_WideAll3Nations",
     [
-      [-22.0, 2.0, -56.0],
-      [0.0, 8.8, -65.5],
-      [22.0, 2.0, -56.0],
+      [-22.0, 3.0, -52.0],
+      [0.0, 11.4, -59.5],
+      [22.0, 3.0, -52.0],
     ],
     [495]
   );

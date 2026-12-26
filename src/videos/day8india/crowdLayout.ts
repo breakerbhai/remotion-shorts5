@@ -42,7 +42,25 @@ export const AGNI5_POS = { x: 0.0, z: 19.5 };
 export const INDIA_WATCHTOWER_POS = { x: -32.0, z: -12.0 };
 
 export const BORDER_FENCE_INDIA_Z = -26.5;
-export const BORDER_FENCE_ENEMY_Z = -48.5;
+export const BORDER_FENCE_ENEMY_Z = -45.5;
+
+export function getDay8GroundHeight(x: number, z: number): number {
+  const base = getBattlefieldGroundHeight(x, z);
+  if (z >= -30) return base;
+  // Smooth blend from India/No-Man's-Land plain (z=-30..-44) up to flat elevated enemy plateau (z=-47..-62, y=2.6m)
+  // and back down behind z=-64 so distant mountains at z <= -102m sit cleanly behind clear sky.
+  const tFlatIn = Math.max(0, Math.min(1, (-z - 30) / 14));
+  const plainH = base * (1 - tFlatIn) + 0.35 * tFlatIn;
+  if (z >= -44) return plainH;
+  if (z >= -47.5) {
+    const ramp = (-z - 44) / 3.5;
+    const s = ramp * ramp * (3 - 2 * ramp);
+    return 0.35 + s * (2.6 - 0.35);
+  }
+  if (z >= -63.0) return 2.6;
+  const down = Math.max(0, Math.min(1, (-z - 63.0) / 12.0));
+  return 2.6 * (1 - down);
+}
 
 export type Day8Country = "india" | "russia" | "pakistan" | "china" | "usa";
 
@@ -267,32 +285,32 @@ function buildRussiaAllySoldiers(): DetailedSoldierSlot[] {
   }));
 }
 
-// Heavy 3-Nation Enemy Ridge (moved back to z = -52..-68 for wide No Man's Land)
+// Heavy 3-Nation Enemy Ridge on flat elevated plateau (z = -48m..-60m, y = 2.6m)
 function buildEnemyFrontSoldiers(): DetailedSoldierSlot[] {
   const defs: Array<[string, SoldierFaction, number, number, SoldierLoadout, SoldierPose]> = [
     // Pakistan Left (-19)
-    ["pak_f1", "pakistan", -24.5, -52.5, "rifle", "ready"],
-    ["pak_f2", "pakistan", -22.0, -52.0, "shield_grenade", "ready"],
-    ["pak_f3", "pakistan", -19.5, -51.8, "flag", "laugh"],
-    ["pak_f4", "pakistan", -17.0, -52.0, "rifle", "point"],
-    ["pak_f5", "pakistan", -14.5, -52.5, "shield_grenade", "ready"],
-    ["pak_f6", "pakistan", -12.0, -53.0, "rifle", "ready"],
+    ["pak_f1", "pakistan", -24.5, -49.2, "rifle", "ready"],
+    ["pak_f2", "pakistan", -22.0, -48.7, "shield_grenade", "ready"],
+    ["pak_f3", "pakistan", -19.5, -48.5, "flag", "laugh"],
+    ["pak_f4", "pakistan", -17.0, -48.7, "rifle", "point"],
+    ["pak_f5", "pakistan", -14.5, -49.2, "shield_grenade", "ready"],
+    ["pak_f6", "pakistan", -12.0, -49.6, "rifle", "ready"],
 
     // China Center (0)
-    ["chn_f1", "china", -6.2, -52.5, "rifle", "ready"],
-    ["chn_f2", "china", -3.7, -52.0, "flag", "ready"],
-    ["chn_f3", "china", -1.2, -51.8, "shield_grenade", "ready"],
-    ["chn_f4", "china", 1.3, -51.8, "rifle", "ready"],
-    ["chn_f5", "china", 3.8, -52.0, "flag", "ready"],
-    ["chn_f6", "china", 6.3, -52.5, "rifle", "march"],
+    ["chn_f1", "china", -6.2, -49.2, "rifle", "ready"],
+    ["chn_f2", "china", -3.7, -48.7, "flag", "ready"],
+    ["chn_f3", "china", -1.2, -48.5, "shield_grenade", "ready"],
+    ["chn_f4", "china", 1.3, -48.5, "rifle", "ready"],
+    ["chn_f5", "china", 3.8, -48.7, "flag", "ready"],
+    ["chn_f6", "china", 6.3, -49.2, "rifle", "march"],
 
     // USA Right (+19)
-    ["usa_f1", "usa", 12.0, -53.0, "rifle", "ready"],
-    ["usa_f2", "usa", 14.5, -52.5, "shield_grenade", "ready"],
-    ["usa_f3", "usa", 17.0, -52.0, "flag", "ready"],
-    ["usa_f4", "usa", 19.5, -51.8, "rifle", "point"],
-    ["usa_f5", "usa", 22.0, -52.0, "shield_grenade", "ready"],
-    ["usa_f6", "usa", 24.5, -52.5, "rifle", "march"],
+    ["usa_f1", "usa", 12.0, -49.6, "rifle", "ready"],
+    ["usa_f2", "usa", 14.5, -49.2, "shield_grenade", "ready"],
+    ["usa_f3", "usa", 17.0, -48.7, "flag", "ready"],
+    ["usa_f4", "usa", 19.5, -48.5, "rifle", "point"],
+    ["usa_f5", "usa", 22.0, -48.7, "shield_grenade", "ready"],
+    ["usa_f6", "usa", 24.5, -49.2, "rifle", "march"],
   ];
 
   return defs.map(([id, faction, x, z, loadout, pose], idx) => ({
@@ -301,7 +319,7 @@ function buildEnemyFrontSoldiers(): DetailedSoldierSlot[] {
     role: "enemy_army",
     faction,
     x,
-    y: getBattlefieldGroundHeight(x, z),
+    y: getDay8GroundHeight(x, z),
     z,
     loadout,
     pose,
@@ -414,7 +432,7 @@ function buildMassiveIndiaSquadRankSlots(): SquadRankSlot[] {
   return out;
 }
 
-// Dense Instanced Enemy Ridge Formations (z = -55..-66.5)
+// Dense Instanced Enemy Ridge Formations (z = -51..-58.5 on flat plateau)
 function buildEnemyInstancedSoldiers(): InstancedSoldierSlot[] {
   const out: InstancedSoldierSlot[] = [];
   const zones: Array<{ faction: "pakistan" | "china" | "usa"; cx: number }> = [
@@ -428,12 +446,12 @@ function buildEnemyInstancedSoldiers(): InstancedSoldierSlot[] {
     for (let row = 0; row < 12 && added < 180; row++) {
       for (let col = 0; col < 15 && added < 180; col++) {
         const rx = zDef.cx + (col - 7) * 1.08 + (seeded(idx, 31) - 0.5) * 0.25;
-        const rz = -55.0 - row * 0.95 + (seeded(idx, 32) - 0.5) * 0.25;
+        const rz = -50.8 - row * 0.72 + (seeded(idx, 32) - 0.5) * 0.2;
         idx++;
         added++;
         out.push({
           x: rx,
-          y: getBattlefieldGroundHeight(rx, rz),
+          y: getDay8GroundHeight(rx, rz),
           z: rz,
           variant: idx % 4,
           scale: 0.98,
@@ -498,8 +516,8 @@ export const ENEMY_RIDGE_FLAGS: readonly NationalFlagSlot[] = [
     country: "pakistan",
     side: "enemy",
     x: -19.0,
-    y: getBattlefieldGroundHeight(-19.0, -65.5),
-    z: -65.5,
+    y: getDay8GroundHeight(-19.0, -59.5),
+    z: -59.5,
     poleHeight: 8.8,
     flagWidth: 5.2,
     flagHeight: 3.25,
@@ -509,8 +527,8 @@ export const ENEMY_RIDGE_FLAGS: readonly NationalFlagSlot[] = [
     country: "china",
     side: "enemy",
     x: 0.0,
-    y: getBattlefieldGroundHeight(0.0, -65.5),
-    z: -65.5,
+    y: getDay8GroundHeight(0.0, -59.5),
+    z: -59.5,
     poleHeight: 9.0,
     flagWidth: 5.4,
     flagHeight: 3.35,
@@ -520,8 +538,8 @@ export const ENEMY_RIDGE_FLAGS: readonly NationalFlagSlot[] = [
     country: "usa",
     side: "enemy",
     x: 19.0,
-    y: getBattlefieldGroundHeight(19.0, -65.5),
-    z: -65.5,
+    y: getDay8GroundHeight(19.0, -59.5),
+    z: -59.5,
     poleHeight: 8.8,
     flagWidth: 5.2,
     flagHeight: 3.25,
@@ -534,55 +552,55 @@ export const NATIONAL_FLAGS: readonly NationalFlagSlot[] = [
   ...ENEMY_RIDGE_FLAGS,
 ];
 
-// Heavy 3-Nation Enemy Ridge Hardware (z = -55.5..-65.5)
+// Heavy 3-Nation Enemy Ridge Hardware on flat elevated ridge (z = -51.5..-59.5, y = 2.6m)
 export const ENEMY_ZONES: readonly EnemyZoneSpec[] = [
   {
     country: "pakistan",
     centerX: -19.0,
     flagX: -19.0,
-    flagZ: -65.5,
+    flagZ: -59.5,
     tanks: [
-      { x: -24.2, z: -56.2, rotY: 0.18, unit: "PAK-01" },
-      { x: -19.0, z: -55.5, rotY: 0.14, unit: "PAK-02" },
-      { x: -13.8, z: -56.2, rotY: 0.10, unit: "PAK-03" },
+      { x: -24.2, z: -52.2, rotY: 0.18, unit: "PAK-01" },
+      { x: -19.0, z: -51.5, rotY: 0.14, unit: "PAK-02" },
+      { x: -13.8, z: -52.2, rotY: 0.10, unit: "PAK-03" },
     ],
     launchers: [
-      { x: -22.5, z: -61.5, rotY: 0.16 },
-      { x: -15.5, z: -61.5, rotY: 0.10 },
+      { x: -22.5, z: -56.8, rotY: 0.16 },
+      { x: -15.5, z: -56.8, rotY: 0.10 },
     ],
-    smokeCenter: { x: -19.0, z: -60.5 },
+    smokeCenter: { x: -19.0, z: -55.8 },
   },
   {
     country: "china",
     centerX: 0.0,
     flagX: 0.0,
-    flagZ: -65.5,
+    flagZ: -59.5,
     tanks: [
-      { x: -5.4, z: -56.2, rotY: 0.05, unit: "CHN-01" },
-      { x: 0.0, z: -55.5, rotY: 0.0, unit: "CHN-02" },
-      { x: 5.4, z: -56.2, rotY: -0.05, unit: "CHN-03" },
+      { x: -5.4, z: -52.2, rotY: 0.05, unit: "CHN-01" },
+      { x: 0.0, z: -51.5, rotY: 0.0, unit: "CHN-02" },
+      { x: 5.4, z: -52.2, rotY: -0.05, unit: "CHN-03" },
     ],
     launchers: [
-      { x: -3.6, z: -61.5, rotY: 0.04 },
-      { x: 3.6, z: -61.5, rotY: -0.04 },
+      { x: -3.6, z: -56.8, rotY: 0.04 },
+      { x: 3.6, z: -56.8, rotY: -0.04 },
     ],
-    smokeCenter: { x: 0.0, z: -60.5 },
+    smokeCenter: { x: 0.0, z: -55.8 },
   },
   {
     country: "usa",
     centerX: 19.0,
     flagX: 19.0,
-    flagZ: -65.5,
+    flagZ: -59.5,
     tanks: [
-      { x: 13.8, z: -56.2, rotY: -0.10, unit: "USA-01" },
-      { x: 19.0, z: -55.5, rotY: -0.14, unit: "USA-02" },
-      { x: 24.2, z: -56.2, rotY: -0.18, unit: "USA-03" },
+      { x: 13.8, z: -52.2, rotY: -0.10, unit: "USA-01" },
+      { x: 19.0, z: -51.5, rotY: -0.14, unit: "USA-02" },
+      { x: 24.2, z: -52.2, rotY: -0.18, unit: "USA-03" },
     ],
     launchers: [
-      { x: 15.5, z: -61.5, rotY: -0.10 },
-      { x: 22.5, z: -61.5, rotY: -0.16 },
+      { x: 15.5, z: -56.8, rotY: -0.10 },
+      { x: 22.5, z: -56.8, rotY: -0.16 },
     ],
-    smokeCenter: { x: 19.0, z: -60.5 },
+    smokeCenter: { x: 19.0, z: -55.8 },
   },
 ];
 

@@ -38,9 +38,9 @@ import {
   ENEMY_INSTANCED_SOLDIERS,
   INDIA_INSTANCED_SOLDIERS,
   INDIA_SQUAD_RANKS,
+  getDay8GroundHeight,
   type Day8Country,
 } from "./crowdLayout";
-import { getBattlefieldGroundHeight } from "../../kit/military";
 
 export {
   createAmmoCrateStack,
@@ -850,7 +850,7 @@ export function createNoMansLandBarricades(): THREE.Group {
 
   for (const fenceZ of [BORDER_FENCE_INDIA_Z, BORDER_FENCE_ENEMY_Z]) {
     for (let x = -42; x <= 42; x += 6) {
-      const gy = getBattlefieldGroundHeight(x, fenceZ);
+      const gy = getDay8GroundHeight(x, fenceZ);
       addInkMesh(group, postGeo, steelMat, inkLine, [x, gy + 0.75, fenceZ]);
       if (x % 12 === 0) {
         addInkMesh(group, new THREE.BoxGeometry(0.75, 0.42, 0.12), hazardMat, inkLine, [
@@ -860,18 +860,64 @@ export function createNoMansLandBarricades(): THREE.Group {
         ]);
       }
       if (x < 42) {
-        const midY = getBattlefieldGroundHeight(x + 3, fenceZ);
+        const midY = getDay8GroundHeight(x + 3, fenceZ);
         addInkMesh(group, railGeo, wireMat, inkLine, [x + 3, midY + 0.55, fenceZ]);
         addInkMesh(group, railGeo, wireMat, inkLine, [x + 3, midY + 1.05, fenceZ]);
       }
       // Steel Czech hedgehog anti-tank trap every 6m
       const hx = x + 3;
       const hz = fenceZ + (fenceZ === BORDER_FENCE_INDIA_Z ? -1.4 : 1.4);
-      const hy = getBattlefieldGroundHeight(hx, hz) + 0.55;
+      const hy = getDay8GroundHeight(hx, hz) + 0.55;
       addInkMesh(group, beamGeo, steelMat, inkLine, [hx, hy, hz], [0.55, 0.35, 0.7]);
       addInkMesh(group, beamGeo, steelMat, inkLine, [hx, hy, hz], [-0.55, -0.35, -0.7]);
     }
   }
+
+  return group;
+}
+
+// ============================================================================
+// 4C. DISTANT HORIZON MOUNTAIN RANGES PUSHED BACK TO z <= -102m
+// ============================================================================
+export function createDistantMountainHorizon(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "DistantHorizonMountains";
+
+  const makeRidge = (
+    width: number,
+    depth: number,
+    maxHeight: number,
+    seed: number,
+    colorHex: string,
+    posZ: number
+  ) => {
+    const geo = new THREE.PlaneGeometry(width, depth, 72, 12);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i);
+      const pz = pos.getZ(i);
+      const zEnv = Math.cos(clamp(pz / (depth * 0.5), -1, 1) * Math.PI * 0.5);
+      const n1 = Math.abs(Math.sin(px * 0.032 + seed * 1.7));
+      const n2 = Math.abs(Math.cos(px * 0.075 - seed * 2.3)) * 0.45;
+      pos.setY(i, Math.max(0, zEnv * (0.28 + n1 * 0.55 + n2 * 0.35) * maxHeight));
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(colorHex),
+      roughness: 0.97,
+      metalness: 0.01,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(0, -0.8, posZ);
+    m.receiveShadow = false;
+    group.add(m);
+  };
+
+  // Strictly pushed back to z <= -102m so z = -48..-60m Enemy Ridge has pure sky behind it!
+  makeRidge(280, 22, 13.5, 11, "#6C6D77", -104);
+  makeRidge(340, 28, 19.5, 29, "#898E99", -136);
 
   return group;
 }

@@ -42,6 +42,7 @@ import {
   RUSSIA_ALLY_SOLDIERS,
   RUSSIA_FLAG,
   S400_POS,
+  getDay8GroundHeight,
   type DetailedSoldierSlot,
 } from "./crowdLayout";
 import {
@@ -62,6 +63,7 @@ import {
   createCampWatchtower,
   createDay8WavingFlag,
   createDesertDustParticles,
+  createDistantMountainHorizon,
   createEnemyHeavyMissileLauncher,
   createEnemyRidgeInstancedCrowd,
   createEnemyRidgeSmokeClouds,
@@ -107,18 +109,28 @@ export const Day8World: React.FC = () => {
       showWatchtower: false,
       showTiranga: false,
       showOutpostTents: false,
+      showTerrain: false,
+      showMountains: false,
       inkOutlines: true,
-      dustIntensity: 0.4,
+      dustIntensity: 0,
     });
+    battlefield.dustVeils.forEach((v) => {
+      v.visible = false;
+    });
+    for (const child of battlefield.group.children) {
+      if (child.position.z < -30) {
+        child.visible = false;
+      }
+    }
 
-    const extGeo = new THREE.PlaneGeometry(360, 360, 96, 96);
+    const extGeo = new THREE.PlaneGeometry(380, 380, 112, 112);
     extGeo.rotateX(-Math.PI / 2);
-    extGeo.translate(0, -0.02, -8);
+    extGeo.translate(0, -0.02, -16);
     const extPos = extGeo.getAttribute("position");
     for (let i = 0; i < extPos.count; i++) {
       const px = extPos.getX(i);
       const pz = extPos.getZ(i);
-      extPos.setY(i, getBattlefieldGroundHeight(px, pz) - 0.015);
+      extPos.setY(i, getDay8GroundHeight(px, pz) - 0.015);
     }
     extPos.needsUpdate = true;
     extGeo.computeVertexNormals();
@@ -134,6 +146,8 @@ export const Day8World: React.FC = () => {
     });
     const extGround = new THREE.Mesh(extGeo, extGroundMat);
     extGround.receiveShadow = true;
+
+    const distantMountains = createDistantMountainHorizon();
 
     const expandedSkyGeo = new THREE.SphereGeometry(340, 32, 20);
     const expandedSkyMat = new THREE.MeshBasicMaterial({
@@ -252,7 +266,7 @@ export const Day8World: React.FC = () => {
           showTiranga: false,
           camoColors: camo,
           headlightsOn: true,
-          position: [tk.x, getBattlefieldGroundHeight(tk.x, tk.z), tk.z],
+          position: [tk.x, getDay8GroundHeight(tk.x, tk.z), tk.z],
           rotationY: tk.rotY,
           scale: 0.9,
           inkOutlines: true,
@@ -264,7 +278,7 @@ export const Day8World: React.FC = () => {
         const launcher = createEnemyHeavyMissileLauncher(ez.country);
         launcher.position.set(
           ln.x,
-          getBattlefieldGroundHeight(ln.x, ln.z),
+          getDay8GroundHeight(ln.x, ln.z),
           ln.z
         );
         launcher.rotation.y = ln.rotY;
@@ -279,6 +293,7 @@ export const Day8World: React.FC = () => {
     const enemySmokeClouds: EnemySmokeCloudsHandle = createEnemyRidgeSmokeClouds(
       ENEMY_ZONES.map((z) => z.smokeCenter)
     );
+    enemySmokeClouds.group.position.y = 2.4;
 
     const brahmos: BrahMosHandle = createBrahMosLauncher();
     brahmos.group.position.set(
@@ -379,6 +394,7 @@ export const Day8World: React.FC = () => {
       extGeo,
       extGroundMat,
       extGround,
+      distantMountains,
       expandedSkyGeo,
       expandedSkyMat,
       expandedSky,
@@ -534,10 +550,15 @@ export const Day8World: React.FC = () => {
       tankState.dustTrail
     );
 
-    // Weapon Pads
+    // Weapon Pads (hide Agni-5 during Beat 1/2/3/5b so it NEVER clips during Beat 1 pullback;
+    // show full unclipped Agni-5 in Beat 4 pullback & Beat 5a!)
     worldObjects.brahmos.update(frame, frame >= 842 && frame < 878);
     worldObjects.s400.update(frame, frame >= 878 && frame < 920);
-    worldObjects.agni5.update(frame, frame >= 1105 && frame < 1376);
+    const showAgni5Pad = frame >= 920 && frame < 1376;
+    worldObjects.agni5.group.visible = showAgni5Pad;
+    if (showAgni5Pad) {
+      worldObjects.agni5.update(frame, frame >= 1105 && frame < 1376);
+    }
     worldObjects.campRadars.forEach((r) => r.update(timeSec));
 
     // Heavy 3-Nation Enemy Ridge (hidden in Beat 1, revealed right at whip-pan f >= 292)
@@ -772,6 +793,7 @@ export const Day8World: React.FC = () => {
       : []),
     React.createElement("primitive", { object: worldObjects.expandedSky }),
     React.createElement("primitive", { object: worldObjects.extGround }),
+    React.createElement("primitive", { object: worldObjects.distantMountains }),
     React.createElement("primitive", { object: worldObjects.battlefield.group }),
     React.createElement("primitive", { object: worldObjects.campGroundDetails }),
     React.createElement("primitive", { object: worldObjects.borderBarricades }),
