@@ -1,11 +1,9 @@
 // DAY 8 ("RUSSIA ALLY + TANK COMMANDER @asifrider.12 — 51.00s") BATTLEFIELD & ARMY LAYOUT
-// - 48 articulated named foreground Indian soldiers (real followers.json handles, zero duplicates, >= 2.35m spacing)
-// - Hero @indiakifauj + Tank Commander @asifrider.12
-// - 16,000+ Digital Army visual density behind foreground (2,500 single + 2,400 x 6-soldier ranks = 16,900+ soldiers)
-// - Russian Ally entry on right flank (Flag, Armored Convoy, Russian S-400/T-90, Russian escorts)
-// - Heavy 3-Nation Enemy Ridge (z = -36m..-48m): Pakistan (-19), China (0), USA (+19), each with
-//   large waving flag, 3 heavy tanks, 2 raised TEL missile launchers, 6 articulated front soldiers + dense instanced ranks
-// - Wide Weapon Isolation (>= 28m): BrahMos (-28,-4), S-400 (+28,-4), Agni-5 Locked Pad (0,-18.5)
+// - Agni-5 Pad moved WELL INSIDE India's camp (z = +19.5m) with ZERO flag overlap.
+// - Indian & Russian flags flanking wide sides (|x| >= 10.2m, z = -22.0m) clear of Beat 3 commander & Beat 5 Agni-5.
+// - Widened No Man's Land buffer (z = -24m..-52m = 28m wide border gap, +23m wider) with border barricades/fencing.
+// - 3-Nation Enemy Ridge moved back to z = -52m..-68m (Pakistan -19, China 0, USA +19).
+// - 48 articulated named foreground Indian soldiers (followers.json, >= 2.35m spacing) + 16,900+ visual army.
 
 import followersRaw from "../../data/followers.json";
 import { getBattlefieldGroundHeight } from "../../kit/military";
@@ -17,7 +15,7 @@ export const HERO_ENDING_POS = { x: -1.05, z: 6.4 };
 export const COMMANDER_ENDING_POS = { x: 1.05, z: 6.4 };
 export const COMMANDER_HANDLE = "asifrider.12";
 
-// Hero Main Battle Tank (driven forward in Beat 3 frames 510..810)
+// Hero Main Battle Tank (driven forward in Beat 3 frames 498..812)
 export const HERO_TANK_REST_POS = {
   x: -4.2,
   z: 0.2,
@@ -26,22 +24,25 @@ export const HERO_TANK_REST_POS = {
 };
 
 export const HERO_TANK_ENTRY_START = {
-  x: -2.2,
-  z: 4.4,
+  x: -1.8,
+  z: 4.2,
   rotationY: -0.44,
 };
 
 export const HERO_TANK_ENTRY_END = {
-  x: -0.4,
-  z: 0.9,
+  x: -0.35,
+  z: 0.85,
   rotationY: -0.44,
 };
 
-// Wide Weapon Isolation (>= 28m horizontal separation)
+// Wide Weapon Isolation: BrahMos (-28,-4), S-400 (+28,-4), and Agni-5 INSIDE India's camp (0, +19.5)
 export const BRAHMOS_POS = { x: -28.0, z: -4.0 };
 export const S400_POS = { x: 28.0, z: -4.0 };
-export const AGNI5_POS = { x: 0.0, z: -18.5 };
+export const AGNI5_POS = { x: 0.0, z: 19.5 };
 export const INDIA_WATCHTOWER_POS = { x: -32.0, z: -12.0 };
+
+export const BORDER_FENCE_INDIA_Z = -26.5;
+export const BORDER_FENCE_ENEMY_Z = -48.5;
 
 export type Day8Country = "india" | "russia" | "pakistan" | "china" | "usa";
 
@@ -140,7 +141,7 @@ function seeded(i: number, salt: number): number {
   return x - Math.floor(x);
 }
 
-// 48 Articulated Named Foreground Followers + Hero @indiakifauj (all >= 2.35m apart)
+// 48 Articulated Named Foreground Followers + Hero @indiakifauj (clear of tank & Agni-5 camera lanes)
 function buildForegroundIndiaSoldiers(): DetailedSoldierSlot[] {
   const slots: DetailedSoldierSlot[] = [];
 
@@ -159,35 +160,35 @@ function buildForegroundIndiaSoldiers(): DetailedSoldierSlot[] {
     blinkSeed: 3,
   });
 
-  // 48 articulated Indian follower soldiers across center foreground, wings, and weapon guards
+  // 48 articulated Indian follower soldiers (>= 2.35m spacing, leaving Beat 3 center tank lane clean)
   const coords: Array<[number, number, SoldierLoadout, SoldierPose]> = [
-    // Foreground flanks immediately visible behind Hero in Beat 1 & Beat 4 (16 soldiers)
-    [-2.5, 4.9, "flag", "ready"],
-    [2.5, 4.9, "rifle", "ready"],
-    [-5.0, 4.6, "rifle", "ready"],
-    [5.0, 4.6, "flag", "ready"],
-    [-1.35, 2.8, "shield_grenade", "ready"],
-    [1.35, 2.8, "rifle", "ready"],
-    [-4.1, 2.4, "rifle", "march"],
-    [4.1, 2.4, "shield_grenade", "ready"],
-    [-6.6, 2.2, "flag", "ready"],
-    [6.6, 2.2, "rifle", "ready"],
-    [-1.2, 0.2, "rifle", "salute"],
-    [1.5, 0.2, "flag", "ready"],
-    [-6.8, -0.5, "shield_grenade", "ready"],
-    [6.8, -0.5, "rifle", "ready"],
+    // Foreground flanks behind Hero (16 soldiers, |x| >= 3.2 in z = -3..+5 so tank lane stays unobstructed)
+    [-3.2, 4.9, "flag", "ready"],
+    [3.2, 4.9, "rifle", "ready"],
+    [-5.8, 4.6, "rifle", "ready"],
+    [5.8, 4.6, "flag", "ready"],
+    [-4.2, 2.2, "shield_grenade", "ready"],
+    [4.2, 2.2, "rifle", "ready"],
+    [-6.8, 2.0, "flag", "ready"],
+    [6.8, 2.0, "shield_grenade", "ready"],
+    [-5.2, -0.6, "rifle", "march"],
+    [5.2, -0.6, "flag", "ready"],
+    [-7.8, -0.6, "shield_grenade", "ready"],
+    [7.8, -0.6, "rifle", "ready"],
     [-4.4, -4.6, "rifle", "salute"],
     [5.4, -4.2, "flag", "ready"],
-
-    // Mid-center line behind flags (8 soldiers)
     [-2.0, -5.6, "shield_grenade", "ready"],
     [0.6, -5.6, "rifle", "ready"],
+
+    // Forward Defense Line overlooking No Man's Land (z = -6..-14, 8 soldiers)
     [3.2, -5.6, "rifle", "salute"],
-    [-5.8, -7.8, "flag", "ready"],
-    [-2.8, -8.2, "rifle", "ready"],
-    [0.2, -8.2, "shield_grenade", "ready"],
-    [3.2, -8.2, "flag", "ready"],
-    [6.0, -7.8, "rifle", "march"],
+    [-5.8, -8.2, "flag", "ready"],
+    [-2.8, -8.6, "rifle", "ready"],
+    [0.2, -8.6, "shield_grenade", "ready"],
+    [3.2, -8.6, "flag", "ready"],
+    [6.0, -8.2, "rifle", "march"],
+    [-4.5, -14.2, "rifle", "ready"],
+    [4.5, -14.2, "flag", "ready"],
 
     // BrahMos Left Wing Guard Squad around (-28, -4) (8 soldiers)
     [-31.2, -1.0, "rifle", "ready"],
@@ -209,15 +210,15 @@ function buildForegroundIndiaSoldiers(): DetailedSoldierSlot[] {
     [28.0, -8.4, "rifle", "salute"],
     [31.2, -7.4, "rifle", "ready"],
 
-    // Agni-5 Guard Squad around (0, -18.5) (8 soldiers)
-    [-5.4, -14.6, "rifle", "ready"],
-    [-2.0, -14.0, "flag", "ready"],
-    [2.0, -14.0, "shield_grenade", "ready"],
-    [5.4, -14.6, "rifle", "salute"],
-    [-5.6, -18.4, "shield_grenade", "ready"],
-    [5.6, -18.4, "flag", "ready"],
-    [-3.8, -22.4, "rifle", "salute"],
-    [3.8, -22.4, "rifle", "ready"],
+    // Agni-5 Rear Silo Perimeter Guards inside India around (0, +19.5) (8 soldiers, sides/rear only)
+    [-6.0, 17.5, "rifle", "ready"],
+    [6.0, 17.5, "flag", "ready"],
+    [-6.2, 20.8, "shield_grenade", "ready"],
+    [6.2, 20.8, "rifle", "salute"],
+    [-9.0, 18.8, "flag", "ready"],
+    [9.0, 18.8, "shield_grenade", "ready"],
+    [-8.6, 22.0, "rifle", "salute"],
+    [8.6, 22.0, "rifle", "ready"],
   ];
 
   const uniqueHandles = getUniqueFollowerHandles(coords.length);
@@ -241,15 +242,15 @@ function buildForegroundIndiaSoldiers(): DetailedSoldierSlot[] {
   return slots;
 }
 
-// Russian Ally Escort Squad (appears on right flank at Frame 150)
+// Russian Ally Escort Squad (enters on right flank)
 function buildRussiaAllySoldiers(): DetailedSoldierSlot[] {
   const defs: Array<[number, number, SoldierLoadout, SoldierPose]> = [
-    [8.8, -2.6, "flag", "salute"],
-    [11.4, -2.0, "rifle", "ready"],
-    [14.0, -2.0, "shield_grenade", "ready"],
-    [9.2, -5.4, "rifle", "march"],
-    [12.0, -5.4, "flag", "ready"],
-    [15.0, -5.2, "rifle", "salute"],
+    [9.4, -3.2, "flag", "salute"],
+    [12.0, -2.8, "rifle", "ready"],
+    [14.6, -2.8, "shield_grenade", "ready"],
+    [9.6, -6.2, "rifle", "march"],
+    [12.4, -6.2, "flag", "ready"],
+    [15.2, -6.0, "rifle", "salute"],
   ];
   return defs.map(([x, z, loadout, pose], idx) => ({
     id: `russia_ally_${idx}`,
@@ -266,32 +267,32 @@ function buildRussiaAllySoldiers(): DetailedSoldierSlot[] {
   }));
 }
 
-// Heavy 3-Nation Enemy Ridge (z = -36m..-48m): 6 articulated front soldiers per nation = 18
+// Heavy 3-Nation Enemy Ridge (moved back to z = -52..-68 for wide No Man's Land)
 function buildEnemyFrontSoldiers(): DetailedSoldierSlot[] {
   const defs: Array<[string, SoldierFaction, number, number, SoldierLoadout, SoldierPose]> = [
     // Pakistan Left (-19)
-    ["pak_f1", "pakistan", -24.5, -34.0, "rifle", "ready"],
-    ["pak_f2", "pakistan", -22.0, -33.6, "shield_grenade", "ready"],
-    ["pak_f3", "pakistan", -19.5, -33.4, "flag", "laugh"],
-    ["pak_f4", "pakistan", -17.0, -33.6, "rifle", "point"],
-    ["pak_f5", "pakistan", -14.5, -34.0, "shield_grenade", "ready"],
-    ["pak_f6", "pakistan", -12.0, -34.6, "rifle", "ready"],
+    ["pak_f1", "pakistan", -24.5, -52.5, "rifle", "ready"],
+    ["pak_f2", "pakistan", -22.0, -52.0, "shield_grenade", "ready"],
+    ["pak_f3", "pakistan", -19.5, -51.8, "flag", "laugh"],
+    ["pak_f4", "pakistan", -17.0, -52.0, "rifle", "point"],
+    ["pak_f5", "pakistan", -14.5, -52.5, "shield_grenade", "ready"],
+    ["pak_f6", "pakistan", -12.0, -53.0, "rifle", "ready"],
 
     // China Center (0)
-    ["chn_f1", "china", -6.2, -34.0, "rifle", "ready"],
-    ["chn_f2", "china", -3.7, -33.6, "flag", "ready"],
-    ["chn_f3", "china", -1.2, -33.4, "shield_grenade", "ready"],
-    ["chn_f4", "china", 1.3, -33.4, "rifle", "ready"],
-    ["chn_f5", "china", 3.8, -33.6, "flag", "ready"],
-    ["chn_f6", "china", 6.3, -34.0, "rifle", "march"],
+    ["chn_f1", "china", -6.2, -52.5, "rifle", "ready"],
+    ["chn_f2", "china", -3.7, -52.0, "flag", "ready"],
+    ["chn_f3", "china", -1.2, -51.8, "shield_grenade", "ready"],
+    ["chn_f4", "china", 1.3, -51.8, "rifle", "ready"],
+    ["chn_f5", "china", 3.8, -52.0, "flag", "ready"],
+    ["chn_f6", "china", 6.3, -52.5, "rifle", "march"],
 
     // USA Right (+19)
-    ["usa_f1", "usa", 12.0, -34.6, "rifle", "ready"],
-    ["usa_f2", "usa", 14.5, -34.0, "shield_grenade", "ready"],
-    ["usa_f3", "usa", 17.0, -33.6, "flag", "ready"],
-    ["usa_f4", "usa", 19.5, -33.4, "rifle", "point"],
-    ["usa_f5", "usa", 22.0, -33.6, "shield_grenade", "ready"],
-    ["usa_f6", "usa", 24.5, -34.0, "rifle", "march"],
+    ["usa_f1", "usa", 12.0, -53.0, "rifle", "ready"],
+    ["usa_f2", "usa", 14.5, -52.5, "shield_grenade", "ready"],
+    ["usa_f3", "usa", 17.0, -52.0, "flag", "ready"],
+    ["usa_f4", "usa", 19.5, -51.8, "rifle", "point"],
+    ["usa_f5", "usa", 22.0, -52.0, "shield_grenade", "ready"],
+    ["usa_f6", "usa", 24.5, -52.5, "rifle", "march"],
   ];
 
   return defs.map(([id, faction, x, z, loadout, pose], idx) => ({
@@ -318,32 +319,30 @@ export const ALL_DETAILED_SOLDIERS: readonly DetailedSoldierSlot[] = [
   ...ENEMY_DETAILED_SOLDIERS,
 ];
 
-// 16,000+ Massive Digital Army behind foreground (2,500 single + 2,400 x 6-soldier ranks = 16,900+)
+// 16,900+ Massive Digital Army strictly on India's side (z >= -21.5) & clear of camera/weapon pads
 function isClearOfHeroStageAndPads(x: number, z: number): boolean {
-  // Keep camera corridor immediately around Hero & Beat 3 Tank clear
-  if (z > 4.2 && z < 16.5 && Math.abs(x) < 11.5) return false;
-  // Keep central Hero + Tank + Dual Flag plaza clear
-  if (z >= -4.8 && z <= 4.5 && Math.abs(x) < 7.4) return false;
+  // Keep camera corridor immediately around Hero & Beat 3 Tank & Beat 5b Ending clear
+  if (z > -2.5 && z < 16.5 && Math.abs(x) < 10.0) return false;
+  // Keep Agni-5 launch pad (0, +19.5) and Beat 5a camera line (z = 16..42, |x| < 9) clear
+  if (z >= 14.0 && z <= 42.0 && Math.abs(x) < 9.5) return false;
+  if (Math.hypot(x - AGNI5_POS.x, z - AGNI5_POS.z) < 8.5) return false;
   // Keep BrahMos (-28, -4) and S-400 (+28, -4) isolation zones clear
   if (Math.hypot(x - BRAHMOS_POS.x, z - BRAHMOS_POS.z) < 9.5) return false;
   if (Math.hypot(x - S400_POS.x, z - S400_POS.z) < 9.5) return false;
-  // Keep Agni-5 pad (0, -18.5) clear
-  if (Math.hypot(x - AGNI5_POS.x, z - AGNI5_POS.z) < 7.2) return false;
-  // Keep Enemy Ridge corridor (z < -29.5 within x in [-32..+32]) clear of Indian troops
-  if (z < -29.5 && Math.abs(x) < 32.0) return false;
+  // Strictly respect widened No Man's Land (z < -21.5m is No Man's Land / Enemy Ridge!)
+  if (z < -21.5) return false;
   return true;
 }
 
 function buildMassiveIndiaArmySingleSlots(): InstancedSoldierSlot[] {
   const out: InstancedSoldierSlot[] = [];
-  // Dense staggered battalion immediately behind foreground (z in [-28..+5], x in [-48..+48])
-  // plus flank wings out to |x|=76
   let idx = 0;
-  for (let z = 3.2; z >= -28.2; z -= 1.25) {
-    for (let x = -52.0; x <= 52.0; x += 1.25) {
+  // Dense ranks behind foreground inside India's line (z = -21..+12, x = -56..+56)
+  for (let z = 10.0; z >= -21.2; z -= 1.15) {
+    for (let x = -56.0; x <= 56.0; x += 1.15) {
       if (out.length >= 2500) break;
-      const jx = x + (seeded(idx, 1) - 0.5) * 0.36;
-      const jz = z + (seeded(idx, 2) - 0.5) * 0.36;
+      const jx = x + (seeded(idx, 1) - 0.5) * 0.34;
+      const jz = z + (seeded(idx, 2) - 0.5) * 0.34;
       idx++;
       if (!isClearOfHeroStageAndPads(jx, jz)) continue;
       out.push({
@@ -357,11 +356,10 @@ function buildMassiveIndiaArmySingleSlots(): InstancedSoldierSlot[] {
     }
     if (out.length >= 2500) break;
   }
-  // Fill remaining up to 2,500 on outer wings
   while (out.length < 2500) {
     const side = out.length % 2 === 0 ? -1 : 1;
-    const jx = side * (36.0 + seeded(idx, 4) * 52.0);
-    const jz = -24.0 + seeded(idx, 5) * 56.0;
+    const jx = side * (36.0 + seeded(idx, 4) * 58.0);
+    const jz = -21.0 + seeded(idx, 5) * 58.0;
     idx++;
     if (!isClearOfHeroStageAndPads(jx, jz)) continue;
     out.push({
@@ -378,13 +376,11 @@ function buildMassiveIndiaArmySingleSlots(): InstancedSoldierSlot[] {
 
 function buildMassiveIndiaSquadRankSlots(): SquadRankSlot[] {
   const out: SquadRankSlot[] = [];
-  // 2,400 six-soldier crisp ink-outlined squad ranks (= 14,400 soldiers) stretching to the horizon
-  // Placed from behind the mid-ground out across |x| <= 125 and z in [-80..+75]
   let idx = 0;
-  // 1) Dense horizon ranks visible right behind Hero in Beat 1 (x in [-44..+44], z in [-29..-9])
-  for (let z = -8.5; z >= -28.8; z -= 0.72) {
-    for (let x = -44.0; x <= 44.0; x += 2.65) {
-      if (out.length >= 960) break;
+  // 1) Dense horizon ranks inside India's line visible behind Hero (z = -21.0..-6.0)
+  for (let z = -6.0; z >= -21.0; z -= 0.65) {
+    for (let x = -48.0; x <= 48.0; x += 2.65) {
+      if (out.length >= 900) break;
       const jx = x + (seeded(idx, 11) - 0.5) * 0.4;
       const jz = z + (seeded(idx, 12) - 0.5) * 0.25;
       idx++;
@@ -397,15 +393,14 @@ function buildMassiveIndiaSquadRankSlots(): SquadRankSlot[] {
         scale: 0.96 + seeded(idx, 13) * 0.08,
       });
     }
-    if (out.length >= 960) break;
+    if (out.length >= 900) break;
   }
-  // 2) Sweeping 360-degree outer battalion flanks & deep rear ranks visible in Beat 4 pullback
-  for (let z = -72.0; z <= 68.0 && out.length < 2400; z += 2.4) {
-    for (let x = -118.0; x <= 118.0 && out.length < 2400; x += 4.2) {
-      const jx = x + (seeded(idx, 14) - 0.5) * 1.1;
-      const jz = z + (seeded(idx, 15) - 0.5) * 0.8;
+  // 2) Sweeping outer flanks & deep Indian rear staging ground (z = -21..+85, |x| <= 120)
+  for (let z = -21.0; z <= 84.0 && out.length < 2400; z += 2.15) {
+    for (let x = -120.0; x <= 120.0 && out.length < 2400; x += 4.1) {
+      const jx = x + (seeded(idx, 14) - 0.5) * 1.0;
+      const jz = z + (seeded(idx, 15) - 0.5) * 0.7;
       idx++;
-      if (Math.abs(jx) < 34.0 && jz > -32.0 && jz < 18.0) continue;
       if (!isClearOfHeroStageAndPads(jx, jz)) continue;
       out.push({
         x: jx,
@@ -419,7 +414,7 @@ function buildMassiveIndiaSquadRankSlots(): SquadRankSlot[] {
   return out;
 }
 
-// Dense Instanced Enemy Ridge Formations (180 per nation = 540 instanced enemy soldiers)
+// Dense Instanced Enemy Ridge Formations (z = -55..-66.5)
 function buildEnemyInstancedSoldiers(): InstancedSoldierSlot[] {
   const out: InstancedSoldierSlot[] = [];
   const zones: Array<{ faction: "pakistan" | "china" | "usa"; cx: number }> = [
@@ -433,7 +428,7 @@ function buildEnemyInstancedSoldiers(): InstancedSoldierSlot[] {
     for (let row = 0; row < 12 && added < 180; row++) {
       for (let col = 0; col < 15 && added < 180; col++) {
         const rx = zDef.cx + (col - 7) * 1.08 + (seeded(idx, 31) - 0.5) * 0.25;
-        const rz = -36.5 - row * 0.95 + (seeded(idx, 32) - 0.5) * 0.25;
+        const rz = -55.0 - row * 0.95 + (seeded(idx, 32) - 0.5) * 0.25;
         idx++;
         added++;
         out.push({
@@ -456,27 +451,28 @@ export const ENEMY_INSTANCED_SOLDIERS: readonly InstancedSoldierSlot[] = buildEn
 export const TOTAL_VISUAL_ARMY_COUNT =
   INDIA_DETAILED_SOLDIERS.length +
   INDIA_INSTANCED_SOLDIERS.length +
-  INDIA_SQUAD_RANKS.length * 6; // >= 16,000+
+  INDIA_SQUAD_RANKS.length * 6; // >= 16,900+
 
-// Allied Indian & Russian Flags (Indian at -2.4, Russian rises at +1.6 next to it!)
+// Allied Indian & Russian Flags flanking sides (|x| >= 10.2m, z = -25.0m)
+// Never cross between Beat 5 camera (z=+36) & Agni-5 (z=+19.5), and completely clear of @asifrider.12 in Beat 3!
 export const INDIA_FLAGS: readonly NationalFlagSlot[] = [
   {
     id: "india_main_tiranga",
     country: "india",
     side: "india",
-    x: -2.4,
-    y: getBattlefieldGroundHeight(-2.4, -6.2),
-    z: -6.2,
-    poleHeight: 6.5,
-    flagWidth: 3.8,
-    flagHeight: 2.4,
+    x: -10.2,
+    y: getBattlefieldGroundHeight(-10.2, -25.0),
+    z: -25.0,
+    poleHeight: 7.4,
+    flagWidth: 4.4,
+    flagHeight: 2.75,
   },
   {
     id: "india_brahmos_tiranga",
     country: "india",
     side: "india",
-    x: -31.5,
-    y: getBattlefieldGroundHeight(-31.5, -8.5),
+    x: -33.5,
+    y: getBattlefieldGroundHeight(-33.5, -8.5),
     z: -8.5,
     poleHeight: 6.4,
     flagWidth: 3.7,
@@ -488,12 +484,12 @@ export const RUSSIA_FLAG: NationalFlagSlot = {
   id: "russia_ally_flag",
   country: "russia",
   side: "russia",
-  x: 1.6,
-  y: getBattlefieldGroundHeight(1.6, -6.2),
-  z: -6.2,
-  poleHeight: 6.5,
-  flagWidth: 3.8,
-  flagHeight: 2.4,
+  x: 10.2,
+  y: getBattlefieldGroundHeight(10.2, -25.0),
+  z: -25.0,
+  poleHeight: 7.4,
+  flagWidth: 4.4,
+  flagHeight: 2.75,
 };
 
 export const ENEMY_RIDGE_FLAGS: readonly NationalFlagSlot[] = [
@@ -502,33 +498,33 @@ export const ENEMY_RIDGE_FLAGS: readonly NationalFlagSlot[] = [
     country: "pakistan",
     side: "enemy",
     x: -19.0,
-    y: getBattlefieldGroundHeight(-19.0, -45.5),
-    z: -45.5,
-    poleHeight: 8.2,
-    flagWidth: 5.0,
-    flagHeight: 3.1,
+    y: getBattlefieldGroundHeight(-19.0, -65.5),
+    z: -65.5,
+    poleHeight: 8.8,
+    flagWidth: 5.2,
+    flagHeight: 3.25,
   },
   {
     id: "ridge_china_flag",
     country: "china",
     side: "enemy",
     x: 0.0,
-    y: getBattlefieldGroundHeight(0.0, -45.5),
-    z: -45.5,
-    poleHeight: 8.5,
-    flagWidth: 5.2,
-    flagHeight: 3.2,
+    y: getBattlefieldGroundHeight(0.0, -65.5),
+    z: -65.5,
+    poleHeight: 9.0,
+    flagWidth: 5.4,
+    flagHeight: 3.35,
   },
   {
     id: "ridge_usa_flag",
     country: "usa",
     side: "enemy",
     x: 19.0,
-    y: getBattlefieldGroundHeight(19.0, -45.5),
-    z: -45.5,
-    poleHeight: 8.2,
-    flagWidth: 5.0,
-    flagHeight: 3.1,
+    y: getBattlefieldGroundHeight(19.0, -65.5),
+    z: -65.5,
+    poleHeight: 8.8,
+    flagWidth: 5.2,
+    flagHeight: 3.25,
   },
 ];
 
@@ -538,55 +534,55 @@ export const NATIONAL_FLAGS: readonly NationalFlagSlot[] = [
   ...ENEMY_RIDGE_FLAGS,
 ];
 
-// Heavy 3-Nation Enemy Ridge Hardware: 3 Heavy Tanks + 2 Heavy Raised TELs per nation
+// Heavy 3-Nation Enemy Ridge Hardware (z = -55.5..-65.5)
 export const ENEMY_ZONES: readonly EnemyZoneSpec[] = [
   {
     country: "pakistan",
     centerX: -19.0,
     flagX: -19.0,
-    flagZ: -45.5,
+    flagZ: -65.5,
     tanks: [
-      { x: -24.2, z: -37.2, rotY: 0.18, unit: "PAK-01" },
-      { x: -19.0, z: -36.5, rotY: 0.14, unit: "PAK-02" },
-      { x: -13.8, z: -37.2, rotY: 0.10, unit: "PAK-03" },
+      { x: -24.2, z: -56.2, rotY: 0.18, unit: "PAK-01" },
+      { x: -19.0, z: -55.5, rotY: 0.14, unit: "PAK-02" },
+      { x: -13.8, z: -56.2, rotY: 0.10, unit: "PAK-03" },
     ],
     launchers: [
-      { x: -22.5, z: -42.5, rotY: 0.16 },
-      { x: -15.5, z: -42.5, rotY: 0.10 },
+      { x: -22.5, z: -61.5, rotY: 0.16 },
+      { x: -15.5, z: -61.5, rotY: 0.10 },
     ],
-    smokeCenter: { x: -19.0, z: -41.5 },
+    smokeCenter: { x: -19.0, z: -60.5 },
   },
   {
     country: "china",
     centerX: 0.0,
     flagX: 0.0,
-    flagZ: -45.5,
+    flagZ: -65.5,
     tanks: [
-      { x: -5.4, z: -37.2, rotY: 0.05, unit: "CHN-01" },
-      { x: 0.0, z: -36.5, rotY: 0.0, unit: "CHN-02" },
-      { x: 5.4, z: -37.2, rotY: -0.05, unit: "CHN-03" },
+      { x: -5.4, z: -56.2, rotY: 0.05, unit: "CHN-01" },
+      { x: 0.0, z: -55.5, rotY: 0.0, unit: "CHN-02" },
+      { x: 5.4, z: -56.2, rotY: -0.05, unit: "CHN-03" },
     ],
     launchers: [
-      { x: -3.6, z: -42.5, rotY: 0.04 },
-      { x: 3.6, z: -42.5, rotY: -0.04 },
+      { x: -3.6, z: -61.5, rotY: 0.04 },
+      { x: 3.6, z: -61.5, rotY: -0.04 },
     ],
-    smokeCenter: { x: 0.0, z: -41.5 },
+    smokeCenter: { x: 0.0, z: -60.5 },
   },
   {
     country: "usa",
     centerX: 19.0,
     flagX: 19.0,
-    flagZ: -45.5,
+    flagZ: -65.5,
     tanks: [
-      { x: 13.8, z: -37.2, rotY: -0.10, unit: "USA-01" },
-      { x: 19.0, z: -36.5, rotY: -0.14, unit: "USA-02" },
-      { x: 24.2, z: -37.2, rotY: -0.18, unit: "USA-03" },
+      { x: 13.8, z: -56.2, rotY: -0.10, unit: "USA-01" },
+      { x: 19.0, z: -55.5, rotY: -0.14, unit: "USA-02" },
+      { x: 24.2, z: -56.2, rotY: -0.18, unit: "USA-03" },
     ],
     launchers: [
-      { x: 15.5, z: -42.5, rotY: -0.10 },
-      { x: 22.5, z: -42.5, rotY: -0.16 },
+      { x: 15.5, z: -61.5, rotY: -0.10 },
+      { x: 22.5, z: -61.5, rotY: -0.16 },
     ],
-    smokeCenter: { x: 19.0, z: -41.5 },
+    smokeCenter: { x: 19.0, z: -60.5 },
   },
 ];
 
@@ -622,21 +618,21 @@ export const CAMP_RADARS: readonly CampPropSlot[] = [
 ];
 
 export const CAMP_CRATE_STACKS: readonly CampPropSlot[] = [
-  withGround("crates_center_l", -5.8, 3.8, 0.22),
-  withGround("crates_center_r", 5.8, 3.8, -0.25),
+  withGround("crates_center_l", -7.2, 3.8, 0.22),
+  withGround("crates_center_r", 7.2, 3.8, -0.25),
   withGround("crates_brahmos", -24.2, -8.2, 0.35),
   withGround("crates_s400", 24.2, -8.2, -0.35),
-  withGround("crates_agni_l", -6.5, -16.5, 0.12),
-  withGround("crates_agni_r", 6.5, -16.5, -0.18),
+  withGround("crates_agni_l", -7.5, 17.0, 0.12),
+  withGround("crates_agni_r", 7.5, 17.0, -0.18),
 ];
 
 export const CAMP_SANDBAG_POSTS: readonly CampPropSlot[] = [
-  withGround("sb_post_l", -5.2, 5.4, 0.18),
-  withGround("sb_post_r", 5.2, 5.4, -0.18),
+  withGround("sb_post_l", -7.2, 5.4, 0.18),
+  withGround("sb_post_r", 7.2, 5.4, -0.18),
   withGround("sb_brahmos_l", -31.0, -0.5, 0.28),
   withGround("sb_brahmos_r", -25.0, -0.5, -0.28),
   withGround("sb_s400_l", 25.0, -0.5, 0.28),
   withGround("sb_s400_r", 31.0, -0.5, -0.28),
-  withGround("sb_agni_l", -4.8, -11.4, 0.18),
-  withGround("sb_agni_r", 4.8, -11.4, -0.18),
+  withGround("sb_agni_l", -5.8, 15.4, 0.18),
+  withGround("sb_agni_r", 5.8, 15.4, -0.18),
 ];

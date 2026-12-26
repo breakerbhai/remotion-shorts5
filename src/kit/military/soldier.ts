@@ -22,6 +22,7 @@ export interface SoldierOptions {
   faction?: SoldierFaction;
   loadout?: SoldierLoadout;
   pose?: SoldierPose;
+  facing?: "front" | "back";
   brow?: SoldierBrowMood;
   mouth?: SoldierMouthShape;
   blink?: number; // 0 = wide open (lid=1.0), 1 = closed blink
@@ -880,6 +881,7 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
       ? periodicBlink(options.frame, options.fps ?? 30, options.blinkSeed ?? 0)
       : 0;
   const windPhase = options.windPhase ?? (options.frame !== undefined ? options.frame * 0.08 : 0.6);
+  const facing = options.facing ?? "front";
 
   ctx.save();
   ctx.translate(cx, cy); // anchor at ground contact between boots
@@ -1141,8 +1143,40 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
   ctx.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
   ctx.restore();
 
-  // Distinct Chest Faction Flag-Colored Badge (IND / RUS / PAK / CHN / USA)
-  if (
+  // Distinct Chest Faction Flag-Colored Badge (front) OR Tactical Rucksack (back)
+  if (facing === "back") {
+    ctx.save();
+    const rx = -34;
+    const ry = torsoTop + 16;
+    const rw = 68;
+    const rh = 78;
+    ctx.fillStyle = preset.vestColor;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4.5;
+    roundRectPath(ctx, rx, ry, rw, rh, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = preset.camoA;
+    roundRectPath(ctx, rx - 4, ry - 10, rw + 8, 24, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = preset.camoB;
+    roundRectPath(ctx, rx + 10, ry + 26, rw - 20, 34, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 5;
+    for (const sx of [-24, 24]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, torsoTop + 4);
+      ctx.lineTo(sx, ry + rh);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (
     faction === "india" ||
     faction === "russia" ||
     faction === "pakistan" ||
@@ -1282,6 +1316,21 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
     ctx.stroke();
   }
 
+  if (facing === "back") {
+    ctx.save();
+    traceHead();
+    ctx.clip();
+    ctx.fillStyle = "#1E1B18";
+    ctx.fillRect(-rx - 6, -ry - 6, rx * 2 + 12, ry * 1.45);
+    ctx.restore();
+    traceHead();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 6.2;
+    ctx.stroke();
+
+    drawHeadgear(ctx, preset, ink);
+    ctx.restore();
+  } else {
   // Wide-Open Expressive Eyes (lid = 1.0, full sclera + iris + catchlight) or 3-frame blink
   const eyeY = -4;
   const eyeOffX = 24;
@@ -1424,6 +1473,7 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
   // Headgear (Beret / Cap / Ballistic Helmet)
   drawHeadgear(ctx, preset, ink);
   ctx.restore();
+  }
 
   // 6. Equipped Loadout Props (drawn cleanly with gripping hand overlap)
   if (loadout === "rifle") {

@@ -32,12 +32,15 @@ import {
   type S400SystemHandle,
 } from "../day7india/fx";
 import {
+  BORDER_FENCE_ENEMY_Z,
+  BORDER_FENCE_INDIA_Z,
   COMMANDER_HANDLE,
   ENEMY_INSTANCED_SOLDIERS,
   INDIA_INSTANCED_SOLDIERS,
   INDIA_SQUAD_RANKS,
   type Day8Country,
 } from "./crowdLayout";
+import { getBattlefieldGroundHeight } from "../../kit/military";
 
 export {
   createAmmoCrateStack,
@@ -281,7 +284,8 @@ export interface MassiveArmyHandle {
 function makeSingleSoldierAtlas(
   faction: "india" | "pakistan" | "china" | "usa",
   loadout: "rifle" | "flag" | "shield_grenade" | "none",
-  pose: "ready" | "salute" | "cheer"
+  pose: "ready" | "salute" | "cheer",
+  facing: "front" | "back" = "front"
 ): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 192;
@@ -291,6 +295,7 @@ function makeSingleSoldierAtlas(
     faction,
     loadout,
     pose,
+    facing,
     brow: faction === "india" ? "proud" : "angry",
     mouth: pose === "cheer" ? "wide" : "closed",
     blink: 0,
@@ -304,7 +309,8 @@ function makeSingleSoldierAtlas(
 }
 
 function makeSixSoldierRankAtlas(
-  variant: number
+  variant: number,
+  facing: "front" | "back" = "back"
 ): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 512;
@@ -326,6 +332,7 @@ function makeSixSoldierRankAtlas(
       faction: "india",
       loadout: loadouts[(i + variant) % loadouts.length],
       pose: poses[(i + variant) % poses.length],
+      facing,
       brow: "proud",
       mouth: "closed",
       blink: 0,
@@ -352,7 +359,10 @@ export function createMassiveIndiaArmy16k(): MassiveArmyHandle {
     ["shield_grenade", "ready"],
     ["none", "salute"],
   ];
-  const singleTextures = singleSpecs.map(([l, p]) => makeSingleSoldierAtlas("india", l, p));
+  // Oriented toward enemy border (-Z) when viewed from behind (+Z)
+  const singleTextures = singleSpecs.map(([l, p]) =>
+    makeSingleSoldierAtlas("india", l, p, "back")
+  );
 
   const singleBuckets: Array<{
     mesh: THREE.InstancedMesh;
@@ -374,10 +384,10 @@ export function createMassiveIndiaArmy16k(): MassiveArmyHandle {
     singleBuckets.push({ mesh, mat, slots });
   }
 
-  // Layer B: 2,400 x 6-soldier ink-outlined squad ranks (= 14,400 soldiers)
+  // Layer B: 2,400 x 6-soldier ink-outlined squad ranks (= 14,400 soldiers) facing enemy border (-Z)
   const rankGeo = new THREE.PlaneGeometry(4.2, 1.44);
   rankGeo.translate(0, 0.72, 0);
-  const rankTextures = [0, 1, 2, 3].map((v) => makeSixSoldierRankAtlas(v));
+  const rankTextures = [0, 1, 2, 3].map((v) => makeSixSoldierRankAtlas(v, "back"));
 
   const rankBuckets: Array<{
     mesh: THREE.InstancedMesh;
@@ -659,15 +669,17 @@ export function createTankHatchCommander(): HatchCommanderHandle {
   lidPivot.add(lidMesh);
   group.add(lidPivot);
 
-  // Waist-up articulated Soldier cutout + crisp @asifrider.12 white/black nameplate
+  // Waist-up + upper-thigh articulated Soldier cutout raised +0.85m above tank roof
+  // so full torso, clear face, helmet, saluting arm & @asifrider.12 pill stand completely unobstructed!
   const tmpCanvas = document.createElement("canvas");
   tmpCanvas.width = 512;
   tmpCanvas.height = 640;
   const tmpCtx = tmpCanvas.getContext("2d")!;
 
+  const CROP_H = 530;
   const cropCanvas = document.createElement("canvas");
   cropCanvas.width = 512;
-  cropCanvas.height = 466; // stops cleanly at soldier's waist (y = 466px) so no legs protrude!
+  cropCanvas.height = CROP_H;
   const cropCtx = cropCanvas.getContext("2d")!;
 
   const tex = new THREE.CanvasTexture(cropCanvas);
@@ -681,8 +693,10 @@ export function createTankHatchCommander(): HatchCommanderHandle {
     side: THREE.DoubleSide,
   });
 
-  const geo = new THREE.PlaneGeometry(1.6, 1.456);
-  geo.translate(0, 0.728, 0); // waist pivot at y = 0
+  const planeW = 1.94;
+  const planeH = (planeW * CROP_H) / 512; // 2.008m
+  const geo = new THREE.PlaneGeometry(planeW, planeH);
+  geo.translate(0, planeH * 0.5, 0); // bottom thigh edge at y = 0
   const commanderMesh = new THREE.Mesh(geo, mat);
   group.add(commanderMesh);
 
@@ -704,15 +718,15 @@ export function createTankHatchCommander(): HatchCommanderHandle {
     commanderMesh.visible = visible;
     if (!visible) return;
 
-    // Pop up smoothly from inside cupola (-0.75m hidden -> +0.02m waist at rim)
-    commanderMesh.position.y = -0.78 + popAmount * 0.8;
+    // Pop up smoothly from inside turret (-1.12m hidden -> +0.03m inside cupola collar,
+    // raising upper torso, face, helmet & @asifrider.12 pill ~0.85m above tank roof)
+    commanderMesh.position.y = -1.12 + popAmount * 1.15;
 
     // Orient plane toward camera around Y axis without tilting
     group.getWorldPosition(worldPos);
     const dx = camWorldPos.x - worldPos.x;
     const dz = camWorldPos.z - worldPos.z;
     const worldYaw = Math.atan2(dx, dz);
-    // Cancel parent world rotation so billboard faces camera cleanly
     const parentQuat = new THREE.Quaternion();
     if (group.parent) group.parent.getWorldQuaternion(parentQuat);
     const parentEuler = new THREE.Euler().setFromQuaternion(parentQuat, "YXZ");
@@ -723,6 +737,7 @@ export function createTankHatchCommander(): HatchCommanderHandle {
       faction: "india",
       loadout: "none",
       pose,
+      facing: "front",
       brow,
       mouth,
       blink,
@@ -732,8 +747,8 @@ export function createTankHatchCommander(): HatchCommanderHandle {
       username: COMMANDER_HANDLE,
       canvas2D: { x: 256, y: 588, scale: 1.12 },
     });
-    cropCtx.clearRect(0, 0, 512, 466);
-    cropCtx.drawImage(tmpCanvas, 0, 0, 512, 466, 0, 0, 512, 466);
+    cropCtx.clearRect(0, 0, 512, CROP_H);
+    cropCtx.drawImage(tmpCanvas, 0, 0, 512, CROP_H, 0, 0, 512, CROP_H);
     tex.needsUpdate = true;
   };
 
@@ -751,7 +766,7 @@ export function createTankHatchCommander(): HatchCommanderHandle {
 
 export interface TankDustHandle {
   group: THREE.Group;
-  update: (frame: number, tankX: number, tankZ: number, intensity: number) => void;
+  update: (frame: number, tankX: number, tankZ: number, tankRotY: number, intensity: number) => void;
   dispose: () => void;
 }
 
@@ -759,38 +774,49 @@ export function createTankRollingDust(): TankDustHandle {
   const group = new THREE.Group();
   group.name = "TankRollingToonDust";
 
-  const geo = new THREE.IcosahedronGeometry(0.58, 1);
+  // Small low ground puffs strictly behind rear treads (y <= 1.2m, never obstructing hull/hatch)
+  const geo = new THREE.IcosahedronGeometry(0.24, 1);
   const matA = new THREE.MeshToonMaterial({ color: "#DFC89F" });
   const matB = new THREE.MeshToonMaterial({ color: "#C5AD82" });
-  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.48 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.44 });
 
-  const puffs = Array.from({ length: 16 }, (_, i) => {
+  const puffs = Array.from({ length: 14 }, (_, i) => {
     const m = new THREE.Mesh(geo, i % 2 === 0 ? matA : matB);
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), inkLine));
     group.add(m);
     return {
       mesh: m,
-      side: i % 2 === 0 ? -1.45 : 1.45,
-      phase: i / 16,
-      jitterX: (seeded(i, 51) - 0.5) * 0.7,
-      jitterZ: (seeded(i, 52) - 0.5) * 1.4,
-      baseScale: 0.65 + seeded(i, 53) * 0.7,
+      side: i % 2 === 0 ? -1.42 : 1.42,
+      phase: i / 14,
+      jitterX: (seeded(i, 51) - 0.5) * 0.36,
+      jitterZ: (seeded(i, 52) - 0.5) * 0.7,
+      baseScale: 0.48 + seeded(i, 53) * 0.38,
     };
   });
 
-  const update = (frame: number, tankX: number, tankZ: number, intensity: number) => {
+  const update = (
+    frame: number,
+    tankX: number,
+    tankZ: number,
+    tankRotY: number,
+    intensity: number
+  ) => {
     group.visible = intensity > 0.04;
     if (!group.visible) return;
     const t = frame / 30;
+    const cosY = Math.cos(tankRotY);
+    const sinY = Math.sin(tankRotY);
     for (let i = 0; i < puffs.length; i++) {
       const p = puffs[i];
-      const cyc = (t * 0.9 + p.phase) % 1;
-      const s = p.baseScale * intensity * (0.45 + Math.sin(cyc * Math.PI) * 1.15);
-      p.mesh.position.set(
-        tankX + p.side + p.jitterX + cyc * (p.side > 0 ? 0.6 : -0.6),
-        0.35 + cyc * 1.5,
-        tankZ + 1.8 + p.jitterZ + cyc * 2.2
-      );
+      const cyc = (t * 0.95 + p.phase) % 1;
+      const s = p.baseScale * intensity * (0.45 + Math.sin(cyc * Math.PI) * 0.85);
+      // Local behind-rear-sprocket coords (localZ > 2.4m strictly behind turret & rear deck)
+      const lx = p.side + p.jitterX + cyc * (p.side > 0 ? 0.35 : -0.35);
+      const lz = 2.55 + p.jitterZ + cyc * 1.55;
+      const wx = tankX + lx * cosY + lz * sinY;
+      const wz = tankZ - lx * sinY + lz * cosY;
+      const wy = Math.min(1.05, 0.16 + cyc * 0.68);
+      p.mesh.position.set(wx, wy, wz);
       p.mesh.rotation.set(t * 1.3 + i, t * 0.9, 0);
       p.mesh.scale.setScalar(Math.max(0.01, s));
     }
@@ -804,6 +830,50 @@ export function createTankRollingDust(): TankDustHandle {
   };
 
   return { group, update, dispose };
+}
+
+// ============================================================================
+// 4B. NO MAN'S LAND BORDER BARRICADES & FENCING (z = -25.5 & z = -48.5)
+// ============================================================================
+export function createNoMansLandBarricades(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "NoMansLandBorderBarricades";
+
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.88 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: "#363C42", roughness: 0.72, metalness: 0.55 });
+  const hazardMat = new THREE.MeshStandardMaterial({ color: "#EAB308", roughness: 0.65, metalness: 0.25 });
+  const wireMat = new THREE.MeshStandardMaterial({ color: "#94A3B8", roughness: 0.5, metalness: 0.7 });
+
+  const postGeo = new THREE.BoxGeometry(0.18, 1.55, 0.18);
+  const beamGeo = new THREE.BoxGeometry(1.65, 0.1, 0.08);
+  const railGeo = new THREE.BoxGeometry(6.2, 0.06, 0.06);
+
+  for (const fenceZ of [BORDER_FENCE_INDIA_Z, BORDER_FENCE_ENEMY_Z]) {
+    for (let x = -42; x <= 42; x += 6) {
+      const gy = getBattlefieldGroundHeight(x, fenceZ);
+      addInkMesh(group, postGeo, steelMat, inkLine, [x, gy + 0.75, fenceZ]);
+      if (x % 12 === 0) {
+        addInkMesh(group, new THREE.BoxGeometry(0.75, 0.42, 0.12), hazardMat, inkLine, [
+          x,
+          gy + 1.25,
+          fenceZ,
+        ]);
+      }
+      if (x < 42) {
+        const midY = getBattlefieldGroundHeight(x + 3, fenceZ);
+        addInkMesh(group, railGeo, wireMat, inkLine, [x + 3, midY + 0.55, fenceZ]);
+        addInkMesh(group, railGeo, wireMat, inkLine, [x + 3, midY + 1.05, fenceZ]);
+      }
+      // Steel Czech hedgehog anti-tank trap every 6m
+      const hx = x + 3;
+      const hz = fenceZ + (fenceZ === BORDER_FENCE_INDIA_Z ? -1.4 : 1.4);
+      const hy = getBattlefieldGroundHeight(hx, hz) + 0.55;
+      addInkMesh(group, beamGeo, steelMat, inkLine, [hx, hy, hz], [0.55, 0.35, 0.7]);
+      addInkMesh(group, beamGeo, steelMat, inkLine, [hx, hy, hz], [-0.55, -0.35, -0.7]);
+    }
+  }
+
+  return group;
 }
 
 // ============================================================================

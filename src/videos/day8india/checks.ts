@@ -13,12 +13,15 @@ import {
   DAY8_INDIA_WIDTH,
   DAY8_SHOTS,
   day8Camera,
+  getDay8Shot,
   getRussiaEntryProgress,
   getTankCommanderState,
 } from "./timeline";
 import {
   AGNI5_POS,
   ALL_DETAILED_SOLDIERS,
+  BORDER_FENCE_ENEMY_Z,
+  BORDER_FENCE_INDIA_Z,
   BRAHMOS_POS,
   COMMANDER_ENDING_POS,
   COMMANDER_HANDLE,
@@ -151,7 +154,32 @@ function runChecks(): void {
   );
   assert.equal(COMMANDER_HANDLE, "asifrider.12");
 
-  // 4. 48 Foreground Named Indian Followers (unique followers.json handles) + 16,000+ Massive Army
+  // 4. Agni-5 INSIDE India's camp (z = +18..+22), Zero Flags Between Camera & Agni-5
+  assert.ok(
+    AGNI5_POS.z >= 18.0 && AGNI5_POS.z <= 22.0,
+    `Agni-5 z=${AGNI5_POS.z} must be inside India's camp [18..22]`
+  );
+  assert.ok(Math.abs(INDIA_FLAGS[0].x) >= 10.0, "Indian main flag must flank >= 10m");
+  assert.ok(Math.abs(RUSSIA_FLAG.x) >= 10.0, "Russian flag must flank >= 10m");
+  for (const nf of [INDIA_FLAGS[0], RUSSIA_FLAG]) {
+    assert.ok(
+      nf.z < AGNI5_POS.z - 20.0,
+      `Flag ${nf.id} z=${nf.z} must be well behind Agni-5 z=${AGNI5_POS.z} from Beat 5 camera`
+    );
+  }
+
+  // 5. Widened No Man's Land Buffer (>= 26m separation between India & Enemy Ridge)
+  const maxIndiaSoldierZMin = Math.min(...INDIA_INSTANCED_SOLDIERS.map((s) => s.z));
+  const minEnemySoldierZMax = Math.max(...ENEMY_DETAILED_SOLDIERS.map((s) => s.z));
+  const noMansLandGap = maxIndiaSoldierZMin - minEnemySoldierZMax;
+  assert.ok(
+    noMansLandGap >= 26.0,
+    `No Man's Land buffer (${noMansLandGap.toFixed(1)}m) must be >= 26m`
+  );
+  assert.ok(BORDER_FENCE_INDIA_Z < maxIndiaSoldierZMin);
+  assert.ok(BORDER_FENCE_ENEMY_Z > minEnemySoldierZMax);
+
+  // 6. 48 Foreground Named Indian Followers + 16,900+ Massive Army
   const followerSet = new Set((followersRaw as string[]).map((u) => u.trim()));
   const followers = INDIA_DETAILED_SOLDIERS.filter((s) => s.role === "follower");
   assert.equal(followers.length, 48, `Expected 48 foreground named soldiers, got ${followers.length}`);
@@ -162,14 +190,10 @@ function runChecks(): void {
     assert.notEqual(f.username, COMMANDER_HANDLE);
     seen.add(f.username);
   }
-  assert.ok(
-    TOTAL_VISUAL_ARMY_COUNT >= 16000,
-    `Total visual army (${TOTAL_VISUAL_ARMY_COUNT}) must be >= 16,000`
-  );
+  assert.ok(TOTAL_VISUAL_ARMY_COUNT >= 16000);
   assert.ok(INDIA_INSTANCED_SOLDIERS.length >= 2500);
   assert.ok(INDIA_SQUAD_RANKS.length >= 2300);
 
-  // Foreground spacing >= 2.3m among all detailed soldiers within same side
   assert.ok(MIN_SOLDIER_SPACING >= 2.3);
   for (let i = 0; i < ALL_DETAILED_SOLDIERS.length; i++) {
     for (let j = i + 1; j < ALL_DETAILED_SOLDIERS.length; j++) {
@@ -180,39 +204,47 @@ function runChecks(): void {
     }
   }
 
-  // 5. Russia Entry at Frame 150
-  assert.equal(getRussiaEntryProgress(149).visible, false);
-  assert.equal(getRussiaEntryProgress(150).visible, true);
-  assert.ok(RUSSIA_ALLY_SOLDIERS.length >= 6);
+  // 7. Zero-Lag Voiceover Sync Assertions (visuals arrive ON or BEFORE spoken cues)
+  assert.equal(getRussiaEntryProgress(197).visible, false);
+  assert.ok(
+    getRussiaEntryProgress(228).flagRise >= 0.95,
+    "Russia flag must already be raised BEFORE 'Russia' at f=235"
+  );
+  assert.equal(getDay8Shot(295).beat, "beat2_whip_pakistan");
+  assert.ok(
+    getTankCommanderState(566).commanderPop >= 0.95,
+    "@asifrider.12 must be standing in salute BEFORE 'Tank Commander' at f=567"
+  );
+  assert.equal(getDay8Shot(844).beat, "beat4_brahmos");
+  assert.equal(getDay8Shot(880).beat, "beat4_s400");
+  assert.equal(getDay8Shot(922).beat, "beat4_army_pullback");
+  assert.equal(getDay8Shot(1108).beat, "beat5_agni5_locked");
+  assert.equal(getDay8Shot(1378).beat, "beat5_dual_ending");
 
-  // 6. Heavy 3-Nation Enemy Ridge (Pakistan, China, USA)
+  // 8. Heavy 3-Nation Enemy Ridge (Pakistan, China, USA)
   assert.deepEqual(
     ENEMY_RIDGE_FLAGS.map((f) => f.country),
     ["pakistan", "china", "usa"]
   );
   assert.equal(ENEMY_ZONES.length, 3);
   for (const ez of ENEMY_ZONES) {
-    assert.ok(ez.tanks.length >= 3, `${ez.country} needs >= 3 heavy tanks`);
-    assert.ok(ez.launchers.length >= 2, `${ez.country} needs >= 2 raised TELs`);
+    assert.ok(ez.tanks.length >= 3);
+    assert.ok(ez.launchers.length >= 2);
   }
   assert.ok(ENEMY_DETAILED_SOLDIERS.length >= 18);
   assert.ok(ENEMY_INSTANCED_SOLDIERS.length >= 540);
+  assert.ok(RUSSIA_ALLY_SOLDIERS.length >= 6);
 
-  // 7. Tank Commander Hatch Reveal Timing (510..810)
-  assert.equal(getTankCommanderState(554).hatchOpen, 0);
-  assert.ok(getTankCommanderState(580).hatchOpen > 0.7);
-  assert.ok(getTankCommanderState(600).commanderPop > 0.85);
-
-  // 8. Weapon Isolation (BrahMos vs S-400)
+  // 9. Weapon Isolation (BrahMos vs S-400)
   assert.ok(Math.abs(S400_POS.x - BRAHMOS_POS.x) >= 52);
-  for (let f = 810; f < 880; f += 5) {
+  for (let f = 842; f < 878; f += 4) {
     assert.equal(isPointVisibleInFrame([S400_POS.x, 2.5, S400_POS.z], f), false, `S-400 leaked at f=${f}`);
   }
-  for (let f = 880; f < 945; f += 5) {
+  for (let f = 878; f < 920; f += 4) {
     assert.equal(isPointVisibleInFrame([BRAHMOS_POS.x, 2.5, BRAHMOS_POS.z], f), false, `BrahMos leaked at f=${f}`);
   }
 
-  // 9. Camera Motion Continuous (no static holds)
+  // 10. Camera Motion Continuous
   for (const sh of DAY8_SHOTS) {
     const cA = day8Camera(sh.startFrame);
     const cB = day8Camera(sh.endFrame - 1);
@@ -221,50 +253,49 @@ function runChecks(): void {
       cB.position[1] - cA.position[1],
       cB.position[2] - cA.position[2]
     );
-    assert.ok(dist > 0.3, `Camera nearly static in ${sh.id}: dist=${dist.toFixed(3)}`);
+    assert.ok(dist > 0.3, `Camera static in ${sh.id}: dist=${dist.toFixed(3)}`);
   }
 
-  // 10. Safe Framing [0.08..0.92] across ALL 5 Beats
-  // Beat 1: Hero @indiakifauj cover (0..150) + India/Russia flags (185..265)
+  // 11. Safe Framing [0.08..0.92] across ALL 5 Beats
   assertInSafeBounds(
     "Beat1_Hero",
     [
       [HERO_POS.x - 0.55, 0.1, HERO_POS.z],
       [HERO_POS.x + 0.55, 2.1, HERO_POS.z],
     ],
-    [0, 45, 90, 120, 145]
+    [0, 45, 95, 135, 175]
   );
   assertInSafeBounds(
     "Beat1_IndiaAndRussiaFlags",
     [
-      [INDIA_FLAGS[0].x, 6.4, INDIA_FLAGS[0].z],
-      [RUSSIA_FLAG.x, 6.4, RUSSIA_FLAG.z],
+      [INDIA_FLAGS[0].x, 7.2, INDIA_FLAGS[0].z],
+      [RUSSIA_FLAG.x, 7.2, RUSSIA_FLAG.z],
     ],
-    [195, 230, 265]
+    [226, 255, 290]
   );
 
-  // Beat 2: 3-Nation Enemy Ridge flags & units
-  assertInSafeBounds("Beat2_Pakistan", [[-19.0, 0.5, -36.5], [-19.0, 7.6, -45.5]], [290, 320, 345]);
-  assertInSafeBounds("Beat2_China", [[0.0, 0.5, -36.5], [0.0, 7.8, -45.5]], [360, 390, 415]);
-  assertInSafeBounds("Beat2_USA", [[19.0, 0.5, -36.5], [19.0, 7.6, -45.5]], [430, 455]);
+  // Beat 2: 3-Nation Enemy Ridge (z = -52..-67)
+  assertInSafeBounds("Beat2_Pakistan", [[-19.0, 0.5, -55.5], [-19.0, 8.6, -65.5]], [300, 325]);
+  assertInSafeBounds("Beat2_China", [[0.0, 0.5, -55.5], [0.0, 8.8, -65.5]], [336, 350]);
+  assertInSafeBounds("Beat2_USA", [[19.0, 0.5, -55.5], [19.0, 8.6, -65.5]], [360, 378]);
   assertInSafeBounds(
     "Beat2_WideAll3Nations",
     [
-      [-22.0, 2.0, -40.0],
-      [0.0, 7.8, -45.5],
-      [22.0, 2.0, -40.0],
+      [-22.0, 2.0, -56.0],
+      [0.0, 8.8, -65.5],
+      [22.0, 2.0, -56.0],
     ],
-    [505]
+    [495]
   );
 
-  // Beat 3: Tank Commander @asifrider.12 (head & white/black pill above cupola) + dual flags
-  for (const f of [580, 640, 700, 760, 805]) {
+  // Beat 3: Raised Tank Commander @asifrider.12 (y = 0.6..4.1) + flanking flags
+  for (const f of [566, 620, 675, 740, 808]) {
     const ts = getTankCommanderState(f);
     assertInSafeBounds(
       "Beat3_TankCommander_asifrider12",
       [
         [ts.posX, 0.6, ts.posZ],
-        [ts.posX + 0.5, 3.65, ts.posZ],
+        [ts.posX + 0.5, 4.1, ts.posZ],
       ],
       [f]
     );
@@ -272,29 +303,29 @@ function runChecks(): void {
   assertInSafeBounds(
     "Beat3_DualFlagsBehindTank",
     [
-      [INDIA_FLAGS[0].x, 6.4, INDIA_FLAGS[0].z],
-      [RUSSIA_FLAG.x, 6.4, RUSSIA_FLAG.z],
+      [INDIA_FLAGS[0].x, 7.2, INDIA_FLAGS[0].z],
+      [RUSSIA_FLAG.x, 7.2, RUSSIA_FLAG.z],
     ],
-    [620, 700, 780]
+    [575, 675, 795]
   );
 
   // Beat 4: BrahMos & S-400 isolated
   assertInSafeBounds(
     "Beat4_BrahMos",
     [[BRAHMOS_POS.x, 0.5, BRAHMOS_POS.z], [BRAHMOS_POS.x, 4.8, BRAHMOS_POS.z]],
-    [815, 845, 875]
+    [844, 860, 875]
   );
   assertInSafeBounds(
     "Beat4_S400",
     [[S400_POS.x, 0.5, S400_POS.z], [S400_POS.x, 5.6, S400_POS.z]],
-    [885, 915, 940]
+    [880, 900, 918]
   );
 
-  // Beat 5a: Agni-5 Locked Pad tip & base
+  // Beat 5a: Agni-5 Locked Pad inside India (0, +19.5)
   assertInSafeBounds(
     "Beat5_Agni5Locked",
     [[AGNI5_POS.x, 0.4, AGNI5_POS.z], [AGNI5_POS.x, 8.8, AGNI5_POS.z]],
-    [1145, 1245, 1345]
+    [1108, 1240, 1372]
   );
 
   // Beat 5b: Dual Ending Pose (@indiakifauj & @asifrider.12 side-by-side)
@@ -306,12 +337,12 @@ function runChecks(): void {
       [COMMANDER_ENDING_POS.x + 0.55, 0.1, COMMANDER_ENDING_POS.z],
       [COMMANDER_ENDING_POS.x, 2.15, COMMANDER_ENDING_POS.z],
     ],
-    [1355, 1440, 1525]
+    [1378, 1460, 1525]
   );
 
   console.log(
     `ALL DAY 8 CHECKS PASSED (${DAY8_INDIA_FRAMES} frames @ ${DAY8_INDIA_FPS}fps, ` +
-      `totalArmy=${TOTAL_VISUAL_ARMY_COUNT}, foregroundFollowers=${followers.length}, audio=${probeSec.toFixed(3)}s)`
+      `totalArmy=${TOTAL_VISUAL_ARMY_COUNT}, noMansLand=${noMansLandGap.toFixed(1)}m, agni5Z=${AGNI5_POS.z}, audio=${probeSec.toFixed(3)}s)`
   );
 }
 

@@ -1,5 +1,8 @@
 // DAY 8 ("RUSSIA ALLY + TANK COMMANDER @asifrider.12 — 51.00s") THREE.JS WORLD
-// Day 2 / Segment Zero crisp #111111 ink-outlined toon aesthetic, ZERO blur.
+// - Agni-5 Pad well INSIDE India's camp (z = +19.5m), zero flag obstruction.
+// - No Man's Land border barricades separating India (z >= -21m) & Enemy Ridge (z <= -52m).
+// - Indian army ranks face enemy border (-Z); @indiakifauj & @asifrider.12 face camera only in Hook/CTA/Hatch.
+// - @indiakifauj hidden during Beat 3 tank shot (498..812) so @asifrider.12 & Arjun MBT are 100% clear.
 
 import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -64,6 +67,7 @@ import {
   createEnemyRidgeSmokeClouds,
   createMassiveIndiaArmy16k,
   createMilitarySupplyTruck,
+  createNoMansLandBarricades,
   createRussiaEntryConvoy,
   createS400System,
   createSandbagAndWirePost,
@@ -107,10 +111,9 @@ export const Day8World: React.FC = () => {
       dustIntensity: 0.4,
     });
 
-    // Seamless textured desert floor & sky dome
-    const extGeo = new THREE.PlaneGeometry(340, 340, 96, 96);
+    const extGeo = new THREE.PlaneGeometry(360, 360, 96, 96);
     extGeo.rotateX(-Math.PI / 2);
-    extGeo.translate(0, -0.02, -6);
+    extGeo.translate(0, -0.02, -8);
     const extPos = extGeo.getAttribute("position");
     for (let i = 0; i < extPos.count; i++) {
       const px = extPos.getX(i);
@@ -132,7 +135,7 @@ export const Day8World: React.FC = () => {
     const extGround = new THREE.Mesh(extGeo, extGroundMat);
     extGround.receiveShadow = true;
 
-    const expandedSkyGeo = new THREE.SphereGeometry(320, 32, 20);
+    const expandedSkyGeo = new THREE.SphereGeometry(340, 32, 20);
     const expandedSkyMat = new THREE.MeshBasicMaterial({
       map: battlefield.textures.skyMap,
       side: THREE.BackSide,
@@ -140,9 +143,10 @@ export const Day8World: React.FC = () => {
     });
     const expandedSky = new THREE.Mesh(expandedSkyGeo, expandedSkyMat);
 
-    // 16,900+ Massive Digital Army behind the foreground
+    // 16,900+ Massive Digital Army behind the foreground (facing -Z toward enemy border)
     const massiveArmy: MassiveArmyHandle = createMassiveIndiaArmy16k();
     const enemyCrowd: EnemyInstancedCrowdHandle = createEnemyRidgeInstancedCrowd();
+    const borderBarricades = createNoMansLandBarricades();
 
     // 48 articulated named foreground Indian followers + Hero @indiakifauj
     const indiaSoldiers: SoldierEntry[] = INDIA_DETAILED_SOLDIERS.map((slot) => ({
@@ -151,6 +155,7 @@ export const Day8World: React.FC = () => {
         faction: slot.faction,
         loadout: slot.loadout,
         pose: slot.pose,
+        facing: slot.role === "hero" ? "front" : "back",
         brow: "proud",
         mouth: "closed",
         username: slot.username,
@@ -160,11 +165,12 @@ export const Day8World: React.FC = () => {
       }),
     }));
 
-    // Standing Tank Commander @asifrider.12 for Beat 5 Ending Pose (1350..1530)
+    // Standing Tank Commander @asifrider.12 for Beat 5b Ending CTA (1376..1530)
     const commanderEndingHandle = createSoldier({
       faction: "india",
       loadout: "none",
       pose: "point",
+      facing: "front",
       brow: "proud",
       mouth: "closed",
       username: COMMANDER_HANDLE,
@@ -177,13 +183,13 @@ export const Day8World: React.FC = () => {
       blinkSeed: 19,
     });
 
-    // Russian Ally Escorts
     const russiaSoldiers: SoldierEntry[] = RUSSIA_ALLY_SOLDIERS.map((slot) => ({
       slot,
       handle: createSoldier({
         faction: "russia",
         loadout: slot.loadout,
         pose: slot.pose,
+        facing: "back",
         brow: "proud",
         mouth: "closed",
         scale: slot.scale,
@@ -192,13 +198,13 @@ export const Day8World: React.FC = () => {
       }),
     }));
 
-    // Articulated Front Enemy Soldiers (Pakistan, China, USA)
     const enemySoldiers: SoldierEntry[] = ENEMY_DETAILED_SOLDIERS.map((slot) => ({
       slot,
       handle: createSoldier({
         faction: slot.faction,
         loadout: slot.loadout,
         pose: slot.pose,
+        facing: "front",
         brow: "angry",
         mouth: "closed",
         scale: slot.scale,
@@ -207,7 +213,6 @@ export const Day8World: React.FC = () => {
       }),
     }));
 
-    // Hero Main Battle Tank + Hatch Commander @asifrider.12
     const arjunTank: TankHandle = createIndianTank({
       position: [
         HERO_TANK_REST_POS.x,
@@ -225,10 +230,8 @@ export const Day8World: React.FC = () => {
     arjunTank.turret.add(hatchCommander.group);
     const tankDust: TankDustHandle = createTankRollingDust();
 
-    // Russia Ally Convoy + Entry Dust Plume
     const russiaConvoy: RussiaConvoyHandle = createRussiaEntryConvoy();
 
-    // Heavy 3-Nation Enemy Ridge: 9 Heavy Tanks + 6 Heavy Raised TEL Launchers + Smoke Plumes
     const enemyTanks: TankHandle[] = [];
     const enemyLaunchers: THREE.Group[] = [];
     const enemyWarningMat = new THREE.MeshBasicMaterial({ color: "#FF2E2E" });
@@ -277,7 +280,6 @@ export const Day8World: React.FC = () => {
       ENEMY_ZONES.map((z) => z.smokeCenter)
     );
 
-    // Weapon Systems (wide 56m isolation)
     const brahmos: BrahMosHandle = createBrahMosLauncher();
     brahmos.group.position.set(
       BRAHMOS_POS.x,
@@ -301,7 +303,6 @@ export const Day8World: React.FC = () => {
       AGNI5_POS.z
     );
 
-    // National Flags (India, Russia, Pakistan, China, USA)
     const indiaFlags: WavingFlagHandle[] = INDIA_FLAGS.map((f) => {
       const wf = createDay8WavingFlag(f.country, f.poleHeight, f.flagWidth, f.flagHeight);
       wf.group.position.set(f.x, f.y, f.z);
@@ -322,7 +323,6 @@ export const Day8World: React.FC = () => {
       return wf;
     });
 
-    // Camp Props
     const campWatchtower = createCampWatchtower();
     campWatchtower.position.set(
       INDIA_WATCHTOWER_POS.x,
@@ -384,6 +384,7 @@ export const Day8World: React.FC = () => {
       expandedSky,
       massiveArmy,
       enemyCrowd,
+      borderBarricades,
       indiaSoldiers,
       commanderEndingHandle,
       russiaSoldiers,
@@ -458,16 +459,16 @@ export const Day8World: React.FC = () => {
       worldObjects.desertDust.update(frame, camera);
     }
 
-    // 16,900+ Digital Army billboards
+    // 16,900+ Digital Army billboards (oriented facing -Z toward enemy border)
     worldObjects.massiveArmy.update(camState.position);
 
-    // Russia Ally Entry (Frame 150+)
+    // Russia Ally Entry (Frame 198..294 -> fully formed BEFORE "Russia" at f=235)
     const russiaState = getRussiaEntryProgress(frame);
     worldObjects.russiaFlag.group.visible = russiaState.visible;
     if (russiaState.visible) {
       worldObjects.russiaFlag.group.position.set(
         RUSSIA_FLAG.x,
-        RUSSIA_FLAG.y - (1 - russiaState.flagRise) * 7.5,
+        RUSSIA_FLAG.y - (1 - russiaState.flagRise) * 8.0,
         RUSSIA_FLAG.z
       );
       worldObjects.russiaFlag.updateWind(timeSec + 0.6);
@@ -489,7 +490,8 @@ export const Day8World: React.FC = () => {
       handle.update({
         faction: "russia",
         loadout: slot.loadout,
-        pose: frame >= 1350 ? "salute" : slot.pose,
+        pose: frame >= 1376 ? "salute" : slot.pose,
+        facing: "back",
         brow: "proud",
         mouth: "closed",
         blink: periodicBlink(frame, DAY8_INDIA_FPS, slot.blinkSeed),
@@ -500,7 +502,7 @@ export const Day8World: React.FC = () => {
       });
     }
 
-    // Tank Commander Beat 3 (510..810)
+    // Tank Commander Beat 3 (498..812)
     const tankState = getTankCommanderState(frame);
     worldObjects.arjunTank.group.position.set(
       tankState.posX,
@@ -519,21 +521,27 @@ export const Day8World: React.FC = () => {
       hatchOpen: tankState.hatchOpen,
       popAmount: tankState.commanderPop,
       brow: "proud",
-      mouth: frame >= 562 && frame < 810 ? talk(voRms) : "closed",
-      pose: frame < 690 ? "salute" : "point",
+      mouth: frame >= 552 && frame < 812 ? talk(voRms) : "closed",
+      pose: frame < 675 ? "salute" : "point",
       blink: periodicBlink(frame, DAY8_INDIA_FPS, 19),
       camWorldPos: new THREE.Vector3(...camState.position),
     });
-    worldObjects.tankDust.update(frame, tankState.posX, tankState.posZ, tankState.dustTrail);
+    worldObjects.tankDust.update(
+      frame,
+      tankState.posX,
+      tankState.posZ,
+      tankState.rotY,
+      tankState.dustTrail
+    );
 
     // Weapon Pads
-    worldObjects.brahmos.update(frame, frame >= 810 && frame < 880);
-    worldObjects.s400.update(frame, frame >= 880 && frame < 945);
-    worldObjects.agni5.update(frame, frame >= 1140 && frame < 1350);
+    worldObjects.brahmos.update(frame, frame >= 842 && frame < 878);
+    worldObjects.s400.update(frame, frame >= 878 && frame < 920);
+    worldObjects.agni5.update(frame, frame >= 1105 && frame < 1376);
     worldObjects.campRadars.forEach((r) => r.update(timeSec));
 
-    // Heavy 3-Nation Enemy Ridge (hidden in Beat 1, revealed frame >= 268)
-    const showEnemyRidge = frame >= 268;
+    // Heavy 3-Nation Enemy Ridge (hidden in Beat 1, revealed right at whip-pan f >= 292)
+    const showEnemyRidge = frame >= 292;
     const redPulse = 0.5 + 0.5 * Math.sin(frame * 0.32);
     worldObjects.enemyWarningMat.color.setRGB(0.85 + redPulse * 0.15, 0.12, 0.12);
     worldObjects.enemyWarningOrbs.forEach((o) =>
@@ -547,7 +555,7 @@ export const Day8World: React.FC = () => {
       et.group.visible = showEnemyRidge;
       if (showEnemyRidge) {
         et.setPose({
-          trackPhase: (frame - 268) * 0.08,
+          trackPhase: (frame - 292) * 0.08,
           turretYaw: Math.sin(timeSec * 0.7 + i) * 0.08,
           gunElevation: 0.04,
         });
@@ -567,6 +575,7 @@ export const Day8World: React.FC = () => {
         faction: slot.faction,
         loadout: slot.loadout,
         pose: slot.pose,
+        facing: "front",
         brow: "angry",
         mouth: slot.pose === "laugh" ? "laugh" : "closed",
         blink: periodicBlink(frame, DAY8_INDIA_FPS, slot.blinkSeed),
@@ -581,11 +590,10 @@ export const Day8World: React.FC = () => {
       if (showEnemyRidge) wf.updateWind(timeSec + 1.2 + i * 0.5);
     });
 
-    // India Flags
     worldObjects.indiaFlags.forEach((wf, i) => wf.updateWind(timeSec + i * 0.45));
 
-    // Beat 5 Ending Dual Pose (1350..1530)
-    const isEndingDual = frame >= 1350;
+    // Beat 5b Ending Dual CTA (1376..1530)
+    const isEndingDual = frame >= 1376;
     worldObjects.commanderEndingHandle.group.visible = isEndingDual;
     if (isEndingDual) {
       worldObjects.commanderEndingHandle.group.rotation.y = Math.atan2(
@@ -595,7 +603,8 @@ export const Day8World: React.FC = () => {
       worldObjects.commanderEndingHandle.update({
         faction: "india",
         loadout: "none",
-        pose: frame >= 1470 ? "salute" : "point",
+        pose: frame >= 1485 ? "salute" : "point",
+        facing: "front",
         brow: "proud",
         mouth: talk(voRms),
         blink: periodicBlink(frame, DAY8_INDIA_FPS, 19),
@@ -607,11 +616,19 @@ export const Day8World: React.FC = () => {
     }
 
     // 48 Articulated Foreground Indian Soldiers + Hero @indiakifauj
-    const isBeat1Hook = frame < 270;
-    const isBeat4Army = frame >= 945 && frame < 1140;
+    const isBeat1Hook = frame < 294;
+    const isBeat3TankShot = frame >= 498 && frame < 812;
+    const isBeat4Army = frame >= 920 && frame < 1105;
+
     for (let idx = 0; idx < worldObjects.indiaSoldiers.length; idx++) {
       const { slot, handle } = worldObjects.indiaSoldiers[idx];
       const isHero = slot.role === "hero";
+
+      // Hide @indiakifauj during Beat 3 tank shot (498..812) so he never overlaps tank/commander!
+      // Also hide foreground center flanks during Beat 5a Agni-5 zoom if behind Agni-5? No, they're in z <= 5, far behind z=19.5!
+      if (isHero) {
+        handle.group.visible = !isBeat3TankShot;
+      }
 
       const targetX = isHero && isEndingDual ? HERO_ENDING_POS.x : slot.x;
       const targetZ = isHero && isEndingDual ? HERO_ENDING_POS.z : slot.z;
@@ -621,6 +638,16 @@ export const Day8World: React.FC = () => {
         camState.position[2] - targetZ
       );
 
+      // Facing rule:
+      // - @indiakifauj faces camera ("front") ONLY in Beat 1 Hook & Beat 5b Ending CTA (faces border "-Z" in wide shots)
+      // - All foreground follower soldiers stay oriented toward the enemy ridge (-Z -> "back" when viewed from +Z)
+      const facing: "front" | "back" =
+        isHero && (isBeat1Hook || isEndingDual)
+          ? "front"
+          : camState.position[2] >= targetZ
+          ? "back"
+          : "front";
+
       let pose = slot.pose;
       let loadout = slot.loadout;
       let brow: "neutral" | "proud" | "angry" | "laughing" | "shocked" = "proud";
@@ -629,13 +656,13 @@ export const Day8World: React.FC = () => {
       if (isHero) {
         mouth = talk(voRms);
         if (isEndingDual) {
-          pose = frame >= 1470 ? "salute" : "point";
+          pose = frame >= 1485 ? "salute" : "point";
           loadout = "none";
           brow = "proud";
         } else if (isBeat1Hook) {
-          pose = frame < 90 ? "point" : frame < 150 ? "wave" : "salute";
-          loadout = frame < 90 ? "rifle" : "none";
-          brow = frame < 90 ? "angry" : "proud";
+          pose = frame < 96 ? "point" : frame < 198 ? "wave" : "salute";
+          loadout = frame < 96 ? "rifle" : "none";
+          brow = frame < 96 ? "angry" : "proud";
         } else if (isBeat4Army) {
           pose = "cheer";
           loadout = "none";
@@ -655,6 +682,7 @@ export const Day8World: React.FC = () => {
         faction: slot.faction,
         loadout,
         pose,
+        facing,
         brow,
         mouth,
         blink: periodicBlink(frame, DAY8_INDIA_FPS, slot.blinkSeed),
@@ -666,7 +694,6 @@ export const Day8World: React.FC = () => {
       });
     }
 
-    // Rafales
     worldObjects.rafales.forEach((rf, idx) => {
       const rp = getRafalePose(frame, idx);
       rf.visible = rp.visible;
@@ -681,8 +708,8 @@ export const Day8World: React.FC = () => {
     });
   }
 
-  const showEnemyWarningLights = frame >= 268 && frame < 510;
-  const showAgniLockLight = frame >= 1140 && frame < 1350;
+  const showEnemyWarningLights = frame >= 292 && frame < 498;
+  const showAgniLockLight = frame >= 1105 && frame < 1376;
 
   return React.createElement(
     React.Fragment,
@@ -719,20 +746,18 @@ export const Day8World: React.FC = () => {
       intensity: lighting.rimSteelIntensity,
       color: lighting.rimSteelColor,
     }),
-    // Subtle Red Warning Glow on 3-Nation Enemy Ridge during Beat 2
     ...(showEnemyWarningLights
       ? ENEMY_ZONES.map((ez) =>
           React.createElement("pointLight", {
             key: `ewarn_${ez.country}`,
-            position: [ez.centerX, 6.5, -40.5],
-            intensity: 26,
-            distance: 24,
+            position: [ez.centerX, 6.5, -58.5],
+            intensity: 28,
+            distance: 28,
             decay: 1.4,
             color: "#FF2A2A",
           })
         )
       : []),
-    // Red Lock Glow on Agni-5 Pad during Beat 5a
     ...(showAgniLockLight
       ? [
           React.createElement("pointLight", {
@@ -749,6 +774,7 @@ export const Day8World: React.FC = () => {
     React.createElement("primitive", { object: worldObjects.extGround }),
     React.createElement("primitive", { object: worldObjects.battlefield.group }),
     React.createElement("primitive", { object: worldObjects.campGroundDetails }),
+    React.createElement("primitive", { object: worldObjects.borderBarricades }),
     React.createElement("primitive", { object: worldObjects.campWatchtower }),
     ...worldObjects.campTents.map((g, i) =>
       React.createElement("primitive", { key: `tent_${i}`, object: g })
