@@ -13,6 +13,7 @@ import {
   AGNI5_BASSDROP_FRAME,
   BRAHMOS_IMPACT_FRAME,
   BRAHMOS_LAUNCH_FRAME,
+  INTERCEPT_END,
   JAI_HIND_FRAME,
   RAFALE_END,
   RAFALE_START,
@@ -163,7 +164,7 @@ export const Day10Overlays: React.FC = () => {
           gap: 12,
         }}
       >
-        {/* SCENE 1: RED ALERT & 20+ ENEMY JETS */}
+        {/* SCENE 1: BORDER FACE-OFF & RED ALERT */}
         {frame < SCENE1_END && (
           <div
             style={{
@@ -171,19 +172,41 @@ export const Day10Overlays: React.FC = () => {
               transform: `scale(${scene1Pop * pulse})`,
               ...cardStyle("#DC2626", "#FACC15"),
               color: "#FFFFFF",
-              fontSize: 32,
+              fontSize: 30,
               fontWeight: 900,
-              letterSpacing: 1.4,
+              letterSpacing: 1.2,
               textAlign: "center",
             }}
           >
-            {frame < 145
-              ? "🚨 RED ALERT: 20+ PAK & CHINA JETS!"
-              : "⚠️ BASE ON HIGH ALERT — RADAR LOCK!"}
+            {frame < 160
+              ? "🚨 20K INDIA VS PAK • CHINA • USA"
+              : "⚠️ RED ALERT — S-400 RADAR LOCK!"}
           </div>
         )}
 
-        {/* SCENE 2a: RAFALE COUNTER-ATTACK */}
+        {/* SCENE 2a: S-400 MID-AIR INTERCEPTION */}
+        {frame >= SCENE1_END && frame < INTERCEPT_END && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              padding: "12px 24px",
+              transform: `scale(${pulse})`,
+              ...cardStyle("#075985", "#38BDF8"),
+              color: "#E0F2FE",
+              fontSize: 31,
+              fontWeight: 900,
+              letterSpacing: 1.2,
+              textAlign: "center",
+            }}
+          >
+            <TirangaSvg width={40} height={26} />
+            <span>🛡️ S-400 INTERCEPTING JETS!</span>
+          </div>
+        )}
+
+        {/* SCENE 2b: RAFALE COUNTER-ATTACK */}
         {frame >= RAFALE_START && frame < RAFALE_END && (
           <div
             style={{
