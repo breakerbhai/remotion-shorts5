@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>1 Tarikh LIVE War — Subscribe on YouTube</title>
+  <meta name="theme-color" content="#111111" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      height: 100%;
+      background-color: #111111;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-image:
+        linear-gradient(rgba(255, 153, 51, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 153, 51, 0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #1A1D22;
+      border: 4px solid #FF9933;
+      border-radius: 18px;
+      box-shadow: 8px 8px 0px #000000;
+      padding: 28px 22px;
+      text-align: center;
+    }
+    .tricolor {
+      display: flex;
+      height: 7px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 2px solid #000000;
+      margin-bottom: 18px;
+    }
+    .tricolor span {
+      flex: 1;
+    }
+    .badge {
+      display: inline-block;
+      background: #DC2626;
+      color: #FFFFFF;
+      border: 2.5px solid #000000;
+      box-shadow: 3px 3px 0px #000000;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 26px;
+      line-height: 1.22;
+      font-weight: 900;
+      color: #FFFFFF;
+      letter-spacing: 0.3px;
+      margin-bottom: 10px;
+    }
+    .handle {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: #111111;
+      background: #FFFFFF;
+      border: 2.5px solid #000000;
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 22px;
+    }
+    .cta-btn {
+      display: block;
+      width: 100%;
+      background: #FF9933;
+      color: #111111;
+      text-decoration: none;
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1.25;
+      padding: 16px 18px;
+      border: 3.5px solid #FFFFFF;
+      border-radius: 14px;
+      box-shadow: 5px 5px 0px #000000;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .cta-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 3px 3px 0px #000000;
+    }
+    .status {
+      margin-top: 16px;
+      font-size: 13.5px;
+      color: #CBD5E1;
+      line-height: 1.45;
+    }
+    .fallback-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: #FACC15;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="tricolor" aria-hidden="true">
+      <span style="background:#FF9933"></span>
+      <span style="background:#FFFFFF"></span>
+      <span style="background:#138808"></span>
+    </div>
+    <div class="badge">INDIA KI FAUJ • OFFICIAL</div>
+    <h1>1 Tarikh LIVE War — Subscribe on YouTube</h1>
+    <div class="handle">@indiakifauj-inx</div>
+    <a
+      id="ytBtn"
+      class="cta-btn"
+      href="https://www.youtube.com/@indiakifauj-inx"
+      rel="noopener noreferrer"
+    >
+      Open YouTube App &amp; Subscribe 🇮🇳
+    </a>
+    <p id="status" class="status">Launching YouTube app...</p>
+    <a
+      class="fallback-link"
+      href="https://www.youtube.com/@indiakifauj-inx"
+      rel="noopener noreferrer"
+    >
+      Continue on youtube.com
+    </a>
+  </main>
+
+  <script>
+    (function () {
+      var WEB_URL = "https://www.youtube.com/@indiakifauj-inx";
+      var ANDROID_INTENT =
+        "intent://www.youtube.com/@indiakifauj-inx#Intent;package=com.google.android.youtube;scheme=https;end";
+      var IOS_SCHEME = "vnd.youtube://www.youtube.com/@indiakifauj-inx";
+
+      var ua = navigator.userAgent || "";
+      var isAndroid = /android/i.test(ua);
+      var isIOS = /iphone|ipad|ipod/i.test(ua);
+      var appUrl = isAndroid ? ANDROID_INTENT : isIOS ? IOS_SCHEME : WEB_URL;
+
+      var btn = document.getElementById("ytBtn");
+      var statusEl = document.getElementById("status");
+      var appOpened = false;
+      var fallbackTimer = null;
+
+      if (btn) {
+        btn.setAttribute("href", appUrl);
+        btn.addEventListener("click", function () {
+          if (isAndroid || isIOS) {
+            scheduleFallback();
+          }
+        });
+      }
+
+      function markLeft() {
+        appOpened = true;
+        if (fallbackTimer) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) markLeft();
+      });
+      window.addEventListener("pagehide", markLeft);
+      window.addEventListener("blur", markLeft);
+
+      function scheduleFallback() {
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        appOpened = false;
+        fallbackTimer = setTimeout(function () {
+          if (!appOpened && !document.hidden) {
+            if (statusEl) statusEl.textContent = "Opening YouTube in browser...";
+            window.location.replace(WEB_URL);
+          }
+        }, 1500);
+      }
+
+      function triggerOpen() {
+        if (isAndroid || isIOS) {
+          window.location.href = appUrl;
+        }
+        scheduleFallback();
+      }
+
+      triggerOpen();
+    })();
+  </script>
+</body>
+</html>
