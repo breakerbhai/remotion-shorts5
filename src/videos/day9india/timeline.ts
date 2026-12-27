@@ -202,10 +202,9 @@ export const DAY9_SHOTS: readonly Day9Shot[] = [
     lookStart: [2.0, 21.5, 10.0],
     lookEnd: [-2.0, 24.5, -26.0],
     fovStart: 64,
-    fovEnd: 62,
+    fovEnd: 66,
     rollStart: -0.025,
     rollEnd: 0.028,
-    whipEase: true,
   },
   {
     id: "s11a_bank_to_brahmos",
@@ -216,7 +215,7 @@ export const DAY9_SHOTS: readonly Day9Shot[] = [
     posEnd: [-22.0, 4.8, 10.5],
     lookStart: [-2.0, 24.5, -26.0],
     lookEnd: [BRAHMOS_POS.x, 2.8, BRAHMOS_POS.z],
-    fovStart: 62,
+    fovStart: 66,
     fovEnd: 56,
     rollStart: 0.028,
     rollEnd: 0.0,
@@ -281,11 +280,11 @@ export const DAY9_SHOTS: readonly Day9Shot[] = [
     startFrame: 1585,
     endFrame: 1632,
     posStart: [3.5, 7.2, AGNI5_POS.z + 16.3],
-    posEnd: [-0.6, 1.92, 13.6],
+    posEnd: [-0.35, 2.02, 14.8],
     lookStart: [AGNI5_POS.x, 4.65, AGNI5_POS.z],
     lookEnd: [0.0, 1.5, 4.2],
     fovStart: 58,
-    fovEnd: 55,
+    fovEnd: 57,
     whipEase: true,
   },
   {
@@ -293,12 +292,12 @@ export const DAY9_SHOTS: readonly Day9Shot[] = [
     beat: "beat6_jai_hind_cta",
     startFrame: 1632,
     endFrame: DAY9_INDIA_FRAMES,
-    posStart: [-0.6, 1.92, 13.6],
-    posEnd: [0.55, 2.15, 14.1],
+    posStart: [-0.35, 2.02, 14.8],
+    posEnd: [0.35, 2.18, 15.2],
     lookStart: [0.0, 1.5, 4.2],
     lookEnd: [0.0, 1.56, 3.6],
-    fovStart: 55,
-    fovEnd: 56,
+    fovStart: 57,
+    fovEnd: 58,
   },
 ];
 
@@ -444,15 +443,16 @@ export function getRafalePose(frame: number): {
   if (frame < 1015 || frame >= 1135) {
     return { visible: false, pos: [0, 22, 0], lookAt: [0, 24, -20], bank: 0 };
   }
-  const u = clamp((frame - 1038) / 84, -0.25, 1.15);
-  const px = 2.0 - u * 4.0;
-  const py = 21.5 + u * 3.0 + Math.sin(u * Math.PI) * 1.4;
-  const pz = 10.0 - u * 36.0;
+  const uRaw = (frame - 1038) / 83;
+  const e = uRaw < 0 ? uRaw : uRaw > 1 ? uRaw : smoothEase(uRaw);
+  const px = 2.0 - e * 4.0;
+  const py = 21.5 + e * 3.0 + Math.sin(clamp(e, 0, 1) * Math.PI) * 1.4;
+  const pz = 10.0 - e * 36.0;
   return {
     visible: true,
     pos: [px, py, pz],
     lookAt: [px - 0.8, py + 0.5, pz - 16],
-    bank: -0.34 * Math.sin(clamp(u, 0, 1) * Math.PI),
+    bank: -0.34 * Math.sin(clamp(e, 0, 1) * Math.PI),
   };
 }
 
