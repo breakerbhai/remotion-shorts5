@@ -66,6 +66,7 @@ import {
   createCampWatchtower,
   createDay8WavingFlag,
   createDistantMountainHorizon,
+  createEnemyHeavyMissileLauncher,
   createMassiveIndiaArmyNight,
   createMilitarySupplyTruck,
   createMissileBattleVfx,
@@ -718,66 +719,50 @@ export const Day9World: React.FC = () => {
       decay: 1.3,
       color: "#FF3B1F",
     }),
-    // Dynamic Missile Launch Ground Flash
-    ...(dynFlash.launchFlashIntensity > 0.5
-      ? [
-          React.createElement("pointLight", {
-            key: "pak_launch_flash",
-            position: dynFlash.launchFlashPos,
-            intensity: dynFlash.launchFlashIntensity,
-            distance: 42,
-            decay: 1.2,
-            color: "#FF6B1A",
-          }),
-        ]
-      : []),
+    // Dynamic Missile Launch Ground Flash (constant fiber node, intensity 0 when idle)
+    React.createElement("pointLight", {
+      key: "pak_launch_flash",
+      position: dynFlash.launchFlashPos,
+      intensity: dynFlash.launchFlashIntensity > 0.5 ? dynFlash.launchFlashIntensity : 0,
+      distance: 42,
+      decay: 1.2,
+      color: "#FF6B1A",
+    }),
     // Dynamic Mid-Air S-400 Interception Explosion Flash
-    ...(dynFlash.interceptFlashIntensity > 0.5
-      ? [
-          React.createElement("pointLight", {
-            key: "s400_intercept_flash",
-            position: dynFlash.interceptFlashPos,
-            intensity: dynFlash.interceptFlashIntensity,
-            distance: 68,
-            decay: 1.15,
-            color: "#FEF08A",
-          }),
-        ]
-      : []),
+    React.createElement("pointLight", {
+      key: "s400_intercept_flash",
+      position: dynFlash.interceptFlashPos,
+      intensity: dynFlash.interceptFlashIntensity > 0.5 ? dynFlash.interceptFlashIntensity : 0,
+      distance: 68,
+      decay: 1.15,
+      color: "#FEF08A",
+    }),
     // Warm Hero & Tank Stage Searchlight Rim in Beats 3 & 6
-    ...(showHeroWarmLights
-      ? [
-          React.createElement("pointLight", {
-            key: "hero_stage_key",
-            position: [0, 7.5, 9.5],
-            intensity: 28,
-            distance: 38,
-            decay: 1.25,
-            color: "#FFFBEB",
-          }),
-          React.createElement("pointLight", {
-            key: "flags_rim_key",
-            position: [0, 8.5, -19.0],
-            intensity: 26,
-            distance: 44,
-            decay: 1.2,
-            color: "#FDE68A",
-          }),
-        ]
-      : []),
+    React.createElement("pointLight", {
+      key: "hero_stage_key",
+      position: [0, 7.5, 9.5],
+      intensity: showHeroWarmLights ? 28 : 0,
+      distance: 38,
+      decay: 1.25,
+      color: "#FFFBEB",
+    }),
+    React.createElement("pointLight", {
+      key: "flags_rim_key",
+      position: [0, 8.5, -19.0],
+      intensity: showHeroWarmLights ? 26 : 0,
+      distance: 44,
+      decay: 1.2,
+      color: "#FDE68A",
+    }),
     // Agni-5 Red Containment Glow in Beat 5
-    ...(showAgniLockLight
-      ? [
-          React.createElement("pointLight", {
-            key: "agni_red_lock",
-            position: [AGNI5_POS.x, 6.0, AGNI5_POS.z + 3.5],
-            intensity: 34,
-            distance: 24,
-            decay: 1.3,
-            color: "#EF4444",
-          }),
-        ]
-      : []),
+    React.createElement("pointLight", {
+      key: "agni_red_lock",
+      position: [AGNI5_POS.x, 6.0, AGNI5_POS.z + 3.5],
+      intensity: showAgniLockLight ? 34 : 0,
+      distance: 24,
+      decay: 1.3,
+      color: "#EF4444",
+    }),
     React.createElement("primitive", { object: worldObjects.nightSky.mesh }),
     React.createElement("primitive", { object: worldObjects.extGround }),
     React.createElement("primitive", { object: worldObjects.distantMountains }),

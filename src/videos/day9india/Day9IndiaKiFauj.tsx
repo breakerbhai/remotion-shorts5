@@ -2,7 +2,7 @@
 // 1080x1920 @ 30fps, 1830 frames (61.00s) exact audio sync with public/audio/day9_india_ki_fauj.mp3.
 // Zero blur, crisp #111111 ink-outlined toon style, continuous 3D drone shots.
 
-import React from "react";
+import React, { useMemo } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, Audio, staticFile } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -24,7 +24,28 @@ export {
 };
 
 export const Day9IndiaKiFauj: React.FC = () => {
-  const initialCam = day9Camera(0);
+  const cameraConfig = useMemo(() => {
+    const initialCam = day9Camera(0);
+    return {
+      fov: initialCam.fov,
+      near: 0.1,
+      far: 650,
+      position: initialCam.position,
+    };
+  }, []);
+
+  const glConfig = useMemo(
+    () => ({
+      antialias: true,
+      stencil: false,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance" as const,
+      toneMapping: THREE.ACESFilmicToneMapping,
+      toneMappingExposure: 1.1,
+    }),
+    []
+  );
+
   return (
     <AbsoluteFill style={{ backgroundColor: "#050914" }}>
       <ThreeCanvas
@@ -32,20 +53,8 @@ export const Day9IndiaKiFauj: React.FC = () => {
         height={DAY9_INDIA_HEIGHT}
         shadows
         dpr={1}
-        camera={{
-          fov: initialCam.fov,
-          near: 0.1,
-          far: 650,
-          position: initialCam.position,
-        }}
-        gl={{
-          antialias: true,
-          stencil: false,
-          preserveDrawingBuffer: true,
-          powerPreference: "high-performance",
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.1,
-        }}
+        camera={cameraConfig}
+        gl={glConfig}
       >
         <Day9World />
       </ThreeCanvas>
