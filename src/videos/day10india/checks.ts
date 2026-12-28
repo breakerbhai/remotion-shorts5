@@ -85,8 +85,8 @@ function projectTagBox(slot: { id: string; tagWidth: number }, anchorPos: [numbe
 function assertNoOverlapAndSafe(label: string, boxes: Box2D[], frame: number): void {
   for (const b of boxes) {
     assert.ok(
-      b.x0 >= 0.08 && b.x1 <= 0.92 && b.y0 >= 0.08 && b.y1 <= 0.92,
-      `${label} tag ${b.id} escapes safe zone at f=${frame}: x=[${b.x0.toFixed(3)},${b.x1.toFixed(3)}] y=[${b.y0.toFixed(3)},${b.y1.toFixed(3)}]`
+      b.x0 >= 0.08 && b.x1 <= 0.92 && b.y0 >= 0.16 && b.y1 <= 0.79,
+      `${label} tag ${b.id} escapes HUD-clear band [0.16..0.79] at f=${frame}: x=[${b.x0.toFixed(3)},${b.x1.toFixed(3)}] y=[${b.y0.toFixed(3)},${b.y1.toFixed(3)}]`
     );
   }
   for (let i = 0; i < boxes.length; i++) {
@@ -131,6 +131,10 @@ function run(): void {
     assert.equal(/HolographicRadarDome|wireframe:\s*true/i.test(code), false, `${rel} still contains wireframe radar dome!`);
   }
 
+  // Confirm red inner padlock hidden inside silo wrapper & no chunky box debris
+  const fxCode = stripComments(fs.readFileSync(path.resolve("src/videos/day10india/fx.ts"), "utf8"));
+  assert.ok(fxCode.includes("child.geometry instanceof THREE.PlaneGeometry"), "Must hide inner red padlock sign inside Agni-5 silo!");
+  assert.ok(fxCode.includes("TetrahedronGeometry"), "Debris must use sharp shrapnel fragments, not chunky boxes!");
   // Border Face-Off Composition Checks: 20,000+ India army vs Pak/China/USA Coalition across LOC gap!
   assert.ok(TOTAL_INDIA_ARMY_COUNT >= 20000, `Expected >=20,000 Indian soldiers, got ${TOTAL_INDIA_ARMY_COUNT}`);
   const enemyCountries = new Set(ENEMY_COALITION_FLAGS.map((f) => f.country));

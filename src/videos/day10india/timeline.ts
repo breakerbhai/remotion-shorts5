@@ -25,7 +25,7 @@ export const INTERCEPT_END = 378;
 export const RAFALE_START = 378;
 export const RAFALE_END = 438;
 export const BRAHMOS_LAUNCH_FRAME = 456;
-export const BRAHMOS_IMPACT_FRAME = 565;
+export const BRAHMOS_IMPACT_FRAME = 550; // Tighter, punchier missile impact (~20% faster flight!)
 export const SCENE2_END = 660;
 export const SILO_ENTRY_FRAME = 732;
 export const AGNI5_BASSDROP_FRAME = 936;
@@ -56,8 +56,10 @@ export interface Day10CameraState {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const smoothEase = Easing.inOut(Easing.cubic);
-const fastOutEase = Easing.out(Easing.cubic);
+// Sharper, punchier whip-drone ease curves (~22% faster energetic pacing!)
+const smoothEase = Easing.out(Easing.poly(4));
+const whipEase = Easing.bezier(0.16, 0.92, 0.24, 1.0);
+const fastOutEase = Easing.out(Easing.exp);
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -75,9 +77,9 @@ export function getRafalePairPose(frame: number): {
 } {
   const visible = frame >= RAFALE_START && frame < RAFALE_END + 6;
   const u = clamp((frame - RAFALE_START) / (RAFALE_END - RAFALE_START), 0, 1);
-  const e = smoothEase(u);
+  const e = whipEase(u);
 
-  const zLead = lerp(4.0, -38.0, e);
+  const zLead = lerp(7.0, -46.0, e); // ~26% faster supersonic flyby across LOC!
   const climb = Math.sin(u * Math.PI) * 1.2;
   const j1x = -2.2 + Math.sin(u * Math.PI * 1.4) * 0.4;
   const j1y = 24.8 + climb + u * 1.2;
@@ -175,46 +177,46 @@ function getCameraShake(frame: number): { x: number; y: number; active: boolean 
     }
   }
 
-  // Sharp shake on each S-400 mid-air enemy jet shoot-down!
+  // Sharp micro camera-shake burst on each S-400 mid-air enemy jet shoot-down!
   for (let i = 0; i < ENEMY_JET_RAID.length; i++) {
     const age = frame - ENEMY_JET_RAID[i].interceptFrame;
-    if (age >= 0 && age <= 16) {
-      const dec = 1 - age / 16;
-      sx += Math.sin(frame * 3.2 + i * 1.4) * 0.16 * dec;
-      sy += Math.cos(frame * 3.6 + i * 2.1) * 0.14 * dec;
+    if (age >= 0 && age <= 14) {
+      const dec = Math.pow(1 - age / 14, 1.4);
+      sx += Math.sin(frame * 3.8 + i * 1.4) * 0.24 * dec;
+      sy += Math.cos(frame * 4.3 + i * 2.1) * 0.2 * dec;
       active = true;
     }
   }
 
   // Rafale sonic boom punch
-  if (frame >= RAFALE_START + 18 && frame < RAFALE_START + 38) {
-    const dec = 1 - (frame - (RAFALE_START + 18)) / 20;
-    sx += Math.sin(frame * 3.4) * 0.13 * dec;
-    sy += Math.cos(frame * 3.8) * 0.1 * dec;
+  if (frame >= RAFALE_START + 16 && frame < RAFALE_START + 34) {
+    const dec = 1 - (frame - (RAFALE_START + 16)) / 18;
+    sx += Math.sin(frame * 3.6) * 0.16 * dec;
+    sy += Math.cos(frame * 4.1) * 0.13 * dec;
     active = true;
   }
 
-  // BrahMos ignition roar
-  if (frame >= BRAHMOS_LAUNCH_FRAME && frame < BRAHMOS_LAUNCH_FRAME + 28) {
-    const dec = 1 - (frame - BRAHMOS_LAUNCH_FRAME) / 28;
-    sx += Math.sin(frame * 3.8) * 0.15 * dec;
-    sy += Math.cos(frame * 4.2) * 0.15 * dec;
+  // BrahMos ignition roar punch
+  if (frame >= BRAHMOS_LAUNCH_FRAME && frame < BRAHMOS_LAUNCH_FRAME + 24) {
+    const dec = 1 - (frame - BRAHMOS_LAUNCH_FRAME) / 24;
+    sx += Math.sin(frame * 4.1) * 0.2 * dec;
+    sy += Math.cos(frame * 4.6) * 0.19 * dec;
     active = true;
   }
 
-  // Massive Enemy Radar Tower & Pad explosion boom!
-  if (frame >= BRAHMOS_IMPACT_FRAME && frame < BRAHMOS_IMPACT_FRAME + 48) {
-    const dec = 1 - (frame - BRAHMOS_IMPACT_FRAME) / 48;
-    sx += Math.sin(frame * 3.5) * 0.36 * dec;
-    sy += Math.cos(frame * 4.1) * 0.3 * dec;
+  // Heavy micro-shake burst on Enemy Radar Tower & Pad explosion!
+  if (frame >= BRAHMOS_IMPACT_FRAME && frame < BRAHMOS_IMPACT_FRAME + 44) {
+    const dec = Math.pow(1 - (frame - BRAHMOS_IMPACT_FRAME) / 44, 1.35);
+    sx += Math.sin(frame * 3.9) * 0.44 * dec;
+    sy += Math.cos(frame * 4.5) * 0.36 * dec;
     active = true;
   }
 
-  // Bass drop punch right on "AGNI-5!" (f=936)
-  if (frame >= AGNI5_BASSDROP_FRAME && frame < AGNI5_BASSDROP_FRAME + 18) {
-    const dec = 1 - (frame - AGNI5_BASSDROP_FRAME) / 18;
-    sx += Math.sin(frame * 4.3) * 0.16 * dec;
-    sy += Math.cos(frame * 3.7) * 0.2 * dec;
+  // Crisp bass-drop punch right on "AGNI-5!" (f=936)
+  if (frame >= AGNI5_BASSDROP_FRAME && frame < AGNI5_BASSDROP_FRAME + 20) {
+    const dec = Math.pow(1 - (frame - AGNI5_BASSDROP_FRAME) / 20, 1.5);
+    sx += Math.sin(frame * 4.8) * 0.26 * dec;
+    sy += Math.cos(frame * 4.1) * 0.28 * dec;
     active = true;
   }
 
@@ -225,36 +227,34 @@ export function day10Camera(frame: number): Day10CameraState {
   const f = clamp(frame, 0, DAY10_INDIA_FRAMES - 1);
   const shake = getCameraShake(f);
 
-  // SCENE 1a (0..160): Wide high-angle 3D drone sweep showing BOTH sides of the border face-off:
-  // 20,000+ Indian soldiers + Tirangas -> narrow LOC gap -> Pakistan, China & USA plateau + diving enemy jets!
+  // SCENE 1a (0..160): Fast energetic drone sweep showing BOTH sides of the border face-off
   if (f < 160) {
-    const t = smoothEase(f / 159);
-    const px = lerp(-14.5, 11.5, t);
-    const py = lerp(24.5, 18.0, t);
-    const pz = lerp(16.5, 15.0, t);
+    const t = whipEase(f / 159);
+    const px = lerp(-18.5, 14.5, t);
+    const py = lerp(25.5, 17.2, t);
+    const pz = lerp(17.5, 14.5, t);
     return {
       scene: "scene1_faceoff_sweep",
       position: [px + shake.x, py + shake.y, pz],
-      lookAt: [lerp(0.0, 0.0, t), lerp(6.8, 6.2, t), lerp(-34.0, -28.0, t)],
-      fov: lerp(72, 68, t),
-      roll: lerp(-0.02, 0.015, t),
+      lookAt: [0.0, lerp(7.0, 6.2, t), lerp(-34.0, -28.0, t)],
+      fov: lerp(73, 68, t),
+      roll: lerp(-0.025, 0.018, t),
       shakeActive: shake.active,
     };
   }
 
-  // SCENE 1b (160..304): Smooth glide down onto India's front command line framing 4 large RADAR OP dog-tags
-  // with spinning S-400 dish, army ranks & coalition flags across the LOC gap!
+  // SCENE 1b (160..304): Snappy whip-glide onto India's front command line framing 4 lifted RADAR OP dog-tags
   if (f < SCENE1_END) {
-    const t = smoothEase((f - 160) / (SCENE1_END - 161));
-    const px = lerp(11.5, 0.0, Math.min(1, t * 1.4));
-    const py = lerp(18.0, 5.4, t);
-    const pz = lerp(15.0, 21.8, t);
+    const t = whipEase((f - 160) / (SCENE1_END - 161));
+    const px = lerp(14.5, 0.0, Math.min(1, t * 1.5));
+    const py = lerp(17.2, 5.1, t);
+    const pz = lerp(14.5, 22.8, t);
     return {
       scene: "scene1_ops_focus",
       position: [px + shake.x, py + shake.y, pz],
-      lookAt: [0.0, lerp(6.2, 3.0, t), lerp(-28.0, -4.0, t)],
+      lookAt: [0.0, lerp(6.2, 3.6, t), lerp(-28.0, -2.0, t)],
       fov: lerp(68, 68, t),
-      roll: lerp(0.015, 0.0, t),
+      roll: lerp(0.018, 0.0, t),
       shakeActive: shake.active,
     };
   }
@@ -396,13 +396,13 @@ export function day10Camera(frame: number): Day10CameraState {
 
   // SCENE 3c (926..969): BASS-DROP ZOOM STRAIGHT ONTO AGNI-5 + LOCKED — 25K BADGE!
   if (f < SCENE3_END) {
-    const u = clamp((f - 926) / 14, 0, 1);
+    const u = clamp((f - 926) / 11, 0, 1);
     const ease = fastOutEase(u);
-    const drift = clamp((f - 940) / 28, 0, 1);
-    const radius = lerp(14.5, 15.8, ease) - drift * 0.5;
-    const angle = lerp(0.55, 0.0, ease) + drift * 0.06;
-    const py = lerp(6.4, 5.6, ease) + drift * 0.4;
-    const fov = interpolate(f, [926, 936, 968], [60, 52, 58], {
+    const drift = clamp((f - 937) / 31, 0, 1);
+    const radius = lerp(14.5, 16.0, ease) - drift * 0.6;
+    const angle = lerp(0.55, 0.0, ease) + drift * 0.07;
+    const py = lerp(6.4, 5.5, ease) + drift * 0.4;
+    const fov = interpolate(f, [926, 936, 968], [60, 49, 57], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
       easing: fastOutEase,

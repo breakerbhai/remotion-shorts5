@@ -652,33 +652,37 @@ function createLayeredExplosionCluster(
     firePuffs.push(m);
   }
   const smokePuffs: THREE.Mesh[] = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 18; i++) {
     const m = new THREE.Mesh(billGeo, smokeMat);
     group.add(m);
     smokePuffs.push(m);
   }
 
-  const emberGeo = new THREE.OctahedronGeometry(0.16 * scaleMul, 0);
-  const emberMatA = new THREE.MeshBasicMaterial({ color: "#FEF08A" });
-  const emberMatB = new THREE.MeshBasicMaterial({ color: "#FF6B1A" });
-  const embers = Array.from({ length: 24 }, (_, i) => {
-    const m = new THREE.Mesh(emberGeo, i % 2 === 0 ? emberMatA : emberMatB);
+  const emberGeo = new THREE.OctahedronGeometry(0.14 * scaleMul, 0);
+  emberGeo.scale(0.55, 2.1, 0.55); // sharp bright spark streaks
+  const emberMatA = new THREE.MeshBasicMaterial({ color: "#FFFFFF" });
+  const emberMatB = new THREE.MeshBasicMaterial({ color: "#FEF08A" });
+  const emberMatC = new THREE.MeshBasicMaterial({ color: "#FF6B1A" });
+  const embers = Array.from({ length: 42 }, (_, i) => {
+    const m = new THREE.Mesh(emberGeo, i % 5 === 0 ? emberMatA : i % 2 === 0 ? emberMatB : emberMatC);
     const th = seeded(i, 3) * Math.PI * 2;
-    const ph = (seeded(i, 4) - 0.2) * Math.PI * 0.7;
+    const ph = (seeded(i, 4) - 0.15) * Math.PI * 0.78;
     const dir = new THREE.Vector3(Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)).normalize();
     group.add(m);
-    return { mesh: m, dir, speed: (0.45 + seeded(i, 5) * 0.55) * scaleMul };
+    return { mesh: m, dir, speed: (0.58 + seeded(i, 5) * 0.78) * scaleMul };
   });
 
-  const debGeo = new THREE.BoxGeometry(0.32 * scaleMul, 0.9 * scaleMul, 0.18 * scaleMul);
-  const debMat = new THREE.MeshStandardMaterial({ color: "#27272A", roughness: 0.7, metalness: 0.55 });
-  const debris = Array.from({ length: 12 }, (_, i) => {
+  // Small, sharp charred shrapnel shards (no chunky red-orange cubes!)
+  const debGeo = new THREE.TetrahedronGeometry(0.2 * scaleMul, 0);
+  debGeo.scale(0.5, 1.55, 0.38);
+  const debMat = new THREE.MeshStandardMaterial({ color: "#1E2228", roughness: 0.75, metalness: 0.65 });
+  const debris = Array.from({ length: 18 }, (_, i) => {
     const m = new THREE.Mesh(debGeo, debMat);
-    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(debGeo, 30), inkLine));
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(debGeo, 35), inkLine));
     const th = seeded(i, 9) * Math.PI * 2;
-    const dir = new THREE.Vector3(Math.cos(th), 0.35 + seeded(i, 10) * 0.85, Math.sin(th)).normalize();
+    const dir = new THREE.Vector3(Math.cos(th), 0.42 + seeded(i, 10) * 0.9, Math.sin(th)).normalize();
     group.add(m);
-    return { mesh: m, dir, speed: (0.35 + seeded(i, 11) * 0.42) * scaleMul };
+    return { mesh: m, dir, speed: (0.48 + seeded(i, 11) * 0.56) * scaleMul };
   });
 
   const shockGeo = new THREE.RingGeometry(0.75 * scaleMul, 1.0 * scaleMul, 32);
@@ -725,10 +729,10 @@ function updateLayeredExplosion(
 
   const smokeU = clamp(age / maxSmokeAge, 0, 1);
   ex.smokePuffs.forEach((m, i) => {
-    const ang = (i / ex.smokePuffs.length) * Math.PI * 2 + i * 0.2;
-    const rad = 0.6 + Math.min(1, age / 34) * 3.2 + smokeU * 1.6;
-    m.position.set(Math.cos(ang) * rad, 0.4 + smokeU * 7.5 + (i % 3) * 0.85, Math.sin(ang) * rad);
-    m.scale.setScalar((0.9 + Math.min(1, age / 20) * 1.6 + smokeU * 0.9) * (1 - Math.max(0, smokeU - 0.65) / 0.35));
+    const ang = (i / ex.smokePuffs.length) * Math.PI * 2 + i * 0.25;
+    const rad = 0.55 + Math.min(1, age / 30) * 3.8 + smokeU * 2.1;
+    m.position.set(Math.cos(ang) * rad, 0.4 + smokeU * 9.2 + (i % 4) * 0.95, Math.sin(ang) * rad);
+    m.scale.setScalar((1.05 + Math.min(1, age / 18) * 1.9 + smokeU * 1.15) * (1 - Math.max(0, smokeU - 0.68) / 0.32));
     m.lookAt(camPos[0], camPos[1], camPos[2]);
   });
 
@@ -747,19 +751,24 @@ function updateLayeredExplosion(
       e.dir.y * e.speed * age - 0.008 * age * age,
       e.dir.z * e.speed * age
     );
-    e.mesh.scale.setScalar(Math.max(0.05, 1.25 * (1 - age / 56)));
+    e.mesh.lookAt(
+      e.mesh.position.x + e.dir.x,
+      e.mesh.position.y + e.dir.y - 0.016 * age,
+      e.mesh.position.z + e.dir.z
+    );
+    e.mesh.scale.setScalar(Math.max(0.05, 1.35 * (1 - age / 56)));
   });
 
   ex.debris.forEach((d) => {
-    d.mesh.visible = age < 92;
+    d.mesh.visible = age < 86;
     if (!d.mesh.visible) return;
     d.mesh.position.set(
       d.dir.x * d.speed * age,
-      d.dir.y * d.speed * age - 0.011 * age * age,
+      d.dir.y * d.speed * age - 0.012 * age * age,
       d.dir.z * d.speed * age
     );
-    d.mesh.rotation.set(age * 0.14, age * 0.18, age * 0.1);
-    d.mesh.scale.setScalar(Math.max(0.05, 1.0 * (1 - age / 92)));
+    d.mesh.rotation.set(age * 0.28, age * 0.35, age * 0.22);
+    d.mesh.scale.setScalar(Math.max(0.05, 0.92 * (1 - age / 86)));
   });
 }
 
@@ -1122,24 +1131,55 @@ export function createAgni5SiloAssembly(): Agni5SiloHandle {
   const doorL = addInkMesh(group, new THREE.BoxGeometry(6.2, 0.55, 11.2), steelMat, inkLine, [-7.2, 0.35, 0]);
   const doorR = addInkMesh(group, new THREE.BoxGeometry(6.2, 0.55, 11.2), steelMat, inkLine, [7.2, 0.35, 0]);
 
-  // Real Agni-5 Hazard Locked Pad asset from day8india/fx.ts!
+  // Real Agni-5 Hazard Locked Pad asset from day8india/fx.ts
+  // Hide its inner red LOCKED plane sign so ONLY our single golden "LOCKED — 25K" badge appears!
   const agniPad = createAgni5HazardLockedPad();
+  agniPad.group.traverse((child) => {
+    if (child instanceof THREE.Mesh && child.geometry instanceof THREE.PlaneGeometry) {
+      child.visible = false;
+    }
+  });
   group.add(agniPad.group);
 
-  // 4 Sweeping Red Beacon Towers flanking the launch silo
-  const beacons: THREE.Mesh[] = [];
+  // Soft radial glow halo texture for sleek red beacon lights (no oversized flat red balls!)
+  const haloCanvas = document.createElement("canvas");
+  haloCanvas.width = 128;
+  haloCanvas.height = 128;
+  const hctx = haloCanvas.getContext("2d")!;
+  const hg = hctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+  hg.addColorStop(0.0, "rgba(255, 220, 200, 0.95)");
+  hg.addColorStop(0.25, "rgba(239, 68, 68, 0.78)");
+  hg.addColorStop(0.65, "rgba(220, 38, 38, 0.25)");
+  hg.addColorStop(1.0, "rgba(220, 38, 38, 0.0)");
+  hctx.fillStyle = hg;
+  hctx.fillRect(0, 0, 128, 128);
+  const haloTex = new THREE.CanvasTexture(haloCanvas);
+  haloTex.colorSpace = THREE.SRGBColorSpace;
+  const haloMat = new THREE.MeshBasicMaterial({
+    map: haloTex,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const haloGeo = new THREE.PlaneGeometry(1.35, 1.35);
+
+  // 4 Sleek Sweeping Red Beacon Poles (small emissive core + soft glow halo — never blocks Agni-5!)
+  const beacons: Array<{ core: THREE.Mesh; halo: THREE.Mesh }> = [];
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
-    const bx = Math.cos(a) * 6.5;
-    const bz = Math.sin(a) * 6.5;
-    addInkMesh(group, new THREE.CylinderGeometry(0.16, 0.24, 9.2, 8), steelMat, inkLine, [bx, 4.6, bz]);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10), beaconMat);
-    b.position.set(bx, 9.3, bz);
-    group.add(b);
-    beacons.push(b);
+    const bx = Math.cos(a) * 6.9;
+    const bz = Math.sin(a) * 6.9;
+    addInkMesh(group, new THREE.CylinderGeometry(0.11, 0.16, 9.2, 8), steelMat, inkLine, [bx, 4.6, bz]);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), beaconMat);
+    core.position.set(bx, 9.3, bz);
+    const halo = new THREE.Mesh(haloGeo, haloMat);
+    halo.position.set(bx, 9.3, bz);
+    group.add(core, halo);
+    beacons.push({ core, halo });
   }
 
-  // Golden LOCKED — 25K padlock icon hovering dramatically on bass-drop
+  // Single crisp Golden LOCKED — 25K padlock icon hovering cleanly on Agni-5 reveal
   const lockTex = createGoldenPadlock25kTexture();
   const lockMat = new THREE.MeshBasicMaterial({ map: lockTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, depthTest: false });
   const lockBadge = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), lockMat);
@@ -1150,8 +1190,13 @@ export function createAgni5SiloAssembly(): Agni5SiloHandle {
     group,
     update: (frame, camPos) => {
       agniPad.update(frame, frame >= AGNI5_BASSDROP_FRAME - 10);
-      const pulse = 0.5 + 0.5 * Math.sin(frame * 0.42);
-      beacons.forEach((b, i) => b.scale.setScalar(0.8 + ((pulse + i * 0.25) % 1) * 0.6));
+      const pulse = 0.5 + 0.5 * Math.sin(frame * 0.45);
+      beacons.forEach((b, i) => {
+        const bp = 0.5 + 0.5 * Math.sin(frame * 0.45 + i * 1.57);
+        b.core.scale.setScalar(0.85 + bp * 0.4);
+        b.halo.scale.setScalar(0.8 + bp * 0.85);
+        b.halo.lookAt(camPos[0], camPos[1], camPos[2]);
+      });
       const open = clamp((frame - 735) / 140, 0, 1) * 2.2;
       doorL.position.x = -7.2 - open;
       doorR.position.x = 7.2 + open;
@@ -1169,6 +1214,9 @@ export function createAgni5SiloAssembly(): Agni5SiloHandle {
       concMat.dispose();
       steelMat.dispose();
       beaconMat.dispose();
+      haloTex.dispose();
+      haloMat.dispose();
+      haloGeo.dispose();
       lockTex.dispose();
       lockMat.dispose();
     },
