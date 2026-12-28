@@ -1,14 +1,10 @@
 // DAY 11 ("AMERICA'S 10-MISSILE BETRAYAL, ASIF RIDER MARTYRDOM, SPY CAPTURED & RUSSIA ENTRY")
-// Exact 67.500s (2025 frames @ 30fps, 1080x1920) synced to public/day11-audio.mp3 (67.474s):
-//   Beat 1 (0..145):     America's 10-Missile Surprise Strike from USA ridge
-//   Beat 2 (145..320):   Double strike on Asif Rider Post (f=156/164) -> Cracked dog-tag falls (f=230..320)
-//   Beat 3 (320..548):   Betrayal & Full Border Face-Off (20,521+ India vs Pak/China/USA + 4 commander tags)
-//   Beat 4 (548..775):   S-400 fires 8 rapid interceptors (8/10) -> Flashback to smoldering post (f=690..775)
-//   Beat 5 (775..960):   Indian Spy Captured behind barbed wire under sweeping red volumetric cone
-//   Beat 6 (960..1100):  America's Warning (low-angle dolly-up on USA ridge & flag)
-//   Beat 7 (1100..1342): Russia Emergency Message bass drop (f=1101) -> Allied Russian flank rolls in!
-//   Beat 8 (1342..1646): Commander-to-Soldier Follow Order over 20K India + Russia flank + 7+1 dog-tags
-//   Beat 9 (1646..2025): Duty Report, Share, 1 Tarikh Live YouTube Subscribe & JAI HIND! finale
+// Complete visual-clarity & continuous-motion camera patch (exact 2025 frames @ 30fps = 67.500s):
+//   - Beat 2: Pulled-back elevated 3/4 view of Asif Rider's command post (ZERO clipping into sandbag/wall!)
+//   - Beat 4: Clear sky angle framing all 8 S-400 mid-air missile kills
+//   - Beat 5: Tight close-up of captured Indian Spy behind thin dark barbed-wire mesh
+//   - Beat 7: Clear unobstructed hero arc showcasing Russian flag + launchers rolling in with headlights
+//   - Beat 8 & 9: Continuous smooth drone orbit + slow heroic pullback (ZERO 22-second static freeze!)
 
 import { Easing, interpolate } from "remotion";
 import { DAY11_EXACT_FRAMES } from "./voRms";
@@ -25,7 +21,6 @@ export const DAY11_INDIA_HEIGHT = 1920;
 export const DAY11_INDIA_FPS = 30;
 export const DAY11_INDIA_FRAMES = DAY11_EXACT_FRAMES; // 2025 frames (67.500s)
 
-// Exact speech-synced beat frame boundaries
 export const BEAT1_END = 145;
 export const ASIF_STRIKE_1 = 156;
 export const ASIF_STRIKE_2 = 164;
@@ -70,9 +65,9 @@ export interface Day11CameraState {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const whipEase = Easing.bezier(0.16, 0.92, 0.24, 1.0);
+const whipEase = Easing.bezier(0.18, 0.9, 0.28, 1.0);
+const gentleEase = Easing.inOut(Easing.sin);
 const fastOutEase = Easing.out(Easing.exp);
-const smoothEase = Easing.out(Easing.poly(4));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function getCameraShake(frame: number): { x: number; y: number; active: boolean } {
@@ -80,7 +75,6 @@ function getCameraShake(frame: number): { x: number; y: number; active: boolean 
   let sy = 0;
   let active = false;
 
-  // Launch micro-shakes on US 10-missile salvo
   for (let i = 0; i < US_MISSILES_10.length; i++) {
     const m = US_MISSILES_10[i];
     const age = frame - m.launchFrame;
@@ -90,38 +84,35 @@ function getCameraShake(frame: number): { x: number; y: number; active: boolean 
       sy += Math.cos(frame * 4.2 + i) * 0.12 * dec;
       active = true;
     }
-    // Sharp micro-shake burst on each of the 8 S-400 mid-air kills
     if (m.interceptedByS400 && m.s400KillFrame !== undefined) {
       const kAge = frame - m.s400KillFrame;
       if (kAge >= 0 && kAge <= 12) {
         const dec = Math.pow(1 - kAge / 12, 1.4);
-        sx += Math.sin(frame * 4.1 + i * 1.5) * 0.22 * dec;
+        sx += Math.sin(frame * 4.1 + i * 1.5) * 0.2 * dec;
         sy += Math.cos(frame * 4.5 + i * 2.1) * 0.18 * dec;
         active = true;
       }
     }
   }
 
-  // Heavy double-impact shake when 2 missiles slam Asif Rider's Command Post!
   for (const hitF of [ASIF_STRIKE_1, ASIF_STRIKE_2]) {
     const age = frame - hitF;
-    if (age >= 0 && age <= 42) {
-      const dec = Math.pow(1 - age / 42, 1.35);
-      sx += Math.sin(frame * 3.7) * 0.42 * dec;
-      sy += Math.cos(frame * 4.3) * 0.36 * dec;
+    if (age >= 0 && age <= 40) {
+      const dec = Math.pow(1 - age / 40, 1.35);
+      sx += Math.sin(frame * 3.7) * 0.36 * dec;
+      sy += Math.cos(frame * 4.3) * 0.3 * dec;
       active = true;
     }
   }
 
-  // Russia emergency message bass-drop punch (f=1101)
   if (frame >= RUSSIA_MSG_FRAME && frame < RUSSIA_MSG_FRAME + 20) {
     const dec = Math.pow(1 - (frame - RUSSIA_MSG_FRAME) / 20, 1.5);
-    sx += Math.sin(frame * 4.7) * 0.25 * dec;
-    sy += Math.cos(frame * 4.2) * 0.26 * dec;
+    sx += Math.sin(frame * 4.7) * 0.24 * dec;
+    sy += Math.cos(frame * 4.2) * 0.24 * dec;
     active = true;
   }
 
-  return { x: clamp(sx, -0.45, 0.45), y: clamp(sy, -0.4, 0.4), active };
+  return { x: clamp(sx, -0.4, 0.4), y: clamp(sy, -0.35, 0.35), active };
 }
 
 export function getS400KillCount(frame: number): number {
@@ -138,7 +129,7 @@ export function day11Camera(frame: number): Day11CameraState {
   const f = clamp(frame, 0, DAY11_INDIA_FRAMES - 1);
   const shake = getCameraShake(f);
 
-  // BEAT 1a (0..82): Frame 0 instant opening facing elevated USA ridge launching 10 ballistic missiles
+  // BEAT 1a (0..82): Frame 0 opening facing elevated USA ridge launching 10 nosecone-forward ballistic missiles
   if (f < 82) {
     const t = whipEase(f / 81);
     return {
@@ -151,48 +142,48 @@ export function day11Camera(frame: number): Day11CameraState {
     };
   }
 
-  // BEAT 1b (82..145): Rapid whip-pan chase cam locking onto incoming salvo tilting down toward Indian Command Post
+  // BEAT 1b (82..145): Rapid whip-pan chase cam locking onto incoming salvo toward Asif Post
   if (f < BEAT1_END) {
     const t = whipEase((f - 82) / 62);
     return {
       beat: "b1_missile_chase",
-      position: [lerp(21.5, 4.5, t) + shake.x, lerp(19.5, 10.5, t) + shake.y, lerp(-24.5, 4.5, t)],
-      lookAt: [lerp(14.0, 0.0, t), lerp(16.5, 4.2, t), lerp(-42.0, -12.0, t)],
-      fov: lerp(68, 64, t),
+      position: [lerp(21.5, -7.2, t) + shake.x, lerp(19.5, 9.2, t) + shake.y, lerp(-24.5, 1.5, t)],
+      lookAt: [lerp(14.0, 0.0, t), lerp(16.5, 3.0, t), lerp(-42.0, -12.0, t)],
+      fov: lerp(68, 62, t),
       roll: lerp(0.015, 0.0, t),
       shakeActive: shake.active,
     };
   }
 
-  // BEAT 2a (145..230): Heavy strike on Asif Rider's Indian Forward Command Post (0, -12.0)
+  // BEAT 2a (145..230): Clear elevated 3/4 view of Asif Rider's sandbag command post during double strike!
   if (f < ASIF_TAG_FALL_START) {
-    const t = smoothEase((f - BEAT1_END) / (ASIF_TAG_FALL_START - BEAT1_END - 1));
+    const t = gentleEase((f - BEAT1_END) / (ASIF_TAG_FALL_START - BEAT1_END - 1));
     return {
       beat: "b2_post_explosion",
-      position: [lerp(4.5, -2.5, t) + shake.x, lerp(10.5, 5.2, t) + shake.y, lerp(4.5, 0.8, t)],
-      lookAt: [ASIF_POST_POS.x, lerp(4.2, 3.0, t), ASIF_POST_POS.z],
-      fov: lerp(64, 58, t),
+      position: [lerp(-7.2, -5.8, t) + shake.x, lerp(9.2, 6.8, t) + shake.y, lerp(1.5, -1.2, t)],
+      lookAt: [ASIF_POST_POS.x, lerp(3.0, 2.8, t), ASIF_POST_POS.z],
+      fov: lerp(62, 56, t),
       roll: 0,
       shakeActive: shake.active,
     };
   }
 
-  // BEAT 2b (230..320): Solemn slow push-in on Asif Rider's cracked falling dog-tag through swirling smoke & embers
+  // BEAT 2b (230..320): Solemn clear 3/4 slow push-in on Asif Rider's cracked falling dog-tag (NO wall clipping!)
   if (f < BEAT2_END) {
-    const t = Easing.inOut(Easing.cubic)((f - ASIF_TAG_FALL_START) / (BEAT2_END - ASIF_TAG_FALL_START - 1));
+    const t = gentleEase((f - ASIF_TAG_FALL_START) / (BEAT2_END - ASIF_TAG_FALL_START - 1));
     return {
       beat: "b2_asif_tag_fall",
-      position: [lerp(-2.5, 0.0, t), lerp(5.2, 3.1, t), lerp(0.8, -3.6, t)],
-      lookAt: [ASIF_POST_POS.x, lerp(3.0, 2.3, t), ASIF_POST_POS.z],
-      fov: lerp(58, 48, t),
+      position: [lerp(-5.8, -3.4, t), lerp(6.8, 5.2, t), lerp(-1.2, -3.0, t)],
+      lookAt: [ASIF_POST_POS.x, lerp(2.8, 2.7, t), ASIF_POST_POS.z],
+      fov: lerp(56, 50, t),
       roll: lerp(0.0, -0.012, t),
       shakeActive: false,
     };
   }
 
-  // BEAT 3a (320..445): Wide sweeping high-altitude drone shot revealing ENTIRE Border Face-Off in one frame!
+  // BEAT 3a (320..445): Wide sweeping high-altitude drone shot revealing ENTIRE Border Face-Off
   if (f < 445) {
-    const t = whipEase((f - BEAT2_END) / 124);
+    const t = gentleEase((f - BEAT2_END) / 124);
     return {
       beat: "b3_faceoff_sweep",
       position: [lerp(-18.0, 14.0, t), lerp(24.5, 19.0, t), lerp(18.0, 15.0, t)],
@@ -203,12 +194,12 @@ export function day11Camera(frame: number): Day11CameraState {
     };
   }
 
-  // BEAT 3b (445..548): Front command line hold showing 4 large lifted followers_day10.json commander dog-tags
+  // BEAT 3b (445..548): Smooth front command hold showing 4 large lifted commander dog-tags
   if (f < BEAT3_END) {
-    const t = whipEase((f - 445) / (BEAT3_END - 446));
+    const t = gentleEase((f - 445) / (BEAT3_END - 446));
     return {
       beat: "b3_commanders_hold",
-      position: [lerp(14.0, 0.0, Math.min(1, t * 1.5)), lerp(19.0, 5.1, t), lerp(15.0, 22.8, t)],
+      position: [lerp(14.0, 0.0, Math.min(1, t * 1.4)), lerp(19.0, 5.1, t), lerp(15.0, 22.8, t)],
       lookAt: [0.0, lerp(6.0, 3.6, t), lerp(-28.0, -2.0, t)],
       fov: 68,
       roll: 0,
@@ -216,52 +207,52 @@ export function day11Camera(frame: number): Day11CameraState {
     };
   }
 
-  // BEAT 4a (548..690): Upward S-400 tracking shot as 8 interceptors destroy 8 incoming US missiles mid-air!
+  // BEAT 4a (548..690): Crystal-clear upward sky view watching all 8 S-400 interceptors kill 8 US missiles mid-air!
   if (f < S400_FLASHBACK_START) {
-    const t = smoothEase((f - BEAT3_END) / (S400_FLASHBACK_START - BEAT3_END - 1));
+    const t = gentleEase((f - BEAT3_END) / (S400_FLASHBACK_START - BEAT3_END - 1));
     return {
       beat: "b4_s400_intercept",
-      position: [lerp(24.5, 3.5, t) + shake.x, lerp(6.2, 14.5, t) + shake.y, lerp(8.0, 12.5, t)],
-      lookAt: [lerp(S400_POS.x * 0.55, 0.5, t), lerp(13.0, 21.0, t), lerp(-16.0, -28.0, t)],
-      fov: lerp(66, 70, t),
-      roll: lerp(-0.02, 0.015, t),
+      position: [lerp(24.0, 3.0, t) + shake.x, lerp(6.5, 13.5, t) + shake.y, lerp(8.5, 15.0, t)],
+      lookAt: [lerp(S400_POS.x * 0.45, 0.5, t), lerp(14.0, 21.5, t), lerp(-18.0, -26.5, t)],
+      fov: lerp(68, 72, t),
+      roll: lerp(-0.016, 0.012, t),
       shakeActive: shake.active,
     };
   }
 
-  // BEAT 4b (690..775): Quick flashback cut to the damaged smoldering Asif Rider command post
+  // BEAT 4b (690..775): Clear elevated flashback to the smoldering Asif Rider post (NO wall clip!)
   if (f < BEAT4_END) {
-    const t = fastOutEase((f - S400_FLASHBACK_START) / (BEAT4_END - S400_FLASHBACK_START - 1));
+    const t = gentleEase((f - S400_FLASHBACK_START) / (BEAT4_END - S400_FLASHBACK_START - 1));
     return {
       beat: "b4_post_flashback",
-      position: [lerp(4.2, -1.8, t), lerp(4.8, 3.4, t), lerp(-1.5, -4.2, t)],
-      lookAt: [ASIF_POST_POS.x, 1.85, ASIF_POST_POS.z],
-      fov: lerp(56, 50, t),
-      roll: -0.015,
+      position: [lerp(-5.2, 4.4, t), lerp(6.6, 5.8, t), lerp(-2.2, -2.5, t)],
+      lookAt: [ASIF_POST_POS.x, 2.2, ASIF_POST_POS.z],
+      fov: lerp(56, 52, t),
+      roll: -0.012,
       shakeActive: false,
     };
   }
 
-  // BEAT 5 (775..960): Tense low-angle push-in toward Captured Indian Spy silhouette behind barbed wire
+  // BEAT 5 (775..960): Tight dramatic close-up of Captured Indian Spy silhouette behind thin dark barbed wire
   if (f < BEAT5_END) {
-    const t = Easing.inOut(Easing.cubic)((f - BEAT4_END) / (BEAT5_END - BEAT4_END - 1));
-    const sway = Math.sin(f * 0.08) * 0.14;
+    const t = gentleEase((f - BEAT4_END) / (BEAT5_END - BEAT4_END - 1));
+    const sway = Math.sin(f * 0.07) * 0.1;
     return {
       beat: "b5_spy_captured",
-      position: [SPY_BUNKER_POS.x + sway, lerp(2.2, 1.9, t), SPY_BUNKER_POS.z + lerp(11.5, 7.6, t)],
-      lookAt: [SPY_BUNKER_POS.x, lerp(1.5, 1.4, t), SPY_BUNKER_POS.z],
-      fov: lerp(54, 48, t),
-      roll: sway * 0.05,
+      position: [SPY_BUNKER_POS.x + sway, lerp(2.05, 1.85, t), SPY_BUNKER_POS.z + lerp(6.8, 5.1, t)],
+      lookAt: [SPY_BUNKER_POS.x, lerp(1.75, 1.68, t), SPY_BUNKER_POS.z],
+      fov: lerp(50, 44, t),
+      roll: sway * 0.04,
       shakeActive: false,
     };
   }
 
-  // BEAT 6 (960..1100): Slow imposing low-angle dolly-up on USA elevated ridge & waving American flag
+  // BEAT 6 (960..1100): Imposing low-angle dolly-up on USA elevated ridge & waving American flag
   if (f < BEAT6_END) {
-    const t = smoothEase((f - BEAT5_END) / (BEAT6_END - BEAT5_END - 1));
+    const t = gentleEase((f - BEAT5_END) / (BEAT6_END - BEAT5_END - 1));
     return {
       beat: "b6_america_warning",
-      position: [lerp(18.0, 21.5, t), lerp(4.4, 5.8, t), lerp(-41.0, -43.5, t)],
+      position: [lerp(16.0, 22.0, t), lerp(4.6, 6.2, t), lerp(-40.5, -43.0, t)],
       lookAt: [18.0, lerp(7.8, 9.2, t), -58.5],
       fov: lerp(62, 56, t),
       roll: 0,
@@ -269,59 +260,63 @@ export function day11Camera(frame: number): Day11CameraState {
     };
   }
 
-  // BEAT 7a (1100..1170): Russia Emergency Message bass-drop radar flash transition!
+  // BEAT 7a (1100..1170): Russia Emergency Message bass-drop radar flash transition
   if (f < RUSSIA_ROLL_START) {
     const t = fastOutEase((f - BEAT6_END) / (RUSSIA_ROLL_START - BEAT6_END - 1));
     return {
       beat: "b7_russia_msg",
-      position: [lerp(21.5, 29.5, t) + shake.x, lerp(5.8, 12.0, t) + shake.y, lerp(-43.5, 16.0, t)],
-      lookAt: [lerp(18.0, RUSSIA_FLANK_POS.x, t), lerp(9.2, 3.2, t), lerp(-58.5, RUSSIA_FLANK_POS.z, t)],
+      position: [lerp(22.0, 28.5, t) + shake.x, lerp(6.2, 11.2, t) + shake.y, lerp(-43.0, 15.0, t)],
+      lookAt: [lerp(18.0, RUSSIA_FLANK_POS.x, t), lerp(9.2, 3.6, t), lerp(-58.5, RUSSIA_FLANK_POS.z - 4.0, t)],
       fov: interpolate(f, [1100, 1108, 1169], [56, 70, 62], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
-      roll: lerp(0.0, -0.02, t),
+      roll: lerp(0.0, -0.018, t),
       shakeActive: shake.active,
     };
   }
 
-  // BEAT 7b (1170..1342): Hero sweeping arc around Russian allied missile flank rolling in with bright headlights!
+  // BEAT 7b (1170..1342): Clear hero sweeping arc around Russian flag & missile flank (ZERO dust occlusion!)
   if (f < BEAT7_END) {
-    const t = smoothEase((f - RUSSIA_ROLL_START) / (BEAT7_END - RUSSIA_ROLL_START - 1));
-    const ang = lerp(0.95, -0.35, t);
-    const rad = lerp(17.5, 15.8, t);
+    const t = gentleEase((f - RUSSIA_ROLL_START) / (BEAT7_END - RUSSIA_ROLL_START - 1));
+    const ang = lerp(0.95, -0.25, t);
+    const rad = lerp(18.5, 16.5, t);
     return {
       beat: "b7_russia_flank",
       position: [
         RUSSIA_FLANK_POS.x + Math.sin(ang) * rad,
-        lerp(5.8, 6.8, t),
+        lerp(5.8, 7.6, t),
         RUSSIA_FLANK_POS.z + Math.cos(ang) * rad,
       ],
-      lookAt: [RUSSIA_FLANK_POS.x - 1.5, 2.8, RUSSIA_FLANK_POS.z - 6.0],
+      lookAt: [RUSSIA_FLANK_POS.x - 1.5, 3.2, RUSSIA_FLANK_POS.z - 6.5],
       fov: lerp(62, 66, t),
-      roll: lerp(-0.02, 0.0, t),
+      roll: lerp(-0.018, 0.0, t),
       shakeActive: false,
     };
   }
 
-  // BEAT 8 (1342..1646): Heroic wide pullback over 20K+ India army, Tirangas, Russian flank & 7+1 dog-tags
+  // BEAT 8 (1342..1646): CONTINUOUS smooth drone orbit & heroic pullback (NO static freeze!)
   if (f < BEAT8_END) {
-    const t = whipEase((f - BEAT7_END) / (BEAT8_END - BEAT7_END - 1));
+    const u = (f - BEAT7_END) / (BEAT8_END - BEAT7_END - 1);
+    const ang = lerp(-0.34, 0.28, gentleEase(u));
+    const rad = lerp(22.5, 27.5, u);
     return {
       beat: "b8_follow_rally",
-      position: [lerp(-1.8, 1.4, Math.sin(t * Math.PI * 0.8)), lerp(4.8, 6.8, t), lerp(18.5, 24.5, t)],
-      lookAt: [0.0, lerp(3.4, 4.9, t), -3.5],
-      fov: lerp(65, 70, t),
-      roll: 0,
+      position: [Math.sin(ang) * rad, lerp(5.4, 7.6, u), -2.0 + Math.cos(ang) * rad],
+      lookAt: [lerp(-0.5, 0.6, u), lerp(4.2, 4.9, u), -4.5],
+      fov: lerp(67, 70, u),
+      roll: Math.sin(u * Math.PI) * 0.014,
       shakeActive: false,
     };
   }
 
-  // BEAT 9 (1646..2025): Slow proud drone pullback -> JAI HIND! finale hold
-  const t = Easing.inOut(Easing.cubic)((f - BEAT8_END) / (DAY11_INDIA_FRAMES - BEAT8_END - 1));
+  // BEAT 9 (1646..2025): Continuing smooth sweeping drone orbit + slow heroic pullback right through "Jai Hind!"
+  const u = (f - BEAT8_END) / (DAY11_INDIA_FRAMES - BEAT8_END - 1);
+  const ang = lerp(0.28, -0.22, gentleEase(u));
+  const rad = lerp(27.5, 35.5, u);
   return {
     beat: "b9_final_cta",
-    position: [lerp(0.8, 0.0, t), lerp(6.8, 8.8, t), lerp(24.5, 29.0, t)],
-    lookAt: [0.0, lerp(4.9, 5.2, t), -8.5],
-    fov: lerp(70, 66, t),
-    roll: 0,
+    position: [Math.sin(ang) * rad, lerp(7.6, 12.2, u), -2.0 + Math.cos(ang) * rad],
+    lookAt: [lerp(0.6, 0.0, u), lerp(4.9, 5.4, u), lerp(-4.5, -14.0, u)],
+    fov: lerp(70, 66, u),
+    roll: -Math.sin(u * Math.PI) * 0.012,
     shakeActive: false,
   };
 }

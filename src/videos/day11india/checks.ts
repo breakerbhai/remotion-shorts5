@@ -121,6 +121,30 @@ function run(): void {
   }
   const fxCode = stripComments(fs.readFileSync(path.resolve("src/videos/day11india/fx.ts"), "utf8"));
   assert.ok(fxCode.includes("TetrahedronGeometry"), "Must use sharp shrapnel shards, not boxy cubes!");
+  assert.ok(
+    fxCode.includes("inner.group.rotation.y = Math.PI") &&
+      fxCode.includes("inner.plumeGroup.visible = false") &&
+      fxCode.includes("inner.smokeGroup.visible = false") &&
+      fxCode.includes("outerGeo.rotateX(-Math.PI / 2)"),
+    "Must orient missile nosecone strictly +Z and render single -Z tail thrust only!"
+  );
+  assert.ok(
+    fxCode.includes("convoy.update(frame, true, easeSlide, 0)"),
+    "Russia convoy must pass dustIntensity=0 to suppress giant opaque cream spheres!"
+  );
+
+  // Beat 2 camera never clips wall (elevated >= 5.0m during f=180..260)
+  for (let f = 180; f <= 260; f += 10) {
+    assert.ok(day11Camera(f).position[1] >= 5.0, `Beat 2 camera too low at f=${f}`);
+  }
+  // Beat 8 & 9 continuous cinematic motion (NO 22-second static freeze!)
+  const camDist = (fA: number, fB: number) => {
+    const a = day11Camera(fA).position;
+    const b = day11Camera(fB).position;
+    return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  };
+  assert.ok(camDist(1342, 1646) > 8.0, "Beat 8 camera must continuously orbit/pull back!");
+  assert.ok(camDist(1646, 2024) > 8.0, "Beat 9 camera must continuously orbit/pull back through Jai Hind!");
 
   // 10 US missiles (exactly 8 intercepted by S-400 + 2 hitting Asif Rider command post)
   assert.equal(US_MISSILES_10.length, 10);

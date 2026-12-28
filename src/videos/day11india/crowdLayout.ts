@@ -65,20 +65,19 @@ export {
   type FeaturedFollowerSlot,
 };
 
-// Indian Forward Command Post commanded by Asif Rider (struck by 2 of 10 US missiles!)
 export const ASIF_POST_POS = { x: 0.0, y: getBattlefieldGroundHeight(0.0, -12.0), z: -12.0 };
 export const ASIF_IMPACT_POINT: [number, number, number] = [0.0, 2.2, -12.0];
 
 // Dark enemy compound corner behind enemy ridge where Indian Spy is captured (Beat 5)
 export const SPY_BUNKER_POS = { x: 40.0, y: 0.0, z: -64.0 };
 
-// Russian Allied Flank rolling beside India in Beat 7 twist!
+// Russian Allied Flank positioned clearly on India's right side rolling left/forward across LOC
 export const RUSSIA_FLAG_POS = {
-  x: 13.5,
-  y: getBattlefieldGroundHeight(13.5, -18.5),
-  z: -18.5,
+  x: 11.8,
+  y: getBattlefieldGroundHeight(11.8, -16.5),
+  z: -16.5,
 };
-export const RUSSIA_FLANK_POS = { x: 16.5, y: 0.0, z: 2.5 };
+export const RUSSIA_FLANK_POS = { x: 14.2, y: 0.0, z: -1.5 };
 
 export interface UsMissileSlot {
   id: number;
@@ -106,6 +105,9 @@ export const US_MISSILES_10: readonly UsMissileSlot[] = [
   { id: 8, startPos: [23.0, 5.2, -54.8], endPos: [4.2, 18.0, -30.5], launchFrame: 42, impactFrame: 638, interceptedByS400: true, s400LaunchFrame: 612, s400KillFrame: 638 },
   { id: 9, startPos: [24.2, 5.2, -54.8], endPos: [-3.2, 18.8, -31.5], launchFrame: 47, impactFrame: 648, interceptedByS400: true, s400LaunchFrame: 622, s400KillFrame: 648 },
 ];
+
+// Filter out center sandbag wall directly in front of Asif Rider command post so Beat 2 camera never clips
+export const DAY11_CAMP_SANDBAGS = CAMP_SANDBAGS.filter((sb) => sb.id !== "sb_2");
 
 export const DAY11_ALL_FEATURED_COMMANDERS: readonly FeaturedFollowerSlot[] = [
   ...RADAR_OPERATORS,

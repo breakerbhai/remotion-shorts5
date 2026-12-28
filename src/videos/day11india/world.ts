@@ -29,7 +29,6 @@ import {
   createLocBorderBeacons,
   createMassiveIndiaArmy20k,
   createMilitarySupplyTruck,
-  createNightSearchlights,
   createNightToDawnSkyDome,
   createNoMansLandBarricades,
   createS400System,
@@ -43,9 +42,9 @@ import {
   BRAHMOS_POS,
   CAMP_CRATES,
   CAMP_RADARS,
-  CAMP_SANDBAGS,
   CAMP_TENTS,
   CAMP_TRUCKS,
+  DAY11_CAMP_SANDBAGS,
   ENEMY_COALITION_FLAGS,
   ENEMY_LAUNCHERS,
   ENEMY_TANKS,
@@ -64,6 +63,7 @@ import {
 import {
   createAsifCommandPost,
   createRussiaAlliedFlank,
+  createSoftDay11Searchlights,
   createSpyCapturedCorner,
   createUsStrikeAndS400Fx,
 } from "./fx";
@@ -137,7 +137,7 @@ export const Day11World: React.FC = () => {
 
     const skyDome = createNightToDawnSkyDome();
     const mountains = createDistantMountainHorizon();
-    const searchlights = createNightSearchlights();
+    const searchlights = createSoftDay11Searchlights();
     const barricades = createNoMansLandBarricades();
     const locBeacons = createLocBorderBeacons();
     const indiaArmy = createMassiveIndiaArmy20k();
@@ -183,7 +183,7 @@ export const Day11World: React.FC = () => {
     const campTents = CAMP_TENTS.map((p) => { const g = createCamoCampTent(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rotY; return g; });
     const campTrucks = CAMP_TRUCKS.map((p) => { const g = createMilitarySupplyTruck(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rotY; return g; });
     const campRadars: RadarDishHandle[] = CAMP_RADARS.map((p) => { const r = createTacticalRadarDish(); r.group.position.set(p.x, p.y, p.z); r.group.rotation.y = p.rotY; return r; });
-    const campSandbags = CAMP_SANDBAGS.map((p) => { const g = createSandbagAndWirePost(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rotY; return g; });
+    const campSandbags = DAY11_CAMP_SANDBAGS.map((p) => { const g = createSandbagAndWirePost(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rotY; return g; });
     const campCrates = CAMP_CRATES.map((p) => { const g = createAmmoCrateStack(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rotY; return g; });
     const campDetails = createCampGroundDetails();
 
@@ -249,7 +249,7 @@ export const Day11World: React.FC = () => {
     world.asifPost.update(frame, camVec);
     world.strikeFx.update(frame, camVec);
     world.spyCorner.update(frame, camVec);
-    world.russiaFlank.update(frame);
+    world.russiaFlank.update(frame, camVec);
 
     const updateGroup = (entries: TaggedSoldier[], visible: boolean, speaking: boolean) => {
       for (const e of entries) {
