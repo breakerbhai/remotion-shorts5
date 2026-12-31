@@ -86,10 +86,29 @@ function run(): void {
   const worldCode = stripComments(fs.readFileSync(path.resolve("src/videos/day13mega/world.ts"), "utf8"));
   assert.ok(/const\s+dustIntensity\s*=\s*0\b/.test(worldCode), "world.ts must enforce dustIntensity = 0!");
 
-  // 3. Particle & searchlight caps check
+  // 3. Particle caps, NO searchlight cones, bright lighting minimums & REAL kit asset reuse
   const fxCode = stripComments(fs.readFileSync(path.resolve("src/videos/day13mega/fx.ts"), "utf8"));
-  assert.ok(fxCode.includes("clamp(0.11 * intensity, 0, 0.11)"), "Searchlights must cap opacity <= 0.11");
+  assert.ok(!fxCode.includes("createSoftSearchlights"), "Searchlight cones must be completely removed!");
+  assert.ok(!worldCode.includes("createSoftSearchlights"), "world.ts must not render searchlight cones!");
   assert.ok(fxCode.includes("Math.min(0.9,"), "Shockwave ring height must cap <= 0.9m");
+
+  for (const requiredAsset of [
+    "createBattlefield",
+    "createIndianTank",
+    "createS400System",
+    "createEnemyHeavyMissileLauncher",
+    "createForwardFighterJet",
+    "createForwardRafaleJet",
+    "createForwardB2Bomber",
+    "createDetailedSoldierCrowd",
+    "createDetailedGumnamBhai",
+    "createNightToDawnSkyDome",
+  ]) {
+    assert.ok(worldCode.includes(requiredAsset), `world.ts must reuse real kit asset: ${requiredAsset}`);
+  }
+  assert.ok(worldCode.includes("hemiRef.current.intensity = isAct45 ? 1.85 : 2.05"), "HemisphereLight must stay >= 1.85 across all 18 shots!");
+  assert.ok(worldCode.includes("sunRef.current.intensity = isAct45 ? 2.2 : 2.45"), "Sunset DirectionalLight must stay >= 2.2 across all 18 shots!");
+  assert.ok(worldCode.includes("fillRef.current.intensity = isAct45 ? 1.15 : 1.25"), "Cool fill light must stay >= 1.1 across all 18 shots!");
 
   // 4. createRealisticAgni5() real instantiation check (metalness >= 0.7, AGNI-V stencil, radius <= 0.75)
   const agni = createRealisticAgni5();
