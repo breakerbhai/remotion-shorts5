@@ -32,20 +32,25 @@ import {
 } from "../day10india/fx";
 import {
   AGNI5_SILO_POS,
+  BUNKER_POS,
   BUNKER_SIREN_POS,
+  CAMP_TENT_POSITIONS,
   CHINA_TANK_POSITIONS,
   ENEMY_DEPOT_POS,
   ENEMY_FLAG_SPECS,
   ENEMY_RADAR_POS,
   GUMNAM_POS,
+  HERO_CMDR_POS,
   INDIA_FLAG_SPECS,
   INDIA_RADAR_POS,
   IRAN_FLAG_POS,
   IRAN_PAD_POSITIONS,
   KALI5000_POS,
+  PARKED_TRUCK_POSITIONS,
   RUSSIA_FLAG_POS,
   RUSSIA_S400_POSITIONS,
   USA_ARTILLERY_POSITIONS,
+  WATCHTOWER_POS,
   buildDay13SoldierPlacements,
   getDay13GroundHeight,
 } from "./worldLayout";
@@ -55,6 +60,7 @@ import {
   createForwardB2Bomber,
   createForwardFighterJet,
   createForwardRafaleJet,
+  createHeroCommander,
   createRealisticAgni5,
   createRealisticFlag,
   createRealisticForwardMissile,
@@ -160,17 +166,17 @@ export const Day13World: React.FC = () => {
     const groundMesh = new THREE.Mesh(groundGeo, groundMat);
     groundMesh.receiveShadow = true;
 
-    // 3. Real Military Kit Camp Props, Tents, Watchtower, Supply Trucks, Sandbag Posts & Barriers
+    // 3. Real Military Kit Camp Props positioned well clear of ALL camera corridors
     const watchtower = createCampWatchtower();
-    watchtower.position.set(-18, getDay13GroundHeight(-18, -48), -48);
+    watchtower.position.set(WATCHTOWER_POS.x, getDay13GroundHeight(WATCHTOWER_POS.x, WATCHTOWER_POS.z), WATCHTOWER_POS.z);
     root.add(watchtower);
-    for (const [tx, tz, ry] of [[-12, -55, 0.2], [24, -52, -0.35], [-26, -46, 0.45]] as const) {
+    for (const [tx, tz, ry] of CAMP_TENT_POSITIONS) {
       const tent = createCamoCampTent(); tent.position.set(tx, getDay13GroundHeight(tx, tz), tz); tent.rotation.y = ry; root.add(tent);
     }
-    for (const [tx, tz, ry] of [[-20, -58, 0.15], [22, -56, -0.18]] as const) {
+    for (const [tx, tz, ry] of PARKED_TRUCK_POSITIONS) {
       const truck = createMilitarySupplyTruck(); truck.position.set(tx, getDay13GroundHeight(tx, tz), tz); truck.rotation.y = ry; root.add(truck);
     }
-    for (const [cx, cz, ry] of [[-8, -46, 0.25], [10, -49, -0.2], [18, -40, 0.4]] as const) {
+    for (const [cx, cz, ry] of [[-8, -48, 0.25], [10, -50, -0.2], [18, -40, 0.4]] as const) {
       const crate = createAmmoCrateStack(); crate.position.set(cx, getDay13GroundHeight(cx, cz), cz); crate.rotation.y = ry; root.add(crate);
     }
     for (let x = -24; x <= 24; x += 6) {
@@ -180,18 +186,20 @@ export const Day13World: React.FC = () => {
       root.add(sb);
     }
 
-    // Command Bunker + Rotating Red Siren Beacon
+    // Command Bunker relocated to z = -59.5 (ZERO wall blocking Shot 4 or Shot 1!)
     const concMat = new THREE.MeshStandardMaterial({ color: "#4d535c", roughness: 0.86, metalness: 0.12 });
     const bunker = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.2, 6.2), concMat);
-    bunker.position.set(0, 2.1, -49.5); bunker.receiveShadow = true; bunker.castShadow = true;
+    bunker.position.set(BUNKER_POS.x, 2.1, BUNKER_POS.z); bunker.receiveShadow = true; bunker.castShadow = true;
     const beaconPivot = new THREE.Group();
     beaconPivot.position.set(BUNKER_SIREN_POS.x, BUNKER_SIREN_POS.y, BUNKER_SIREN_POS.z);
     beaconPivot.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: "#ff2a2a" })));
 
-    // 4. REAL Detailed Soldiers (kit/military/soldier.ts) + Hero Gumnam Bhai
+    // 4. REAL Detailed Soldiers + Distinct Hero Characters (Gumnam Bhai in Shot 4, Lead Commander in Shot 7)
     const army = createDetailedSoldierCrowd(buildDay13SoldierPlacements());
     const gumnam = createDetailedGumnamBhai();
     gumnam.group.position.set(GUMNAM_POS.x, getDay13GroundHeight(GUMNAM_POS.x, GUMNAM_POS.z), GUMNAM_POS.z);
+    const heroCmdr = createHeroCommander();
+    heroCmdr.group.position.set(HERO_CMDR_POS.x, getDay13GroundHeight(HERO_CMDR_POS.x, HERO_CMDR_POS.z), HERO_CMDR_POS.z);
 
     // 5. Realistic Waving Flags (India, Russia, Iran, USA, Israel, China, Pakistan)
     const flags = [
@@ -202,9 +210,14 @@ export const Day13World: React.FC = () => {
     ];
     flags.forEach(({ f, pos }) => f.group.position.set(pos[0], pos[1], pos[2]));
 
-    // 6. REAL S-400 Air Defence Launchers (Russia), REAL Indian Arjun Tanks, REAL China Type-99 Tanks, REAL US Armor/Artillery!
+    // 6. REAL S-400 Air Defence Launchers (strip floating AIR DEFENCE card signs so Shot 3 never clips!)
     const s400Batteries = RUSSIA_S400_POSITIONS.map((p) => {
       const s = createS400System();
+      s.group.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.geometry instanceof THREE.PlaneGeometry) {
+          obj.visible = false; // Remove floating "S-400 AIR DEFENCE" billboard sign!
+        }
+      });
       s.group.position.set(p.x, getDay13GroundHeight(p.x, p.z), p.z);
       s.group.rotation.y = 0.1;
       return s;
@@ -397,7 +410,7 @@ export const Day13World: React.FC = () => {
     const sparks = createInstancedSparkSystem(240);
 
     return {
-      root, skyDome, mountains, battlefield, groundGeo, groundMat, groundMesh, bunker, beaconPivot, army, gumnam,
+      root, skyDome, mountains, battlefield, groundGeo, groundMat, groundMesh, bunker, beaconPivot, army, gumnam, heroCmdr,
       flags, s400Batteries, indiaTanks, chinaTanks, usArtillery, indiaRadar, enemyRadar,
       iranIdleSmoke, iranMissiles, iranRearExplosions, depotGroup, depotIntactMat,
       siloGroup, doorL, doorR, strobeL, strobeR, agni5, siloSteam, launchShockRing,
@@ -454,9 +467,14 @@ export const Day13World: React.FC = () => {
       depotFlareRef.current.intensity = boomAge >= 0 && boomAge < 45 ? 14.0 * Math.pow(1 - boomAge / 45, 1.5) : 0;
     }
 
-    // Detailed billboard soldiers face active camera
+    // Detailed billboard soldiers face active camera; 1 centered Hero per character shot
     world.army.updateBillboards(camState.position);
-    world.gumnam.update(frame, camState.position);
+    const showGumnam = frame < S5_END;
+    world.gumnam.group.visible = showGumnam;
+    if (showGumnam) world.gumnam.update(frame, camState.position);
+    const showHeroCmdr = frame >= S6_END && frame < S7_END;
+    world.heroCmdr.group.visible = showHeroCmdr;
+    if (showHeroCmdr) world.heroCmdr.update(frame, camState.position);
     world.flags.forEach(({ f }, i) => f.updateWave(frame + i * 9));
 
     // Real S-400 active shield rings during Shot 8 & Shot 15
@@ -672,6 +690,7 @@ export const Day13World: React.FC = () => {
     React.createElement("primitive", { object: world.beaconPivot }),
     React.createElement("primitive", { object: world.army.group }),
     React.createElement("primitive", { object: world.gumnam.group }),
+    React.createElement("primitive", { object: world.heroCmdr.group }),
     ...world.flags.map(({ f }, i) => React.createElement("primitive", { key: `flg_${i}`, object: f.group })),
     ...world.s400Batteries.map((s, i) => React.createElement("primitive", { key: `s400_${i}`, object: s.group })),
     ...world.indiaTanks.map((t, i) => React.createElement("primitive", { key: `itk_${i}`, object: t.group })),

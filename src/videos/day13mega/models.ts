@@ -352,7 +352,7 @@ export function createDetailedSoldierCrowd(placements: SoldierCrowdPlacement[]):
   };
 }
 
-// Hero Gumnam Bhai using real detailed soldier.ts rig + glowing emerald intel tablet!
+// Hero Gumnam Bhai using real detailed soldier.ts rig + crisp rim lights (NO floating green box!)
 export function createDetailedGumnamBhai(): {
   group: THREE.Group;
   soldier: SoldierHandle;
@@ -369,21 +369,18 @@ export function createDetailedGumnamBhai(): {
     facing: "front",
     brow: "proud",
     mouth: "closed",
-    scale: 1.15,
+    scale: 1.24,
     position: [0, 0, 0],
     blinkSeed: 5,
   });
   group.add(soldier.group);
 
-  const tabMat = new THREE.MeshBasicMaterial({ color: "#00e676" });
-  const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.04), tabMat);
-  tablet.position.set(0.48, 1.32, 0.28);
-  tablet.rotation.x = -0.35;
-  group.add(tablet);
-
-  const tabLight = new THREE.PointLight("#00e676", 3.5, 6.0, 1.5);
-  tabLight.position.set(0.48, 1.45, 0.55);
-  group.add(tabLight);
+  // Subtle emerald rim glow & warm key rim (ZERO floating green cube/box!)
+  const emeraldRim = new THREE.PointLight("#10b981", 3.6, 8.5, 1.4);
+  emeraldRim.position.set(1.2, 2.0, -1.2);
+  const heroRim = new THREE.PointLight("#ffe4b5", 4.2, 9.0, 1.4);
+  heroRim.position.set(-1.4, 2.4, 1.8);
+  group.add(emeraldRim, heroRim);
 
   return {
     group,
@@ -401,11 +398,59 @@ export function createDetailedGumnamBhai(): {
         fps: 30,
         blinkSeed: 5,
       });
-      tabLight.intensity = 2.8 + Math.sin(frame * 0.16) * 0.8;
+      emeraldRim.intensity = 3.0 + Math.sin(frame * 0.14) * 0.7;
     },
-    dispose: () => {
-      tabMat.dispose();
+    dispose: () => {},
+  };
+}
+
+// Lead Indian Commander hero standing dead-center in front of squad (Shot 7)
+export function createHeroCommander(): {
+  group: THREE.Group;
+  soldier: SoldierHandle;
+  update: (frame: number, camPos: [number, number, number]) => void;
+  dispose: () => void;
+} {
+  const group = new THREE.Group();
+  group.name = "LeadIndianCommander_Hero";
+
+  const soldier = createSoldier({
+    faction: "india",
+    loadout: "rifle",
+    pose: "salute",
+    facing: "front",
+    brow: "proud",
+    mouth: "closed",
+    scale: 1.26,
+    position: [0, 0, 0],
+    blinkSeed: 11,
+  });
+  group.add(soldier.group);
+
+  const rim = new THREE.PointLight("#ffd699", 4.5, 9.5, 1.35);
+  rim.position.set(0.0, 2.5, -1.8);
+  const key = new THREE.PointLight("#cfe6ff", 3.2, 8.5, 1.4);
+  key.position.set(1.6, 2.2, 2.0);
+  group.add(rim, key);
+
+  return {
+    group,
+    soldier,
+    update: (frame, camPos) => {
+      group.rotation.y = Math.atan2(camPos[0] - group.position.x, camPos[2] - group.position.z);
+      soldier.update({
+        faction: "india",
+        loadout: "rifle",
+        pose: "salute",
+        facing: "front",
+        brow: "proud",
+        mouth: "closed",
+        frame,
+        fps: 30,
+        blinkSeed: 11,
+      });
     },
+    dispose: () => {},
   };
 }
 
@@ -519,11 +564,12 @@ export function createRealisticKali5000(): { group: THREE.Group; update: (f: num
   const finMat = new THREE.MeshStandardMaterial({ color: "#1d222a", metalness: 0.72, roughness: 0.4 });
   const coreMat = new THREE.MeshBasicMaterial({ color: "#00f2ff" });
 
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.4, 1.35, 8), concMat); base.position.y = 0.675;
-  const bayBack = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.4, 0.8), concMat); bayBack.position.set(0, 2.2, -4.8);
-  const bayL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.4, 8.2), concMat); bayL.position.set(-5.0, 2.2, -0.8);
-  const bayR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.4, 8.2), concMat); bayR.position.set(5.0, 2.2, -0.8);
-  group.add(base, bayBack, bayL, bayR);
+  // Open 360-degree pedestal (NO blocking concrete side/back bunker walls!)
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.4, 1.35, 8), concMat);
+  base.position.y = 0.675;
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 0.28, 8), concMat);
+  plinth.position.y = 0.14;
+  group.add(plinth, base);
 
   const head = new THREE.Group(); head.position.y = 2.4; head.rotation.y = -0.18;
   const housing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.55, 3.6), armorMat); housing.castShadow = true;

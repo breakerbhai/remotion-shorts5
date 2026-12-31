@@ -38,14 +38,18 @@ if (typeof (globalThis as Record<string, unknown>).document === "undefined") {
 }
 
 import { createRealisticAgni5 } from "./models";
+import { CAMERA_OBSTACLES, GUMNAM_POS, HERO_CMDR_POS, KALI5000_POS } from "./worldLayout";
 import {
   DAY13_MEGA_FPS,
   DAY13_MEGA_FRAMES,
   DAY13_MEGA_HEIGHT,
   DAY13_MEGA_WIDTH,
   S17_END,
+  S8_END,
+  S9_END,
   SHOT_BOUNDARIES,
   day13Camera,
+  evalIranMissilePos,
 } from "./timeline";
 import { DAY13_EXACT_FRAMES, DAY13_VO_RMS } from "./voRms";
 
@@ -138,15 +142,66 @@ function run(): void {
   assert.ok(modelsCode.includes("createForwardMissile("), "models.ts must wrap createForwardMissile()");
   assert.ok(modelsCode.includes("1.0 + 0.14 * Math.sin(frame * 1.9 + id)"), "models.ts must oscillate exhaust cone");
 
-  // 6. All 18 shots move camera between consecutive sampled frames (zero static freeze, esp. Shot 18!)
+  // 6. Clear-sightline check: NO obstacle within 6m ahead of camera lens across ALL shots & key timestamps!
+  const keyFrames = [0, 41 * 30, 58 * 30, 125 * 30, 145 * 30, 208 * 30, 275 * 30, 291 * 30];
+  const sampleFrames: number[] = [...keyFrames];
+  for (let f = 0; f < DAY13_MEGA_FRAMES; f += 15) sampleFrames.push(f);
+  for (const f of sampleFrames) {
+    const c = day13Camera(f);
+    const fx = c.lookAt[0] - c.position[0];
+    const fy = c.lookAt[1] - c.position[1];
+    const fz = c.lookAt[2] - c.position[2];
+    const flen = Math.hypot(fx, fy, fz) || 1;
+    const ux = fx / flen; const uy = fy / flen; const uz = fz / flen;
+    for (const obs of CAMERA_OBSTACLES) {
+      const dx = obs.x - c.position[0];
+      const dy = obs.y - c.position[1];
+      const dz = obs.z - c.position[2];
+      const dist = Math.hypot(dx, dy, dz);
+      const fwd = dx * ux + dy * uy + dz * uz;
+      if (fwd > 0 && fwd < 6.0 && dist < 6.0 + obs.radius) {
+        assert.fail(`Sightline blocked by ${obs.name} at f=${f} (shot ${c.shot}): fwd=${fwd.toFixed(2)}m dist=${dist.toFixed(2)}m`);
+      }
+    }
+  }
+
+  // 7. No blocking bunker walls around KALI-5000, no floating green tablet on Gumnam, S-400 sign hidden
+  assert.ok(!modelsCode.includes("bayBack") && !modelsCode.includes("bayL") && !modelsCode.includes("bayR"), "KALI-5000 bunker side walls must be removed!");
+  assert.ok(!modelsCode.includes("BoxGeometry(0.42, 0.28, 0.04)"), "Floating green tablet box must be removed from Gumnam Bhai!");
+  assert.ok(worldCode.includes("obj.geometry instanceof THREE.PlaneGeometry"), "world.ts must hide S-400 floating AIR DEFENCE signs!");
+
+  // 8. Hero centered checks (Shot 4 & Shot 7), Shot 1 height >= 6.5m, KALI orbit radius 12-16m & y 5-7m
+  assert.ok(day13Camera(0).position[1] >= 6.5, `Shot 1 camera at 00:00 must be y >= 6.5m, got ${day13Camera(0).position[1]}`);
+  const s4Cam = day13Camera(58 * 30);
+  assert.deepEqual(s4Cam.lookAt, [GUMNAM_POS.x, 1.6, GUMNAM_POS.z], "Shot 4 must center lookAt on Gumnam Bhai (y=1.6m)");
+  const s7Cam = day13Camera(116 * 30);
+  assert.deepEqual(s7Cam.lookAt, [HERO_CMDR_POS.x, 1.6, HERO_CMDR_POS.z], "Shot 7 must center lookAt on Lead Indian Commander (y=1.6m)");
+  for (const tf of [275 * 30, 291 * 30]) {
+    const kc = day13Camera(tf);
+    const rad = Math.hypot(kc.position[0] - KALI5000_POS.x, kc.position[2] - KALI5000_POS.z);
+    assert.ok(rad >= 11.8 && rad <= 16.5, `KALI-5000 orbit radius at f=${tf} out of [12..16m]: ${rad.toFixed(2)}m`);
+    assert.ok(kc.position[1] >= 5.0 && kc.position[1] <= 7.2, `KALI-5000 orbit height at f=${tf} out of [5..7m]: ${kc.position[1].toFixed(2)}m`);
+  }
+
+  // 9. Shot 9 launches all 5 Iran missiles directly inside Shot 9 (02:21-02:30)
+  for (let i = 0; i < 5; i++) {
+    assert.ok(evalIranMissilePos(i, S9_END - 10).active, `Iran missile ${i} must already be flying from pad during Shot 9!`);
+    assert.ok(!evalIranMissilePos(i, S8_END).active, `Iran missile ${i} should not launch before Shot 9!`);
+  }
+
+  // 10. All 18 shots have bold continuous cinematic camera travel (>= 6m total & moving every frame!)
   assert.equal(SHOT_BOUNDARIES.length, 18);
   for (const s of SHOT_BOUNDARIES) {
+    const p0 = day13Camera(s.start + 1).position;
+    const p1 = day13Camera(s.end - 2).position;
+    const travel = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+    assert.ok(travel >= 6.0, `Shot ${s.id} travel too small (${travel.toFixed(2)}m < 6.0m)!`);
     const mid = Math.floor((s.start + s.end) * 0.5);
     const a = day13Camera(mid).position;
     const b = day13Camera(Math.min(s.end - 1, mid + 1)).position;
     const dist = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     assert.ok(a.every(Number.isFinite) && b.every(Number.isFinite), `Non-finite camera in Shot ${s.id}`);
-    assert.ok(dist > 0.0005, `Static camera freeze in Shot ${s.id} at frame ${mid} (dist=${dist})`);
+    assert.ok(dist > 0.005, `Static camera freeze in Shot ${s.id} at frame ${mid} (dist=${dist})`);
   }
   for (let f = S17_END; f < DAY13_MEGA_FRAMES - 1; f += 30) {
     const a = day13Camera(f).position;

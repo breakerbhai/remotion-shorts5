@@ -216,27 +216,40 @@ export function createSiloSteamRing(steamTex: THREE.CanvasTexture, count = 16): 
 }
 
 // ============================================================================
-// 6. AGNI-5 DEPOT DETONATION PLASMA DOME (Shot 13: r = 0.5 -> 28m over 22 frames)
+// 6. AGNI-5 DEPOT DETONATION FIREBALL DOME (Shot 13: crisp orange-white, NO flat white wash)
 // ============================================================================
-export function createPlasmaDome(): { mesh: THREE.Mesh; update: (age: number) => void; dispose: () => void } {
-  const geo = new THREE.SphereGeometry(1.0, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
-  const mat = new THREE.MeshBasicMaterial({ color: "#fff8dc", transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.visible = false;
-  const cWhite = new THREE.Color("#ffffff");
-  const cOrange = new THREE.Color("#ff6d1f");
+export function createPlasmaDome(): { mesh: THREE.Group; update: (age: number) => void; dispose: () => void } {
+  const group = new THREE.Group();
+  const outerGeo = new THREE.SphereGeometry(1.0, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const outerMat = new THREE.MeshBasicMaterial({ color: "#dc2626", transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const outer = new THREE.Mesh(outerGeo, outerMat);
+
+  const midGeo = new THREE.SphereGeometry(0.76, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const midMat = new THREE.MeshBasicMaterial({ color: "#ff7a18", transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mid = new THREE.Mesh(midGeo, midMat);
+
+  const coreGeo = new THREE.SphereGeometry(0.45, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const coreMat = new THREE.MeshBasicMaterial({ color: "#fff5cc", transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending });
+  const core = new THREE.Mesh(coreGeo, coreMat);
+
+  group.add(outer, mid, core);
+  group.visible = false;
+
   return {
-    mesh,
+    mesh: group,
     update: (age) => {
-      const show = age >= 0 && age < 26;
-      mesh.visible = show;
+      const show = age >= 0 && age < 32;
+      group.visible = show;
       if (!show) return;
-      const t = clamp(age / 22, 0, 1);
-      const r = lerp(0.5, 28, Math.pow(t, 0.65));
-      mesh.scale.setScalar(r);
-      mat.color.copy(cWhite).lerp(cOrange, clamp(t * 1.3, 0, 1));
-      mat.opacity = 0.92 * Math.pow(1 - t, 1.4);
+      const t = clamp(age / 26, 0, 1);
+      const r = lerp(1.0, 26, Math.pow(t, 0.62));
+      group.scale.setScalar(r);
+      outerMat.opacity = 0.72 * Math.pow(1 - t, 1.3);
+      midMat.opacity = 0.85 * Math.pow(1 - t, 1.5);
+      coreMat.opacity = 0.96 * Math.pow(1 - clamp(t * 1.4, 0, 1), 1.6);
     },
-    dispose: () => { geo.dispose(); mat.dispose(); },
+    dispose: () => {
+      outerGeo.dispose(); outerMat.dispose(); midGeo.dispose(); midMat.dispose(); coreGeo.dispose(); coreMat.dispose();
+    },
   };
 }

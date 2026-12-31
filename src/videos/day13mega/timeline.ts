@@ -9,6 +9,7 @@ import {
   AGNI5_SILO_POS,
   ENEMY_DEPOT_POS,
   GUMNAM_POS,
+  HERO_CMDR_POS,
   IRAN_PAD_POSITIONS,
   KALI5000_POS,
 } from "./worldLayout";
@@ -78,11 +79,11 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const easeInOutCubic = Easing.inOut(Easing.cubic);
 const easeOutCubic = Easing.out(Easing.cubic);
 
-// Evaluate Iran 5th retaliation missile trajectory (Shots 9 & 10)
+// Evaluate Iran 5 retaliation missiles launching DIRECTLY from the 5 pads during Shot 9 (02:21-02:30)!
 export function evalIranMissilePos(index: number, frame: number): { pos: [number, number, number]; next: [number, number, number]; active: boolean; impacted: boolean; impactFrame: number } {
   const pad = IRAN_PAD_POSITIONS[index];
-  const launchF = S8_END + 16 + index * 6;
-  const impactF = S9_END + 48 + index * 14;
+  const launchF = S8_END + 14 + index * 20; // Staggered visibly during Shot 9 (f4223..f4303 = 02:21..02:23.5)
+  const impactF = S9_END + 80 + index * 18;
   const endPos: [number, number, number] = [10 + index * 3.8, 4.4, 54 + (index % 2) * 3.5];
   const startPos: [number, number, number] = [pad.x, pad.y + 1.2, pad.z];
   if (frame < launchF) return { pos: startPos, next: [startPos[0] + 1, startPos[1] + 1, startPos[2] + 1], active: false, impacted: false, impactFrame: impactF };
@@ -212,58 +213,60 @@ export function day13Camera(frame: number): Day13CameraState {
     shakeActive: shake.active,
   });
 
-  // SHOT 1: Perimeter Alert Flyover (f0 - S1_END)
+  // SHOT 1 (00:00-00:18): High-left tactical flyover clearing trucks, tents & flags (y >= 8.2m, > 10m clear sightline!)
   if (f < S1_END) {
     const t = easeInOutCubic(f / Math.max(1, S1_END - 1));
-    return finish(1, [lerp(-28, -6, t), lerp(3.8, 4.4, t), lerp(-68, -44, t)], [2, 2.2, -32], 52, lerp(-0.015, 0.0, t));
+    return finish(1, [lerp(-34, -18, t), lerp(8.8, 8.2, t), lerp(-78, -58, t)], [0, 2.5, -34], 52, lerp(-0.015, 0.0, t));
   }
-  // SHOT 2: Enemy Ridge Reveal (S1_END - S2_END)
+  // SHOT 2 (00:18-00:38): High lateral tracking crane along enemy ridgeline (70m arc)
   if (f < S2_END) {
     const t = easeInOutCubic((f - S1_END) / Math.max(1, S2_END - S1_END - 1));
     return finish(2, [lerp(-36, 34, t), lerp(15.5, 14.0, t), lerp(42, 44, t)], [0, 5.5, 62], 48, Math.sin(t * Math.PI) * 0.01);
   }
-  // SHOT 3: Allied Flank & Iran Surprise Ridge (S2_END - S3_END)
+  // SHOT 3 (00:38-00:55): Raised whip-pan pullback well above S-400 & flags (zero sign clip at 00:41!)
   if (f < S3_END) {
     const t = easeInOutCubic((f - S2_END) / Math.max(1, S3_END - S2_END - 1));
-    return finish(3, [lerp(-48, -14, t), lerp(9.5, 19.0, t), lerp(-18, -76, t)], [lerp(-34, -20, t), lerp(4.0, 3.5, t), lerp(-24, -20, t)], 54);
+    return finish(3, [lerp(-52, -16, t), lerp(16.5, 22.5, t), lerp(-18, -72, t)], [lerp(-32, -16, t), lerp(4.5, 3.8, t), -28], 54);
   }
-  // SHOT 4: Gumnam Bhai Intel & 33.2K Status (S3_END - S4_END)
+  // SHOT 4 (00:55-01:15): Smooth 95-deg hero orbit centered dead-on Gumnam Bhai chest/head (y=1.6m)
   if (f < S4_END) {
     const t = (f - S3_END) / Math.max(1, S4_END - S3_END - 1);
-    const ang = lerp(-0.8, 0.4, easeInOutCubic(t));
-    const r = 5.2;
-    return finish(4, [GUMNAM_POS.x + Math.sin(ang) * r, lerp(2.1, 2.6, t), GUMNAM_POS.z + Math.cos(ang) * r], [GUMNAM_POS.x, 1.5, GUMNAM_POS.z], 42);
+    const ang = lerp(-0.75, 0.9, easeInOutCubic(t));
+    const r = lerp(6.2, 4.6, t);
+    return finish(4, [GUMNAM_POS.x + Math.sin(ang) * r, lerp(2.0, 2.6, t), GUMNAM_POS.z + Math.cos(ang) * r], [GUMNAM_POS.x, 1.6, GUMNAM_POS.z], 44);
   }
-  // SHOT 5: Radar Lock & Incoming Drone/Jet Wave (S4_END - S5_END)
+  // SHOT 5 (01:15-01:32): Smooth 17m push + rapid upward tilt toward incoming jets & B-2 bombers
   if (f < S5_END) {
     const t = easeInOutCubic((f - S4_END) / Math.max(1, S5_END - S4_END - 1));
-    return finish(5, [lerp(7, 10, t), lerp(6.5, 9.0, t), lerp(-41, -35, t)], [lerp(4, 0, t), lerp(6.2, 26, t), lerp(-44, 48, t)], 50);
+    return finish(5, [lerp(12, 2, t), lerp(8.0, 11.5, t), lerp(-40, -26, t)], [lerp(4, 0, t), lerp(6.2, 28, t), lerp(-44, 52, t)], 50);
   }
-  // SHOT 6: China Tanks & US Artillery Barrage (S5_END - S6_END)
+  // SHOT 6 (01:32-01:50): Aggressive 60m lateral dolly along enemy firing line
   if (f < S6_END) {
     const t = (f - S5_END) / Math.max(1, S6_END - S5_END - 1);
-    return finish(6, [lerp(-30, 24, t), lerp(3.2, 3.6, t), lerp(46, 44, t)], [-8, 3.5, 58], 46);
+    return finish(6, [lerp(-32, 28, t), lerp(4.2, 5.0, t), lerp(44, 42, t)], [-8, 3.5, 58], 46);
   }
-  // SHOT 7: Indian Frontline Stand (S6_END - S7_END)
+  // SHOT 7 (01:50-02:05): Smooth 85-deg heroic orbit dead-center on Lead Indian Commander (y=1.6m)
   if (f < S7_END) {
     const t = easeInOutCubic((f - S6_END) / Math.max(1, S7_END - S6_END - 1));
-    return finish(7, [lerp(-16, 16, t), lerp(1.85, 1.95, t), -31], [0, 2.2, 20], 50);
+    const ang = lerp(-0.75, 0.75, t);
+    const r = lerp(6.5, 5.0, t);
+    return finish(7, [HERO_CMDR_POS.x + Math.sin(ang) * r, lerp(2.0, 2.4, t), HERO_CMDR_POS.z + Math.cos(ang) * r], [HERO_CMDR_POS.x, 1.6, HERO_CMDR_POS.z], 46);
   }
-  // SHOT 8: Russia S-400 Salvo & Mid-Air Interceptions
+  // SHOT 8 (02:05-02:20): S-400 launchers framed cleanly in lower-third firing upward into mid-air bursts!
   if (f < S8A_END) {
-    const t = (f - S7_END) / Math.max(1, S8A_END - S7_END - 1);
-    return finish(8, [lerp(-24, -22, t), lerp(2.5, 3.2, t), lerp(-24, -22, t)], [-30, lerp(10, 14, t), -32], 52);
+    const t = easeInOutCubic((f - S7_END) / Math.max(1, S8A_END - S7_END - 1));
+    return finish(8, [lerp(-16, -26, t), lerp(4.2, 5.2, t), lerp(-16, -14, t)], [lerp(-25, -22, t), lerp(13.5, 17.5, t), lerp(-30, -20, t)], 54);
   }
   if (f < S8_END) {
     const t = easeInOutCubic((f - S8A_END) / Math.max(1, S8_END - S8A_END - 1));
-    return finish(8, [lerp(-20, -4, t), lerp(4.5, 9.0, t), lerp(-22, -14, t)], [lerp(-14, 2, t), lerp(24, 34, t), lerp(10, 28, t)], 56);
+    return finish(8, [lerp(-24, -4, t), lerp(5.5, 10.5, t), lerp(-16, -12, t)], [lerp(-12, 4, t), lerp(24, 32, t), lerp(12, 28, t)], 56);
   }
-  // SHOT 9: Iran 5-Missile Retaliation
+  // SHOT 9 (02:20-02:38): Dynamic 21m push framing all 5 Iran pads launching staggered missiles directly skyward!
   if (f < S9_END) {
     const t = easeInOutCubic((f - S8_END) / Math.max(1, S9_END - S8_END - 1));
-    return finish(9, [lerp(-55, -72, t), lerp(11.0, 13.5, t), lerp(-40, -28, t)], [-85, 11.0, -18], 46);
+    return finish(9, [lerp(-56, -70, t), lerp(13.5, 16.5, t), lerp(-42, -26, t)], [-85, 11.5, -14], 50);
   }
-  // SHOT 10: Enemy Rear Impact & Radar Blinded
+  // SHOT 10 (02:38-02:55): High angled chase following 5th Iran missile into enemy armor rear line
   if (f < S10_END) {
     const m5 = evalIranMissilePos(4, f);
     const t = clamp((f - S9_END) / Math.max(1, S10_END - S9_END - 1), 0, 1);
@@ -273,19 +276,19 @@ export function day13Camera(frame: number): Day13CameraState {
     const pz = m5.active ? m5.pos[2] - 14 : lerp(22, 32, chaseU);
     return finish(10, [px, py, pz], [14, 4, 56], 52);
   }
-  // SHOT 11: AGNI-5 Silo Doors Open
+  // SHOT 11 (02:55-03:12): Dramatic 10m push toward AGNI-5 Silo doors
   if (f < S11_END) {
     const t = easeInOutCubic((f - S10_END) / Math.max(1, S11_END - S10_END - 1));
-    return finish(11, [lerp(9.5, 5.8, t), lerp(2.2, 3.6, t), lerp(-25, -29, t)], [0, 7.5, -38], 44);
+    return finish(11, [lerp(14.0, 6.2, t), lerp(3.8, 5.2, t), lerp(-20, -26, t)], [0, 7.5, -38], 46);
   }
-  // SHOT 12: AGNI-5 Liftoff & Dynamic Parallel Chase Formula
+  // SHOT 12 (03:12-03:25): Liftoff arc + dynamic parallel chase offset
   if (f < S12A_END) {
     const agni = evalAgni5Flight(f);
-    return finish(12, [7.5, 2.8, -28], agni.pos, 48);
+    const t = (f - S11_END) / Math.max(1, S12A_END - S11_END - 1);
+    return finish(12, [lerp(11.0, 7.5, t), lerp(3.2, 6.8, t), lerp(-24, -29, t)], agni.pos, 48);
   }
   if (f < S12_END) {
     const agni = evalAgni5Flight(f);
-    // EXACT spec offset: agniPos + (8.5, -2.5, -11.0), lookAt = agniPos + forward * 4.5
     return finish(
       12,
       [agni.pos[0] + 8.5, Math.max(3.5, agni.pos[1] - 2.5), agni.pos[2] - 11.0],
@@ -293,7 +296,7 @@ export function day13Camera(frame: number): Day13CameraState {
       52
     );
   }
-  // SHOT 13: Steep Dive & Depot Detonation
+  // SHOT 13 (03:25-03:35): Steep dive & crisp orange-white fireball depot detonation whip-pullback
   if (f < S13_IMPACT) {
     const agni = evalAgni5Flight(f);
     return finish(
@@ -305,40 +308,47 @@ export function day13Camera(frame: number): Day13CameraState {
   }
   if (f < S13_END) {
     const t = easeOutCubic((f - S13_IMPACT) / Math.max(1, S13_END - S13_IMPACT - 1));
-    return finish(13, [lerp(12, 18, t), lerp(16, 28, t), lerp(34, 22, t)], [4, 5, 68], 56);
+    return finish(13, [lerp(12, 24, t), lerp(18, 30, t), lerp(32, 18, t)], [4, 5, 68], 56);
   }
-  // SHOT 14: Massive Night Drone & Missile Swarm
+  // SHOT 14 (03:35-03:55): Sweeping 33m night swarm tilt showing B-2 bombers & fighters
   if (f < S14_END) {
     const t = easeInOutCubic((f - S13_END) / Math.max(1, S14_END - S13_END - 1));
-    return finish(14, [lerp(-10, 6, t), lerp(12, 16, t), lerp(-56, -48, t)], [0, lerp(48, 20, t), lerp(30, 10, t)], 58);
+    return finish(14, [lerp(-18, 12, t), lerp(12, 18, t), lerp(-52, -40, t)], [0, lerp(44, 22, t), lerp(34, 12, t)], 58);
   }
-  // SHOT 15: Allied Perimeter Under Heavy Pressure
+  // SHOT 15 (03:55-04:10): Rapid 42m lateral sweep across S-400 + Rafale escort firing
   if (f < S15_END) {
     const t = (f - S14_END) / Math.max(1, S15_END - S14_END - 1);
-    return finish(15, [lerp(-28, 12, t), lerp(5.5, 6.2, t), lerp(-26, -32, t)], [-4, 24, 16], 52);
+    return finish(15, [lerp(-28, 14, t), lerp(6.2, 7.5, t), lerp(-20, -24, t)], [-4, 22, 16], 52);
   }
-  // SHOT 16: KALI-5000 Armored Bunker Reveal
+  // SHOT 16 (04:10-04:25): Unobstructed wide orbit around KALI-5000 (radius 15.8 -> 14.0m, y = 5.4 -> 6.0m)
   if (f < S16_END) {
     const t = easeInOutCubic((f - S15_END) / Math.max(1, S16_END - S15_END - 1));
-    return finish(16, [lerp(22, 17.5, t), lerp(4.2, 3.0, t), lerp(-33, -37.5, t)], [KALI5000_POS.x, 2.5, KALI5000_POS.z], 44);
-  }
-  // SHOT 17: KALI-5000 180° Orbital Push & Live Counter
-  if (f < S17_END) {
-    const t = (f - S16_END) / Math.max(1, S17_END - S16_END - 1);
-    const r = lerp(7.4, 5.6, t);
-    const ang = lerp(0.2, 3.3, t);
+    const r = lerp(15.8, 14.0, t);
+    const ang = lerp(-0.35, 0.45, t);
     return finish(
-      17,
-      [KALI5000_POS.x + Math.sin(ang) * r, lerp(2.6, 3.4, t), KALI5000_POS.z + Math.cos(ang) * r],
-      [KALI5000_POS.x, 2.5, KALI5000_POS.z],
-      44
+      16,
+      [KALI5000_POS.x + Math.sin(ang) * r, lerp(5.4, 6.0, t), KALI5000_POS.z + Math.cos(ang) * r],
+      [KALI5000_POS.x, 2.6, KALI5000_POS.z],
+      46
     );
   }
-  // SHOT 18: Epic 4 vs 3 Battlefield Pullback Finale (ZERO static freeze right through final frame!)
+  // SHOT 17 (04:25-04:58): 100% unobstructed 165-deg orbital push around KALI-5000 (radius 14.8 -> 12.2m, y = 5.6 -> 6.8m)
+  if (f < S17_END) {
+    const t = (f - S16_END) / Math.max(1, S17_END - S16_END - 1);
+    const r = lerp(14.8, 12.2, t);
+    const ang = lerp(0.45, 3.35, t);
+    return finish(
+      17,
+      [KALI5000_POS.x + Math.sin(ang) * r, lerp(5.6, 6.8, t), KALI5000_POS.z + Math.cos(ang) * r],
+      [KALI5000_POS.x, 2.6, KALI5000_POS.z],
+      46
+    );
+  }
+  // SHOT 18 (04:58-05:29): Continuous sweeping drone orbit + pullback right through final frame 9891!
   const u = (f - S17_END) / Math.max(1, S18_END - S17_END - 1);
-  const angle = lerp(0.0, 0.95, u);
-  const radius = lerp(28, 78, easeOutCubic(u));
-  const height = lerp(10, 36, u);
+  const angle = lerp(0.0, 1.05, u);
+  const radius = lerp(40, 84, easeOutCubic(u));
+  const height = lerp(16, 38, u);
   return finish(
     18,
     [Math.sin(angle) * radius, height, -42 - Math.cos(angle) * radius * 0.65],

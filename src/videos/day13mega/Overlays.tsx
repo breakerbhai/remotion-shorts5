@@ -27,9 +27,9 @@ export const Day13Overlays: React.FC = () => {
   const frame = useCurrentFrame();
   const sub = getActiveDay13Subtitle(frame);
 
-  // Brief white-orange flare flash right on Agni-5 depot detonation (Shot 13)
+  // Crisp brief amber flare on Agni-5 depot detonation (NO flat white washout)
   const boomAge = frame - S13_IMPACT;
-  const boomFlash = boomAge >= 0 && boomAge < 10 ? (1 - boomAge / 10) * 0.65 : 0;
+  const boomFlash = boomAge >= 0 && boomAge < 5 ? (1 - boomAge / 5) * 0.22 : 0;
 
   // Shot 4 fading pill opacity (0 -> 1 -> 0)
   let s4Opacity = 0;

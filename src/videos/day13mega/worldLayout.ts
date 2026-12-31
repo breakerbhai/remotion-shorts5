@@ -11,12 +11,13 @@ const smoothstep = (e0: number, e1: number, x: number) => {
 };
 
 // Exact Day 13 landmark coordinates
-export const ALLIED_BASE_POS = { x: 0, y: 0, z: -52 } as const;
-export const BUNKER_SIREN_POS = { x: 0, y: 5.2, z: -46 } as const;
+export const ALLIED_BASE_POS = { x: 0, y: 0, z: -56 } as const;
+export const BUNKER_SIREN_POS = { x: 0, y: 5.2, z: -56 } as const;
 export const AGNI5_SILO_POS = { x: 0, y: 0, z: -38 } as const;
 export const KALI5000_POS = { x: 14, y: 0, z: -44 } as const;
 export const INDIA_RADAR_POS = { x: 4, y: 6.2, z: -44 } as const;
-export const GUMNAM_POS = { x: 6, y: 0, z: -48 } as const;
+export const GUMNAM_POS = { x: 0, y: 0, z: -20.5 } as const;
+export const HERO_CMDR_POS = { x: 0, y: 0, z: -21.5 } as const;
 
 export const RUSSIA_S400_POSITIONS = [
   { x: -32, y: 0, z: -34 },
@@ -58,11 +59,46 @@ export const ENEMY_FLAG_SPECS = [
 
 export const INDIA_FLAG_SPECS = [
   { country: "india" as const, x: -10, y: 0, z: -50, poleHeight: 13.0 },
-  { country: "india" as const, x: 10, y: 0, z: -54, poleHeight: 12.0 },
+  { country: "india" as const, x: 28, y: 0, z: -52, poleHeight: 12.0 },
   { country: "india" as const, x: 0, y: 0, z: -60, poleHeight: 14.5 },
 ] as const;
 
 export const RUSSIA_FLAG_POS = { x: -28, y: 0, z: -38 } as const;
+
+export const PARKED_TRUCK_POSITIONS = [
+  [-38, -68, 0.15],
+  [30, -64, -0.18],
+] as const;
+
+export const WATCHTOWER_POS = { x: -36, z: -54 } as const;
+
+export const CAMP_TENT_POSITIONS = [
+  [-46, -60, 0.2],
+  [32, -62, -0.35],
+  [-44, -46, 0.45],
+] as const;
+
+export const BUNKER_POS = { x: 0, z: -59.5 } as const;
+
+export interface SightlineObstacle {
+  name: string;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+}
+
+// Known poles, bunkers, trucks & props checked by checks.ts so none sit within 6m ahead of lens
+export const CAMERA_OBSTACLES: readonly SightlineObstacle[] = [
+  ...INDIA_FLAG_SPECS.map((f, i) => ({ name: `india_flag_${i}`, x: f.x, y: f.poleHeight * 0.5, z: f.z, radius: 1.5 })),
+  ...ENEMY_FLAG_SPECS.map((f, i) => ({ name: `enemy_flag_${i}`, x: f.x, y: f.y + f.poleHeight * 0.5, z: f.z, radius: 1.5 })),
+  { name: "russia_flag", x: RUSSIA_FLAG_POS.x, y: 6.0, z: RUSSIA_FLAG_POS.z, radius: 1.5 },
+  { name: "iran_flag", x: IRAN_FLAG_POS.x, y: IRAN_FLAG_POS.y + 6.0, z: IRAN_FLAG_POS.z, radius: 1.5 },
+  { name: "bunker", x: BUNKER_POS.x, y: 2.1, z: BUNKER_POS.z, radius: 4.0 },
+  { name: "watchtower", x: WATCHTOWER_POS.x, y: 4.0, z: WATCHTOWER_POS.z, radius: 2.5 },
+  ...PARKED_TRUCK_POSITIONS.map(([x, z], i) => ({ name: `truck_${i}`, x, y: 1.8, z, radius: 2.5 })),
+  ...CAMP_TENT_POSITIONS.map(([x, z], i) => ({ name: `tent_${i}`, x, y: 1.8, z, radius: 2.5 })),
+];
 
 // Smooth realistic terrain heightmap honoring exact Day 13 elevations & Day 12 undulation
 export function getDay13GroundHeight(x: number, z: number): number {
