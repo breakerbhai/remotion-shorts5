@@ -8,14 +8,16 @@ export const NEW_YEAR_PROMO_HEIGHT = 1920;
 export const NEW_YEAR_PROMO_FPS = 30;
 export const NEW_YEAR_PROMO_FRAMES = 990;
 
-// Exact 5-beat timeline synced to voiceover
-export const S1_END = 150;   // 00:00 - 00:05: Happy New Year 2027 -> Mithai nahi, Baarood!
-export const S1_SWAP = 84;   // 00:02.8: Transition to "MITHAI NAHI, BAAROOD!"
-export const S2_END = 330;   // 00:05 - 00:11: Aaj 1 January 2:00 PM LIVE - Day 13 Mega Battle
+// Exact 5-beat timeline synced to voiceover (990f @ 30fps = 33.0s)
+export const S1_END = 165;   // 00:00 - 00:05.5: Happy New Year 2027 fireworks -> Mithai nahi, Baarood tank blast!
+export const S1_SWAP = 75;   // 00:02.5: Transition to "MITHAI NAHI, BAAROOD!" & missile camera reveal
+export const MISSILE_LAUNCH_F = 90;  // ~00:03.0: Missile launches from Indian side
+export const MISSILE_IMPACT_F = 120; // ~00:04.0: Enemy tank hit -> fireball, shockwave, crater & fire!
+export const S2_END = 330;   // 00:05.5 - 00:11: Aaj 1 January 2:00 PM LIVE - Day 13 Mega Battle
 export const S3_END = 540;   // 00:11 - 00:18: Instagram 36,000+ & KALI-5000 90% (4,000 to go)
-export const S4_END = 750;   // 00:18 - 00:25: Live video ready & YouTube 215+ subscribers
-export const S5_END = 990;   // 00:25 - 00:33: Subscribe + Bell + 2:00 PM Live -> Jai Hind!
-export const S5_FINALE = 888;// 00:29.6 - 00:33.0: Final clean "COMMENT: JAI HIND" hold
+export const S4_END = 750;   // 00:18 - 00:25: Centered hero lip-sync & YouTube 215+ subscribers
+export const S5_END = 990;   // 00:25 - 00:33: Continuous pullback/crane finale -> Jai Hind!
+export const S5_FINALE = 888;// 00:29.6 - 00:33.0: Final clean "JAI HIND" hold
 
 // Bright celebratory color palette (Golden New Year + Neon Cyan + Tricolor)
 export const COLORS = {

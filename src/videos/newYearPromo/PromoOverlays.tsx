@@ -5,6 +5,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import {
   COLORS,
+  MISSILE_IMPACT_F,
   S1_END,
   S1_SWAP,
   S2_END,
@@ -27,9 +28,9 @@ const pillBase: React.CSSProperties = {
 export const PromoOverlays: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // Subtle brief golden pop flash on Scene 1 "MITHAI NAHI, BAAROOD!" transition
-  const swapAge = frame - S1_SWAP;
-  const swapFlash = swapAge >= 0 && swapAge < 6 ? (1 - swapAge / 6) * 0.25 : 0;
+  // Crisp brief orange-white pop flash on enemy tank blast impact (~f120)
+  const swapAge = frame - MISSILE_IMPACT_F;
+  const swapFlash = swapAge >= 0 && swapAge < 6 ? (1 - swapAge / 6) * 0.28 : 0;
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none", fontFamily: "Arial Black, Helvetica Neue, Arial, sans-serif" }}>

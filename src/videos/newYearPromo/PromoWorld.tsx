@@ -1,14 +1,10 @@
 // NEW YEAR 2027 LIVE PROMO — REAL 3D GOLDEN-HOUR BORDER OUTPOST WORLD
-// Reuses REAL military kit assets from day12india/day13mega/kit (day12india & day13mega untouched!):
-//   - createBattlefield PBR desert textures (dustIntensity = 0!)
-//   - createSoldier (Gumnam Bhai hero + saluting/patrolling Indian soldiers)
-//   - createIndianTank (4 Arjun tanks in formation)
-//   - createS400System (signs hidden, dark gunmetal radar face)
-//   - createForwardRafaleJet (twin IAF Rafales roaring overhead with tricolor smoke!)
-//   - createRealisticForwardMissile (via day12india/missile.ts)
-//   - createRealisticAgni5 (open silo with pressurized steam)
-//   - createRealisticKali5000 (beveled #4a5568 metallic gunmetal, cyan rings, r=8.8m red lock ring, zero bunker walls)
-//   - createRealisticFlag ("india", waving Tricolor) + 3D sky fireworks!
+// Fixed:
+//   1. ZERO ghost PAK/RUSSIA soldier at (0,0,0) (pure India-only crowd via renderSoldier2D!)
+//   2. Real voiceover RMS lip-sync on Gumnam Bhai (Shots 1, 4 & early Shot 5)
+//   3. Bright golden/saffron/green/white 3D sky fireworks framed cleanly behind hero (f0-f75 & finale!)
+//   4. Baarood missile launches f90 -> hits enemy tank PAK-01 f120 -> fireball, shockwave, crater & fire!
+//   5. Shot 4 hero dead-center (x=0), zero left-edge clipping; Shot 5 continuous pullback + crane through f989!
 
 import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -18,7 +14,9 @@ import {
   createBattlefield,
   createIndianTank,
   createSoldier,
+  renderSoldier2D,
   updateRafaleJet,
+  type SoldierMouthShape,
 } from "../../kit/military";
 import {
   createAmmoCrateStack,
@@ -31,35 +29,61 @@ import {
   createSandbagAndWirePost,
 } from "../day10india/fx";
 import {
-  createDetailedSoldierCrowd,
   createForwardRafaleJet,
   createRealisticAgni5,
   createRealisticFlag,
   createRealisticForwardMissile,
   createRealisticKali5000,
-  type SoldierCrowdPlacement,
 } from "../day13mega/models";
 import {
+  createBlastCrater,
   createInstancedSparkSystem,
+  createPersistentFireSmoke,
+  createPlasmaDome,
+  createShockwaveRing,
   createSiloSteamRing,
+  makeEmberCracksTexture,
   makeGunmetalRadarGridTexture,
+  makeScorchDecalTexture,
   makeSoftDiscTexture,
   type SparkBurstEvent,
 } from "../day13mega/fx";
-import { S1_END, S2_END, S3_END, S4_END, S5_END, clamp, lerp } from "./constants";
+import {
+  MISSILE_IMPACT_F,
+  S1_END,
+  S2_END,
+  S3_END,
+  S4_END,
+  S5_END,
+  clamp,
+  lerp,
+} from "./constants";
 import {
   AGNI5_POS,
+  ENEMY_TANK_POS,
   FLAG_POS,
   HERO_POS,
+  HERO_S4_POS,
   KALI_POS,
   PATROL_Z,
   S400_POS,
   TANK_POSITIONS,
-  evalPatrolX,
+  evalBaaroodMissile,
   promoCamera,
 } from "./timeline";
+import { PROMO_VO_RMS } from "./voRms";
 
 const dustIntensity = 0; // ENFORCED: zero dust haze!
+
+// Real audio-RMS syllable lip-sync mouth driver
+function voMouthShape(frame: number): SoldierMouthShape {
+  const rms = PROMO_VO_RMS[clamp(Math.round(frame), 0, PROMO_VO_RMS.length - 1)] ?? 0;
+  if (rms < 0.08) return "closed";
+  const beat = Math.floor(frame / 2) % 3;
+  if (rms > 0.62) return beat === 0 ? "wide" : "open";
+  if (rms > 0.34) return beat === 1 ? "round" : "open";
+  return beat === 2 ? "grin" : "open";
+}
 
 function makeGoldenHourSkyTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -78,7 +102,6 @@ function makeGoldenHourSkyTexture(): THREE.CanvasTexture {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1024, 512);
 
-  // Warm glowing golden-hour sun halo on horizon
   const sun = ctx.createRadialGradient(520, 355, 16, 520, 355, 290);
   sun.addColorStop(0.0, "rgba(255, 252, 224, 0.96)");
   sun.addColorStop(0.22, "rgba(255, 224, 130, 0.72)");
@@ -92,20 +115,67 @@ function makeGoldenHourSkyTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+// Pure India-only background platoon (NO PAK/RUSSIA dummy identity matrix at (0,0,0)!)
+function createIndiaOnlyPlatoon(pts: Array<{ x: number; z: number; scale: number }>): {
+  group: THREE.Group;
+  update: (camPos: [number, number, number]) => void;
+  dispose: () => void;
+} {
+  const group = new THREE.Group();
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 320;
+  const ctx = c.getContext("2d")!;
+  renderSoldier2D(ctx, {
+    faction: "india",
+    loadout: "rifle",
+    pose: "salute",
+    facing: "front",
+    brow: "proud",
+    mouth: "closed",
+    blink: 0,
+    canvas2D: { x: 128, y: 296, scale: 0.56 },
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const geo = new THREE.PlaneGeometry(1.55, 2.05);
+  geo.translate(0, 1.02, 0);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide });
+  const im = new THREE.InstancedMesh(geo, mat, pts.length);
+  im.frustumCulled = false;
+  group.add(im);
+
+  const dummy = new THREE.Object3D();
+  const update = (camPos: [number, number, number]) => {
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      dummy.position.set(p.x, 0, p.z);
+      dummy.rotation.set(0, Math.atan2(camPos[0] - p.x, camPos[2] - p.z), 0);
+      dummy.scale.setScalar(p.scale);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  };
+  return { group, update, dispose: () => { geo.dispose(); mat.dispose(); tex.dispose(); } };
+}
+
 const FIREWORK_BURSTS: readonly SparkBurstEvent[] = [
-  // Scene 1: Bright golden/cyan/Tricolor fireworks high in sky above flag & hero!
-  { frame: 4, pos: [-8, 13.5, -22], count: 44, lifeFrames: 42, speedMult: 0.42, colorStart: "#ffd700", colorEnd: "#ff8c00" },
-  { frame: 26, pos: [7, 14.8, -24], count: 42, lifeFrames: 42, speedMult: 0.4, colorStart: "#00e5ff", colorEnd: "#38bdf8" },
-  { frame: 58, pos: [0, 16.5, -26], count: 48, lifeFrames: 44, speedMult: 0.44, colorStart: "#ffd700", colorEnd: "#ff9933" },
-  { frame: 88, pos: [-10, 15.0, -24], count: 46, lifeFrames: 42, speedMult: 0.45, colorStart: "#ff9933", colorEnd: "#ffd700" },
-  { frame: 108, pos: [9, 13.8, -22], count: 44, lifeFrames: 42, speedMult: 0.42, colorStart: "#22c55e", colorEnd: "#ffd700" },
-  // Scene 5: Grand finale golden fireworks above the entire border base!
-  { frame: 765, pos: [-12, 18.0, -26], count: 48, lifeFrames: 46, speedMult: 0.48, colorStart: "#ffd700", colorEnd: "#ff8c00" },
-  { frame: 805, pos: [14, 20.0, -28], count: 48, lifeFrames: 46, speedMult: 0.48, colorStart: "#00e5ff", colorEnd: "#ffd700" },
-  { frame: 850, pos: [0, 22.0, -32], count: 52, lifeFrames: 48, speedMult: 0.52, colorStart: "#ff9933", colorEnd: "#ffffff" },
-  { frame: 892, pos: [-14, 21.0, -24], count: 52, lifeFrames: 50, speedMult: 0.5, colorStart: "#ffd700", colorEnd: "#ff9900" },
-  { frame: 912, pos: [12, 23.0, -22], count: 52, lifeFrames: 50, speedMult: 0.5, colorStart: "#22c55e", colorEnd: "#ffd700" },
-  { frame: 940, pos: [2, 24.0, -28], count: 56, lifeFrames: 50, speedMult: 0.52, colorStart: "#ffd700", colorEnd: "#00e5ff" },
+  // Scene 1 (00:00-00:02.5): Bright gold, saffron, green & white crackers DIRECTLY inside portrait sky behind hero!
+  { frame: 2, pos: [-2.8, 7.6, -15], count: 46, lifeFrames: 42, speedMult: 0.24, colorStart: "#ffd700", colorEnd: "#ff9933" },
+  { frame: 14, pos: [2.6, 8.2, -16], count: 44, lifeFrames: 42, speedMult: 0.22, colorStart: "#ffffff", colorEnd: "#ffd700" },
+  { frame: 28, pos: [0.0, 9.2, -17], count: 50, lifeFrames: 44, speedMult: 0.26, colorStart: "#ff9933", colorEnd: "#ffd700" },
+  { frame: 44, pos: [-2.4, 6.8, -14], count: 42, lifeFrames: 40, speedMult: 0.22, colorStart: "#22c55e", colorEnd: "#ffffff" },
+  { frame: 56, pos: [2.2, 7.4, -15], count: 44, lifeFrames: 40, speedMult: 0.22, colorStart: "#ffd700", colorEnd: "#22c55e" },
+  // Enemy Tank Explosion Sparks at exact impact f120 (~00:04)!
+  { frame: MISSILE_IMPACT_F, pos: [ENEMY_TANK_POS.x, 1.8, ENEMY_TANK_POS.z], count: 92, lifeFrames: 36, speedMult: 0.68, colorStart: "#ffdd66", colorEnd: "#ff4500" },
+  // Scene 5 (00:25-00:33): Continuous faint celebratory sky fireworks right through final frames f960-f990!
+  { frame: 765, pos: [-10, 16.0, -24], count: 44, lifeFrames: 46, speedMult: 0.42, colorStart: "#ffd700", colorEnd: "#ff9933" },
+  { frame: 810, pos: [12, 18.0, -26], count: 44, lifeFrames: 46, speedMult: 0.42, colorStart: "#ffffff", colorEnd: "#ffd700" },
+  { frame: 855, pos: [-2, 19.5, -28], count: 48, lifeFrames: 48, speedMult: 0.45, colorStart: "#ff9933", colorEnd: "#ffd700" },
+  { frame: 895, pos: [10, 18.5, -24], count: 46, lifeFrames: 48, speedMult: 0.42, colorStart: "#22c55e", colorEnd: "#ffd700" },
+  { frame: 930, pos: [-8, 19.0, -22], count: 46, lifeFrames: 48, speedMult: 0.42, colorStart: "#ffd700", colorEnd: "#ffffff" },
+  { frame: 958, pos: [4, 20.5, -25], count: 48, lifeFrames: 48, speedMult: 0.44, colorStart: "#ff9933", colorEnd: "#22c55e" },
 ];
 
 export const PromoWorld: React.FC = () => {
@@ -116,7 +186,10 @@ export const PromoWorld: React.FC = () => {
 
   const world = useMemo(() => {
     const root = new THREE.Group();
+    const smokeTex = makeSoftDiscTexture("smoke");
     const steamTex = makeSoftDiscTexture("steam");
+    const scorchTex = makeScorchDecalTexture();
+    const emberTex = makeEmberCracksTexture();
     const radarGridTex = makeGunmetalRadarGridTexture();
     const goldenSkyTex = makeGoldenHourSkyTexture();
 
@@ -142,7 +215,6 @@ export const PromoWorld: React.FC = () => {
     const mountains = createDistantMountainHorizon();
     mountains.position.set(0, 0, -175);
 
-    // Flat sunlit desert ground plane around border outpost
     const groundGeo = new THREE.PlaneGeometry(320, 260, 48, 48);
     groundGeo.rotateX(-Math.PI / 2);
     const groundMat = new THREE.MeshStandardMaterial({
@@ -158,16 +230,13 @@ export const PromoWorld: React.FC = () => {
     ground.receiveShadow = true;
 
     // 2. Border Fence Line (Sandbags + Concertina Wire) cleanly along z = +10.0
-    const fencePosts: THREE.Group[] = [];
     for (let x = -30; x <= 30; x += 6) {
       const sb = createSandbagAndWirePost();
       sb.position.set(x, 0, 10.0);
       sb.rotation.y = Math.PI;
       root.add(sb);
-      fencePosts.push(sb);
     }
 
-    // Rear military camp props framing wide hero shots cleanly (zero sightline overlap!)
     const watchtower = createCampWatchtower();
     watchtower.position.set(-34, 0, -30);
     root.add(watchtower);
@@ -197,7 +266,7 @@ export const PromoWorld: React.FC = () => {
     rearFlag.group.position.set(18, 0, -28);
     root.add(mainFlag.group, rearFlag.group);
 
-    // 4. Hero Gumnam Bhai (dead-center foreground!) + Bright Golden Rim Lights
+    // 4. Hero Gumnam Bhai (IND soldier, dead-center x=0, real RMS lip-sync!) + Bright Golden Rim Lights
     const gumnamGroup = new THREE.Group();
     const gumnam = createSoldier({
       faction: "india",
@@ -205,7 +274,7 @@ export const PromoWorld: React.FC = () => {
       pose: "salute",
       facing: "front",
       brow: "proud",
-      mouth: "grin",
+      mouth: "closed",
       scale: 1.32,
       position: [0, 0, 0],
       blinkSeed: 5,
@@ -218,14 +287,12 @@ export const PromoWorld: React.FC = () => {
     gumnamGroup.add(gumnamRim, gumnamKey);
     root.add(gumnamGroup);
 
-    // 6 Flanking Saluting Indian Soldiers (V-formation behind Gumnam Bhai)
+    // 4 Flanking Saluting Indian Soldiers (clean left/rear formation — clear of enemy tank blast zone at (4.8,-11.5)!)
     const flankCoords: ReadonlyArray<{ x: number; z: number; scale: number; seed: number }> = [
-      { x: -3.2, z: -6.5, scale: 1.06, seed: 1 },
-      { x: 3.2, z: -6.5, scale: 1.06, seed: 2 },
-      { x: -6.2, z: -8.5, scale: 1.04, seed: 3 },
-      { x: 6.2, z: -8.5, scale: 1.04, seed: 4 },
-      { x: -9.0, z: -10.4, scale: 1.02, seed: 6 },
-      { x: 9.0, z: -10.4, scale: 1.02, seed: 7 },
+      { x: -3.2, z: -6.8, scale: 1.06, seed: 1 },
+      { x: -6.0, z: -8.6, scale: 1.04, seed: 2 },
+      { x: -8.8, z: -10.5, scale: 1.02, seed: 3 },
+      { x: -1.8, z: -8.8, scale: 1.02, seed: 4 },
     ];
     const flankSoldiers = flankCoords.map((fc) => {
       const s = createSoldier({
@@ -243,40 +310,33 @@ export const PromoWorld: React.FC = () => {
       return { s, fc };
     });
 
-    // 4 Patrolling Indian Riflemen accompanying Gumnam Bhai in Shot 4 along border fence
-    const patrolOffs: ReadonlyArray<{ dx: number; dz: number; seed: number }> = [
-      { dx: -4.0, dz: -1.6, seed: 11 },
-      { dx: -2.0, dz: -0.9, seed: 12 },
-      { dx: 2.1, dz: -1.2, seed: 13 },
-      { dx: 4.1, dz: -1.8, seed: 14 },
-    ];
-    const patrolSoldiers = patrolOffs.map((po) => {
+    // 2 Symmetric Background Guards for Shot 4 (far behind hero at z=+6.5 — ZERO left-edge clipping!)
+    const s4Guards = [{ x: -1.65, z: 6.5, seed: 11 }, { x: 1.65, z: 6.5, seed: 12 }].map((g) => {
       const s = createSoldier({
         faction: "india",
         loadout: "rifle",
-        pose: "march",
+        pose: "ready",
         facing: "front",
         brow: "proud",
         mouth: "closed",
-        scale: 1.08,
-        position: [0, 0, 0],
-        blinkSeed: po.seed,
+        scale: 1.04,
+        position: [g.x, 0, g.z],
+        blinkSeed: g.seed,
       });
       s.group.visible = false;
       root.add(s.group);
-      return { s, po };
+      return { s, g };
     });
 
-    // Background Indian Infantry Crowd (kept >18.5m away from KALI-5000 orbit!)
-    const crowdPts: SoldierCrowdPlacement[] = [];
+    // Pure India-only background platoon (NO PAK or RUSSIA ghost soldiers!)
+    const crowdPts: Array<{ x: number; z: number; scale: number }> = [];
     for (let row = 0; row < 2; row++) {
-      for (let x = -22; x <= 6; x += 2.8) {
-        if (Math.hypot(x - KALI_POS.x, -23.5 - row * 2.2 - KALI_POS.z) < 18.5) continue;
-        crowdPts.push({ x, y: 0, z: -23.5 - row * 2.2, rotY: 0, scale: 0.96, faction: "india" });
+      for (let x = -22; x <= 2; x += 2.8) {
+        crowdPts.push({ x, z: -23.5 - row * 2.2, scale: 0.96 });
       }
     }
-    const armyCrowd = createDetailedSoldierCrowd(crowdPts);
-    root.add(armyCrowd.group);
+    const indiaPlatoon = createIndiaOnlyPlatoon(crowdPts);
+    root.add(indiaPlatoon.group);
 
     // 5. 4 Real Indian Arjun Tanks parked proudly facing the border (+Z -> rotationY: Math.PI)
     const tanks = TANK_POSITIONS.map((tp, i) =>
@@ -291,6 +351,59 @@ export const PromoWorld: React.FC = () => {
       })
     );
     tanks.forEach((t) => root.add(t.group));
+
+    // 5B. Enemy Tank target ("PAK-01") blown up by Baarood missile at f120 (~00:04)!
+    const enemyTank = createIndianTank({
+      position: [ENEMY_TANK_POS.x, 0, ENEMY_TANK_POS.z],
+      rotationY: -0.35, // facing South-West toward India!
+      showTiranga: false,
+      camoColors: ["#3E473A", "#2A3027", "#555E4F"],
+      headlightsOn: true,
+      unitNumber: "PAK-01",
+      baNumber: "ENEMY",
+      scale: 0.96,
+      inkOutlines: true,
+    });
+    const enemyTankMats: Array<{ mat: THREE.MeshStandardMaterial; origColor: THREE.Color; origRough: number }> = [];
+    const seenMat = new Set<THREE.Material>();
+    enemyTank.group.traverse((child) => {
+      if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial && !seenMat.has(child.material)) {
+        const cloned = child.material.clone();
+        child.material = cloned;
+        seenMat.add(cloned);
+        enemyTankMats.push({ mat: cloned, origColor: cloned.color.clone(), origRough: cloned.roughness });
+      }
+    });
+    root.add(enemyTank.group);
+
+    // Baarood Missile (+Z nosecone, single -Z exhaust flame via day12india/missile.ts!)
+    const baaroodMissile = createRealisticForwardMissile("BAAROOD-1", 1.15, false);
+    baaroodMissile.wrapper.visible = false;
+    root.add(baaroodMissile.wrapper);
+
+    // Fireball Dome + Shockwave Ring + Permanent Charred Black Crater + Continuous Tank Fire & Smoke!
+    const tankBoomDome = createPlasmaDome();
+    tankBoomDome.mesh.position.set(ENEMY_TANK_POS.x, 0.4, ENEMY_TANK_POS.z);
+    root.add(tankBoomDome.mesh);
+
+    const tankShockRing = createShockwaveRing(9.5, "#ffe2b0");
+    tankShockRing.mesh.position.set(ENEMY_TANK_POS.x, 0.45, ENEMY_TANK_POS.z);
+    root.add(tankShockRing.mesh);
+
+    const tankCrater = createBlastCrater(
+      { id: "baarood_tank", x: ENEMY_TANK_POS.x, y: 0, z: ENEMY_TANK_POS.z, radius: 4.6, impactFrame: MISSILE_IMPACT_F },
+      scorchTex,
+      emberTex
+    );
+    root.add(tankCrater.group);
+
+    const tankFire = createPersistentFireSmoke(
+      [ENEMY_TANK_POS.x, 1.35, ENEMY_TANK_POS.z],
+      smokeTex,
+      MISSILE_IMPACT_F,
+      1.15
+    );
+    root.add(tankFire.group);
 
     // 6. Real S-400 Air Defence Launcher (signs hidden, gunmetal phased-array radar face!)
     const s400RadarFaceMat = new THREE.MeshStandardMaterial({
@@ -317,7 +430,6 @@ export const PromoWorld: React.FC = () => {
     s400.group.rotation.y = 0.2;
     root.add(s400.group);
 
-    // Display missiles from real day12india/missile.ts mounted cleanly beside S-400
     const displayMissiles = [
       createRealisticForwardMissile("PR-01", 1.15, true),
       createRealisticForwardMissile("PR-02", 1.15, true),
@@ -363,15 +475,16 @@ export const PromoWorld: React.FC = () => {
     ];
     rafales.forEach((r) => root.add(r.wrapper));
 
-    // 10. 3D Celebratory Fireworks Spark System (upper sky bursts in Shots 1 & 5)
-    const fireworks = createInstancedSparkSystem(360);
+    // 10. 3D Celebratory Fireworks + Tank Blast Spark System
+    const fireworks = createInstancedSparkSystem(380);
     root.add(fireworks.mesh);
 
     return {
       root, skyDome, mountains, battlefield, groundGeo, groundMat, ground,
-      mainFlag, rearFlag, gumnamGroup, gumnam, flankSoldiers, patrolSoldiers, armyCrowd,
+      mainFlag, rearFlag, gumnamGroup, gumnam, flankSoldiers, s4Guards, indiaPlatoon,
+      enemyTank, enemyTankMats, baaroodMissile, tankBoomDome, tankShockRing, tankCrater, tankFire,
       s400, agni5, siloSteam, kali, rafales, fireworks,
-      steamTex, radarGridTex, goldenSkyTex, s400RadarFaceMat, concMat, doorMat, pitMat,
+      smokeTex, steamTex, scorchTex, emberTex, radarGridTex, goldenSkyTex, s400RadarFaceMat, concMat, doorMat, pitMat,
     };
   }, []);
 
@@ -380,9 +493,11 @@ export const PromoWorld: React.FC = () => {
     gl.toneMappingExposure = 1.24;
     return () => {
       world.skyDome.dispose(); world.groundGeo.dispose(); world.groundMat.dispose();
-      world.mainFlag.dispose(); world.rearFlag.dispose(); world.armyCrowd.dispose();
+      world.mainFlag.dispose(); world.rearFlag.dispose(); world.indiaPlatoon.dispose();
+      world.tankBoomDome.dispose(); world.tankShockRing.dispose(); world.tankCrater.dispose(); world.tankFire.dispose();
       world.agni5.dispose(); world.siloSteam.dispose(); world.kali.dispose();
-      world.fireworks.dispose(); world.steamTex.dispose(); world.radarGridTex.dispose();
+      world.fireworks.dispose(); world.smokeTex.dispose(); world.steamTex.dispose();
+      world.scorchTex.dispose(); world.emberTex.dispose(); world.radarGridTex.dispose();
       world.goldenSkyTex.dispose(); world.s400RadarFaceMat.dispose();
       world.concMat.dispose(); world.doorMat.dispose(); world.pitMat.dispose();
     };
@@ -403,39 +518,37 @@ export const PromoWorld: React.FC = () => {
     world.mainFlag.updateWave(frame);
     world.rearFlag.updateWave(frame + 12);
 
-    // Hero Gumnam Bhai: salute/wave at outpost (Shots 1,2,3,5) OR march along border fence (Shot 4)!
-    const isPatrol = frame >= S3_END && frame < S4_END;
-    if (isPatrol) {
-      const px = evalPatrolX(frame);
-      world.gumnamGroup.position.set(px, 0, PATROL_Z);
-      world.gumnamGroup.rotation.y = Math.atan2(camState.position[0] - px, camState.position[2] - PATROL_Z);
+    // Real voiceover lip-sync mouth shape for Hero Gumnam Bhai!
+    const mouth = voMouthShape(frame);
+    const isS4 = frame >= S3_END && frame < S4_END;
+    if (isS4) {
+      // Shot 4: Hero centered dead-on (x=0, z=+3.5) facing camera with active lip-sync!
+      world.gumnamGroup.position.set(HERO_S4_POS.x, 0, HERO_S4_POS.z);
+      world.gumnamGroup.rotation.y = Math.atan2(camState.position[0] - HERO_S4_POS.x, camState.position[2] - HERO_S4_POS.z);
       world.gumnam.update({
         faction: "india",
         loadout: "none",
-        pose: "march",
+        pose: "point",
         facing: "front",
         brow: "proud",
-        mouth: "grin",
+        mouth,
         frame,
         fps: 30,
         blinkSeed: 5,
       });
-      world.patrolSoldiers.forEach(({ s, po }) => {
+      world.s4Guards.forEach(({ s, g }) => {
         s.group.visible = true;
-        const sx = px + po.dx;
-        const sz = PATROL_Z + po.dz;
-        s.group.position.set(sx, 0, sz);
-        s.group.rotation.y = Math.atan2(camState.position[0] - sx, camState.position[2] - sz);
+        s.group.rotation.y = Math.atan2(camState.position[0] - g.x, camState.position[2] - g.z);
         s.update({
           faction: "india",
           loadout: "rifle",
-          pose: "march",
+          pose: "salute",
           facing: "front",
           brow: "proud",
           mouth: "closed",
-          frame: frame + po.seed * 5,
+          frame: frame + g.seed * 6,
           fps: 30,
-          blinkSeed: po.seed,
+          blinkSeed: g.seed,
         });
       });
     } else {
@@ -447,16 +560,18 @@ export const PromoWorld: React.FC = () => {
         pose: frame < 52 ? "wave" : "salute",
         facing: "front",
         brow: "proud",
-        mouth: "grin",
+        mouth: frame < S1_END || (frame >= S4_END && frame < S5_END) ? mouth : "grin",
         frame,
         fps: 30,
         blinkSeed: 5,
       });
-      world.patrolSoldiers.forEach(({ s }) => { s.group.visible = false; });
+      world.s4Guards.forEach(({ s }) => { s.group.visible = false; });
     }
 
-    // Flanking saluting Indian soldiers face camera cleanly
+    // Flanking saluting Indian soldiers face camera cleanly (only visible in background Shots 1,2,3,5)
     world.flankSoldiers.forEach(({ s, fc }) => {
+      s.group.visible = !isS4;
+      if (!s.group.visible) return;
       s.group.rotation.y = Math.atan2(camState.position[0] - fc.x, camState.position[2] - fc.z);
       s.update({
         faction: "india",
@@ -471,7 +586,36 @@ export const PromoWorld: React.FC = () => {
       });
     });
 
-    world.armyCrowd.updateBillboards(camState.position, 0, []);
+    world.indiaPlatoon.update(camState.position);
+
+    // Baarood Missile Launch (f90) -> Enemy Tank Explosion (f120) -> Permanent Crater & Burning Tank!
+    const m = evalBaaroodMissile(frame);
+    world.baaroodMissile.wrapper.visible = m.active;
+    if (m.active) {
+      world.baaroodMissile.wrapper.position.set(...m.pos);
+      world.baaroodMissile.wrapper.lookAt(...m.next);
+      world.baaroodMissile.updateOsc(frame, 1, 1.0);
+    }
+
+    const boomAge = frame - MISSILE_IMPACT_F;
+    world.tankBoomDome.update(boomAge);
+    if (boomAge >= 0) {
+      world.tankBoomDome.mesh.scale.multiplyScalar(0.28); // crisp ~7.5m fireball centered cleanly on tank!
+    }
+    world.tankShockRing.update(boomAge, 28);
+    world.tankCrater.update(frame);
+    world.tankFire.update(frame, camState.position);
+
+    // Deterministically char enemy tank (#1e1e1e) and tilt damaged off-axis at impact!
+    if (frame >= MISSILE_IMPACT_F) {
+      world.enemyTank.group.rotation.set(0.16, -0.35, -0.22);
+      world.enemyTank.group.position.y = -0.14;
+      world.enemyTankMats.forEach((em) => { em.mat.color.set("#1e1e1e"); em.mat.roughness = 0.95; });
+    } else {
+      world.enemyTank.group.rotation.set(0, -0.35, 0);
+      world.enemyTank.group.position.y = 0;
+      world.enemyTankMats.forEach((em) => { em.mat.color.copy(em.origColor); em.mat.roughness = em.origRough; });
+    }
 
     // Active systems
     world.s400.update(frame, frame >= S1_END && frame < S2_END);
@@ -502,7 +646,7 @@ export const PromoWorld: React.FC = () => {
       updateRafaleJet(rf.jet, timeSec + i, { afterburner: 1.0, tricolorSmoke: true, bank: -0.14 });
     });
 
-    // 3D golden/cyan/Tricolor fireworks in upper sky during Shots 1 & 5!
+    // 3D golden/saffron/green/white fireworks + tank blast sparks
     const activeBursts = FIREWORK_BURSTS.filter((ev) => frame >= ev.frame && frame <= ev.frame + (ev.lifeFrames ?? 44));
     world.fireworks.update(frame, activeBursts);
   }
@@ -512,7 +656,6 @@ export const PromoWorld: React.FC = () => {
     null,
     React.createElement("color", { attach: "background", args: ["#6a96c7"] }),
     React.createElement("fog", { attach: "fog", args: ["#e3b587", 210 + dustIntensity, 520] }),
-    // Bright celebratory golden-hour sunset lighting across ALL 5 shots!
     React.createElement("hemisphereLight", { args: ["#cfe8ff", "#d4a26a", 2.25] }),
     React.createElement("directionalLight", {
       position: [-36, 32, 48],
