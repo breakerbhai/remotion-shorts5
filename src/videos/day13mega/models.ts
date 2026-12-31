@@ -19,10 +19,60 @@ import {
   type SoldierFaction,
   type SoldierHandle,
   type SoldierLoadout,
+  type SoldierMouthShape,
   type SoldierPose,
 } from "../../kit/military";
 import { createForwardMissile } from "../day12india/fx";
 import { computeSoldierBlastState, type BlastImpactZone } from "./fx";
+import { getDay13VoRms } from "./voRms";
+
+function voMouthShape(frame: number): SoldierMouthShape {
+  const rms = getDay13VoRms(frame);
+  if (rms < 0.09) return "closed";
+  const beat = Math.floor(frame / 2) % 3;
+  if (rms > 0.62) return beat === 0 ? "wide" : "open";
+  if (rms > 0.34) return beat === 1 ? "round" : "open";
+  return beat === 2 ? "grin" : "open";
+}
+
+// High-contrast metallic follower/unit identification side plate (never covers face!)
+function createMetallicIdPlate(serial: string, handle: string, accent: string): {
+  mesh: THREE.Mesh;
+  dispose: () => void;
+} {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 176;
+  const ctx = c.getContext("2d")!;
+  const grad = ctx.createLinearGradient(0, 0, 0, 176);
+  grad.addColorStop(0, "#1e293b");
+  grad.addColorStop(0.5, "#0f172a");
+  grad.addColorStop(1, "#1e293b");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 176);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 496, 160);
+  // Metallic corner rivets
+  ctx.fillStyle = "#94a3b8";
+  for (const [rx, ry] of [[24, 24], [488, 24], [24, 152], [488, 152]] as const) {
+    ctx.beginPath(); ctx.arc(rx, ry, 6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = accent;
+  ctx.font = "900 34px Arial, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(serial, 36, 62);
+  ctx.fillStyle = "#F8FAFC";
+  ctx.font = "bold 36px Arial, sans-serif";
+  ctx.fillText(handle, 36, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const geo = new THREE.PlaneGeometry(1.75, 0.6);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
+  return { mesh, dispose: () => { geo.dispose(); mat.dispose(); tex.dispose(); } };
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -361,7 +411,7 @@ export function createDetailedSoldierCrowd(placements: SoldierCrowdPlacement[]):
   };
 }
 
-// Hero Gumnam Bhai using real detailed soldier.ts rig + crisp rim lights (NO floating green box!)
+// Hero Gumnam Bhai using real detailed soldier.ts rig + RMS lip-sync + metallic side ID plate!
 export function createDetailedGumnamBhai(): {
   group: THREE.Group;
   soldier: SoldierHandle;
@@ -384,6 +434,11 @@ export function createDetailedGumnamBhai(): {
   });
   group.add(soldier.group);
 
+  // Side metallic identification plate (exact entry #00001 from src/data/followers.json, zero face overlap!)
+  const plate = createMetallicIdPlate("JAWAN #00001", "@rahul_pvt_160", "#FACC15");
+  plate.mesh.position.set(1.85, 2.02, 0.15);
+  group.add(plate.mesh);
+
   // Subtle emerald rim glow & warm key rim (ZERO floating green cube/box!)
   const emeraldRim = new THREE.PointLight("#10b981", 3.6, 8.5, 1.4);
   emeraldRim.position.set(1.2, 2.0, -1.2);
@@ -402,18 +457,18 @@ export function createDetailedGumnamBhai(): {
         pose: "point",
         facing: "front",
         brow: "proud",
-        mouth: "closed",
+        mouth: voMouthShape(frame),
         frame,
         fps: 30,
         blinkSeed: 5,
       });
       emeraldRim.intensity = 3.0 + Math.sin(frame * 0.14) * 0.7;
     },
-    dispose: () => {},
+    dispose: () => { plate.dispose(); },
   };
 }
 
-// Lead Indian Commander hero standing dead-center in front of squad (Shot 7)
+// Lead Indian Commander hero standing dead-center in front of squad (Shot 7) + RMS lip-sync + side ID plate!
 export function createHeroCommander(): {
   group: THREE.Group;
   soldier: SoldierHandle;
@@ -436,6 +491,11 @@ export function createHeroCommander(): {
   });
   group.add(soldier.group);
 
+  // Side metallic identification plate (exact entry #00002 from src/data/followers.json, zero face overlap!)
+  const plate = createMetallicIdPlate("JAWAN #00002", "@shivansh_king__143", "#FF9933");
+  plate.mesh.position.set(-1.95, 2.02, 0.15);
+  group.add(plate.mesh);
+
   const rim = new THREE.PointLight("#ffd699", 4.5, 9.5, 1.35);
   rim.position.set(0.0, 2.5, -1.8);
   const key = new THREE.PointLight("#cfe6ff", 3.2, 8.5, 1.4);
@@ -453,13 +513,13 @@ export function createHeroCommander(): {
         pose: "salute",
         facing: "front",
         brow: "proud",
-        mouth: "closed",
+        mouth: voMouthShape(frame),
         frame,
         fps: 30,
         blinkSeed: 11,
       });
     },
-    dispose: () => {},
+    dispose: () => { plate.dispose(); },
   };
 }
 

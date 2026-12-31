@@ -39,6 +39,7 @@ if (typeof (globalThis as Record<string, unknown>).document === "undefined") {
 
 import { computeSoldierBlastState, type BlastImpactZone } from "./fx";
 import { createRealisticAgni5 } from "./models";
+import { APPROVED_FEATURED_FOLLOWERS } from "./followerBoard";
 import { CAMERA_OBSTACLES, CHINA_TANK_POSITIONS, ENEMY_DEPOT_POS, GUMNAM_POS, HERO_CMDR_POS, KALI5000_POS, buildDay13SoldierPlacements } from "./worldLayout";
 import {
   DAY13_MEGA_FPS,
@@ -235,6 +236,18 @@ function run(): void {
   });
   const kaliSoldiersTooClose = allSoldiers.filter((p) => Math.hypot(p.x - KALI5000_POS.x, p.z - KALI5000_POS.z) < 18.0);
   assert.equal(kaliSoldiersTooClose.length, 0, `Soldiers peeking near KALI-5000 orbit: ${kaliSoldiersTooClose.length}`);
+
+  // 9D. Exact Follower Recognition Board accuracy against src/data/followers.json + audio SFX tBoom=200.0 + lip-sync + single HUD pills!
+  const allApproved = JSON.parse(fs.readFileSync(path.resolve("src/data/followers.json"), "utf8")) as string[];
+  for (const ff of APPROVED_FEATURED_FOLLOWERS) {
+    assert.equal(allApproved[ff.serial - 1], ff.handle, `Follower #${ff.serial} mismatch vs src/data/followers.json`);
+  }
+  const sfxScript = fs.readFileSync(path.resolve("scripts/gen-day13-mega-audio.mjs"), "utf8");
+  assert.ok(sfxScript.includes("const tBoom = 200.0;"), "Audio SFX boom must sync exactly to 200.0s (f6000)!");
+  assert.ok(modelsCode.includes("getDay13VoRms") && modelsCode.includes("createMetallicIdPlate"), "Hero models must drive voiceover lip-sync & metallic side ID plates!");
+  const overlaysCode = stripComments(fs.readFileSync(path.resolve("src/videos/day13mega/Overlays.tsx"), "utf8"));
+  assert.ok(overlaysCode.includes("KALI-5000 | LOCKED — TARGET: 40,000"), "Overlays must show single clean KALI-5000 pill!");
+  assert.ok(overlaysCode.includes("FOLLOWER RECOGNITION BOARD") && overlaysCode.includes("APPROVED_FEATURED_FOLLOWERS"), "Overlays must display verified Follower Recognition Board!");
 
   // 10. All 18 shots have bold continuous cinematic camera travel (>= 6m total & moving every frame!)
   assert.equal(SHOT_BOUNDARIES.length, 18);

@@ -6,7 +6,7 @@ on:
       composition:
         description: "Remotion composition ID to render"
         required: true
-        default: "NewYearLivePromo"
+        default: "Day13MegaBattle"
         type: string
   push:
     paths:
@@ -47,7 +47,7 @@ jobs:
 
       - name: Render Chunk ${{ matrix.chunk }} (CPU / Swangle)
         env:
-          COMP: ${{ github.event.inputs.composition || 'NewYearLivePromo' }}
+          COMP: ${{ github.event.inputs.composition || 'Day13MegaBattle' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
           TOTAL_CHUNKS: 10
         run: |
@@ -226,7 +226,7 @@ jobs:
 
       - name: Concatenate chunks & mux audio
         env:
-          COMP: ${{ github.event.inputs.composition || 'NewYearLivePromo' }}
+          COMP: ${{ github.event.inputs.composition || 'Day13MegaBattle' }}
         run: |
           set -euo pipefail
           mkdir -p out
@@ -431,7 +431,7 @@ jobs:
       - name: Upload final rendered video
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ (github.event.inputs.composition == '' || github.event.inputs.composition == 'NewYearLivePromo') && 'new_year_live_promo_2027' || (github.event.inputs.composition == 'Day4IndiaKiFauj' && 'day4_india_ki_fauj' || (github.event.inputs.composition == 'Day5IndiaKiFauj' && 'day5_india_ki_fauj' || (github.event.inputs.composition == 'Day6IndiaKiFauj' && 'day6_india_ki_fauj' || (github.event.inputs.composition == 'Day7IndiaKiFauj' && 'day7_india_ki_fauj' || (github.event.inputs.composition == 'Day8IndiaKiFauj' && 'day8_india_ki_fauj' || (github.event.inputs.composition == 'Day9IndiaKiFauj' && 'day9_india_ki_fauj' || (github.event.inputs.composition == 'Day10IndiaKiFauj' && 'day10_india_ki_fauj' || (github.event.inputs.composition == 'Day11IndiaKiFauj' && 'day11_india_ki_fauj' || (github.event.inputs.composition == 'Day12IndiaKiFauj' && 'day12_india_ki_fauj' || 'day13_mega_battle'))))))))) }}
+          name: ${{ github.event.inputs.composition == 'NewYearLivePromo' && 'new_year_live_promo_2027' || (github.event.inputs.composition == 'Day4IndiaKiFauj' && 'day4_india_ki_fauj' || (github.event.inputs.composition == 'Day5IndiaKiFauj' && 'day5_india_ki_fauj' || (github.event.inputs.composition == 'Day6IndiaKiFauj' && 'day6_india_ki_fauj' || (github.event.inputs.composition == 'Day7IndiaKiFauj' && 'day7_india_ki_fauj' || (github.event.inputs.composition == 'Day8IndiaKiFauj' && 'day8_india_ki_fauj' || (github.event.inputs.composition == 'Day9IndiaKiFauj' && 'day9_india_ki_fauj' || (github.event.inputs.composition == 'Day10IndiaKiFauj' && 'day10_india_ki_fauj' || (github.event.inputs.composition == 'Day11IndiaKiFauj' && 'day11_india_ki_fauj' || (github.event.inputs.composition == 'Day12IndiaKiFauj' && 'day12_india_ki_fauj' || 'day13_mega_battle'))))))))) }}
           path: |
             out/*_india_ki_fauj.mp4
             out/new_year_live_promo_2027.mp4

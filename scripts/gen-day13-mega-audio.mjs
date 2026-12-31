@@ -82,13 +82,13 @@ const tAct1End = scaleT(75);
 const tS6Start = scaleT(92);
 const tS8Start = scaleT(125);
 const tS8End = scaleT(140);
-const tS9Start = scaleT(140);
-const tS10Start = scaleT(158);
-const tS11Start = scaleT(175);
-const tS12Start = scaleT(192);
-const tBoom = scaleT(212);
-const tAct4Start = scaleT(215);
-const tS16Start = scaleT(250);
+const tS9Start = 142.0;    // Exact f4260 (02:22.0) Iran pad #1 launch
+const tS10Start = 159.33;  // Exact f4780 (02:39.3) Iran rear impacts -> radar blinded
+const tS11Start = 175.4;   // Exact f5262 (02:55.4) Agni-5 silo opens
+const tS12Start = 192.43;  // Exact f5773 (03:12.4) Agni-5 ignition & boost
+const tBoom = 200.0;       // EXACT f6000 (03:20.0) Agni-5 depot BOOM!
+const tAct4Start = 215.47; // Exact f6464 (03:35.5) Wave 2 night swarm
+const tS16Start = 250.57;  // Exact f7517 (04:10.6) KALI-5000 reveal & metallic lock-on
 const tAct5Start = scaleT(265);
 const tFinale = scaleT(298);
 const tJaiHind = scaleT(327);
@@ -144,18 +144,29 @@ for (let i = 0; i < SAMPLES; i++) {
     }
   }
 
-  // ACT 3: Iran retaliation, Agni-5 silo steam/liftoff & mega depot BOOM
+  // ACT 3: Iran 5 staggered launches (142..154s), enemy radar sparks (161.4..175s), Agni-5 silo & EXACT 200.0s BOOM!
   if (t >= tS9Start && t < tAct4Start) {
     if (t < tS10Start) {
-      const irT = (t - tS9Start) % 0.45;
-      const whoosh = t - tS9Start < 3.5 ? (rumbleLP * 0.55 + hissHP * 0.22) * Math.exp(-irT * 3.5) * 0.55 : 0;
+      // Exact 3.0s stagger matching f4260, f4350, f4440, f4530, f4620
+      let whoosh = 0;
+      for (let m = 0; m < 5; m++) {
+        const dtL = t - (142.0 + m * 3.0);
+        if (dtL >= 0 && dtL < 2.2) {
+          whoosh += (rumbleLP * 0.62 + hissHP * 0.28 + Math.sin(2 * Math.PI * (220 + dtL * 140) * dtL) * 0.14) * Math.exp(-dtL * 1.4) * 0.65;
+        }
+      }
       mixL += whoosh;
-      mixR += whoosh * 0.85;
+      mixR += whoosh * 0.88;
     } else if (t < tS11Start) {
-      const bT = (t - tS10Start) % 0.9;
-      const rear = bT < 0.65 && t - tS10Start < 5 ? (Math.sin(2 * Math.PI * 66 * bT) * 0.35 + rumbleLP * 0.45) * Math.exp(-bT * 3.8) : 0;
-      mixL += rear;
-      mixR += rear * 0.92;
+      const bT = (t - tS10Start) % 0.8;
+      const rear = bT < 0.6 && t < 163.5 ? (Math.sin(2 * Math.PI * 66 * bT) * 0.35 + rumbleLP * 0.45) * Math.exp(-bT * 3.8) : 0;
+      // Crackling red electric radar spark bursts from 161.4s..175.4s!
+      const sparkSlot = (t - 161.4) % 0.46;
+      const radarCrack = t >= 161.4 && sparkSlot < 0.09
+        ? (hissHP * 0.38 + Math.sin(2 * Math.PI * 2480 * sparkSlot) * 0.14) * Math.exp(-sparkSlot * 28)
+        : 0;
+      mixL += rear + radarCrack * 1.05;
+      mixR += rear * 0.92 + radarCrack * 0.85;
     } else if (t < tS12Start) {
       const steam = hissHP * 0.09 + rumbleLP * 0.25;
       const strobe = (t % 0.5) < 0.08 ? Math.sin(2 * Math.PI * 820 * (t % 0.5)) * 0.08 : 0;
@@ -178,7 +189,11 @@ for (let i = 0; i < SAMPLES; i++) {
   if (t >= tAct4Start && t < tAct5Start) {
     const hum = (Math.sin(2 * Math.PI * 55 * t) + Math.sin(2 * Math.PI * 110 * t) * 0.35) * 0.13;
     const rapid = t < tS16Start && (t % 0.55) < 0.28 ? (Math.sin(2 * Math.PI * 72 * (t % 0.55)) * 0.25 + rumbleLP * 0.3) * Math.exp(-(t % 0.55) * 6) : 0;
-    const kaliPulse = t >= tS16Start ? Math.sin(2 * Math.PI * (240 + Math.sin(t * 2.5) * 40) * t) * 0.09 : 0;
+    const dtLock = t - tS16Start;
+    const lockPing = dtLock >= 0 && dtLock < 0.95
+      ? (Math.sin(2 * Math.PI * 880 * dtLock) * 0.22 + Math.sin(2 * Math.PI * 1320 * dtLock) * 0.16) * Math.exp(-dtLock * 3.5)
+      : 0;
+    const kaliPulse = t >= tS16Start ? Math.sin(2 * Math.PI * (240 + Math.sin(t * 2.5) * 40) * t) * 0.09 + lockPing : 0;
     mixL += hum + rapid + kaliPulse;
     mixR += hum + rapid * 0.9 + kaliPulse;
   }
