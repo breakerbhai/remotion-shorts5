@@ -58,9 +58,9 @@ export const ENEMY_FLAG_SPECS = [
 ] as const;
 
 export const INDIA_FLAG_SPECS = [
-  { country: "india" as const, x: -10, y: 0, z: -50, poleHeight: 13.0 },
+  { country: "india" as const, x: -42, y: 0, z: -52, poleHeight: 12.6 },
   { country: "india" as const, x: 28, y: 0, z: -52, poleHeight: 12.0 },
-  { country: "india" as const, x: 0, y: 0, z: -60, poleHeight: 14.5 },
+  { country: "india" as const, x: 18, y: 0, z: -62, poleHeight: 13.8 },
 ] as const;
 
 export const RUSSIA_FLAG_POS = { x: -28, y: 0, z: -38 } as const;
@@ -153,14 +153,15 @@ export function buildDay13SoldierPlacements(): SoldierPlacement[] {
       if (Math.abs(x) < 3.0 && row === 0) continue; // slight center gap
       const sx = x + (seeded(out.length, 1) - 0.5) * 0.4;
       const sz = -27.5 - row * 2.1 + (seeded(out.length, 2) - 0.5) * 0.3;
+      if (Math.hypot(sx - 14, sz + 44) < 18.5) continue; // Keep KALI-5000 360° orbit completely clear!
       out.push({ x: sx, y: getDay13GroundHeight(sx, sz), z: sz, rotY: 0, scale: 0.96 + seeded(out.length, 3) * 0.08, faction: "india" });
     }
   }
-  // Allied Base perimeter guards around Agni-5 / Bunker / KALI
+  // Allied Base perimeter guards around Agni-5 / Bunker / KALI (wide 18.5m clearance around KALI orbit!)
   for (let i = 0; i < 42; i++) {
     const sx = -20 + seeded(i, 10) * 44;
     const sz = -64 + seeded(i, 11) * 18;
-    if (Math.hypot(sx - 14, sz + 44) < 6.0 || Math.hypot(sx, sz + 38) < 7.0) continue;
+    if (Math.hypot(sx - 14, sz + 44) < 18.5 || Math.hypot(sx, sz + 38) < 7.0) continue;
     out.push({ x: sx, y: getDay13GroundHeight(sx, sz), z: sz, rotY: (seeded(i, 12) - 0.5) * 0.4, scale: 0.98 + seeded(i, 13) * 0.06, faction: "india" });
   }
   // Russia S-400 crew

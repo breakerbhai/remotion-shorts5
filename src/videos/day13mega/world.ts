@@ -67,12 +67,21 @@ import {
   createRealisticKali5000,
 } from "./models";
 import {
+  createBlastCrater,
   createExplosionCluster,
   createInstancedSparkSystem,
+  createPersistentFireSmoke,
   createPlasmaDome,
+  createRadarArcs,
   createShockwaveRing,
   createSiloSteamRing,
+  makeDarkConcreteBunkerTexture,
+  makeEmberCracksTexture,
+  makeGunmetalRadarGridTexture,
+  makeScorchDecalTexture,
   makeSoftDiscTexture,
+  makeSoftTwilightSkyTexture,
+  type BlastImpactZone,
   type SparkBurstEvent,
 } from "./fx";
 import {
@@ -125,8 +134,13 @@ export const Day13World: React.FC = () => {
     const smokeTex = makeSoftDiscTexture("smoke");
     const steamTex = makeSoftDiscTexture("steam");
     const flashTex = makeSoftDiscTexture("flash");
+    const scorchTex = makeScorchDecalTexture();
+    const emberTex = makeEmberCracksTexture();
+    const concreteTex = makeDarkConcreteBunkerTexture();
+    const radarGridTex = makeGunmetalRadarGridTexture();
+    const softSkyTex = makeSoftTwilightSkyTexture();
 
-    // 1. Real Desert Battlefield Texture Bundle + Bright Twilight Desert Sky Dome (NO pitch black, NO searchlight cones!)
+    // 1. Real Desert Battlefield Texture Bundle + Softened Twilight Desert Sky Dome (NO snow-like dots!)
     const battlefield = createBattlefield({
       showWatchtower: false,
       showTiranga: false,
@@ -140,6 +154,12 @@ export const Day13World: React.FC = () => {
     battlefield.group.visible = false;
 
     const skyDome = createNightToDawnSkyDome();
+    const skyMat = skyDome.mesh.material as THREE.MeshBasicMaterial;
+    const oldSkyMap = skyMat.map;
+    skyMat.map = softSkyTex;
+    skyMat.needsUpdate = true;
+    oldSkyMap?.dispose();
+
     const mountains = createDistantMountainHorizon();
     mountains.position.set(0, 0, 200); // flipped to sit behind +Z enemy ridge!
     mountains.rotation.y = Math.PI;
@@ -179,9 +199,11 @@ export const Day13World: React.FC = () => {
     for (const [cx, cz, ry] of [[-8, -48, 0.25], [10, -50, -0.2], [18, -40, 0.4]] as const) {
       const crate = createAmmoCrateStack(); crate.position.set(cx, getDay13GroundHeight(cx, cz), cz); crate.rotation.y = ry; root.add(crate);
     }
+    // Concertina wire & sandbags shifted 4m back along -Z (-25.8 -> -29.8) & center x=0 cleared!
     for (let x = -24; x <= 24; x += 6) {
+      if (x === 0) continue; // Keep center hero corridor clear of barb-wire clipping!
       const sb = createSandbagAndWirePost();
-      const sz = -25.8;
+      const sz = -29.8;
       sb.position.set(x, getDay13GroundHeight(x, sz), sz);
       root.add(sb);
     }
@@ -210,12 +232,26 @@ export const Day13World: React.FC = () => {
     ];
     flags.forEach(({ f, pos }) => f.group.position.set(pos[0], pos[1], pos[2]));
 
-    // 6. REAL S-400 Air Defence Launchers (strip floating AIR DEFENCE card signs so Shot 3 never clips!)
+    // 6. REAL S-400 Air Defence Launchers (hide ALL floating signs & replace blank white radar box face!)
+    const s400RadarFaceMat = new THREE.MeshStandardMaterial({
+      map: radarGridTex,
+      color: "#6b7d93",
+      metalness: 0.78,
+      roughness: 0.36,
+    });
     const s400Batteries = RUSSIA_S400_POSITIONS.map((p) => {
       const s = createS400System();
       s.group.traverse((obj) => {
-        if (obj instanceof THREE.Mesh && obj.geometry instanceof THREE.PlaneGeometry) {
-          obj.visible = false; // Remove floating "S-400 AIR DEFENCE" billboard sign!
+        if (obj instanceof THREE.Mesh) {
+          if (obj.geometry instanceof THREE.PlaneGeometry || obj.geometry.type === "PlaneGeometry") {
+            obj.visible = false; // Remove floating "S-400 AIR DEFENCE" blank white/card billboard sign!
+          } else if (
+            obj.geometry instanceof THREE.BoxGeometry &&
+            obj.material instanceof THREE.MeshStandardMaterial &&
+            obj.material.color.getHexString() === "cbd5e1"
+          ) {
+            obj.material = s400RadarFaceMat; // Replace blank flat white radar face with dark gunmetal grid!
+          }
         }
       });
       s.group.position.set(p.x, getDay13GroundHeight(p.x, p.z), p.z);
@@ -252,29 +288,64 @@ export const Day13World: React.FC = () => {
         scale: 0.96,
         inkOutlines: true,
       });
+      // Shrunk 50% (r=0.475, len=1.8) & attached flush to recoiling barrelTube tip (-4.56m)!
+      const flashGeo = new THREE.ConeGeometry(0.475, 1.8, 12, 1, true);
+      flashGeo.rotateX(-Math.PI / 2);
+      flashGeo.translate(0, 0, -0.9);
       const flash = new THREE.Mesh(
-        new THREE.ConeGeometry(0.95, 3.6, 12, 1, true).rotateX(-Math.PI / 2),
+        flashGeo,
         new THREE.MeshBasicMaterial({ color: "#FFAE42", transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
       );
-      flash.position.set(0, 2.75, -5.8);
+      flash.position.set(0, 0, -4.56);
       flash.visible = false;
-      tank.group.add(flash);
+      tank.barrelTube.add(flash);
       return { tank, flash, p };
     });
 
     // Enemy heavy missile launchers on far ridge (using day7india/day10india real launcher models!)
+    const enemyLaunchers: Array<{ obj: THREE.Group; x: number; y: number; z: number; baseRotY: number }> = [];
     for (const [country, lx, lz] of [["pakistan", 16, 66], ["china", 4, 62], ["usa", -18, 66]] as const) {
       const ln = createEnemyHeavyMissileLauncher(country);
-      ln.position.set(lx, getDay13GroundHeight(lx, lz), lz);
+      const ly = getDay13GroundHeight(lx, lz);
+      ln.position.set(lx, ly, lz);
       ln.rotation.y = Math.PI;
       root.add(ln);
+      enemyLaunchers.push({ obj: ln, x: lx, y: ly, z: lz, baseRotY: Math.PI });
     }
 
-    // Real Tactical Radar Dishes (India + Enemy)
+    // Real Tactical Radar Dishes upgraded to metallic gunmetal grid (no flat white polygon!)
+    const gunmetalDishMat = new THREE.MeshStandardMaterial({
+      map: radarGridTex,
+      color: "#8fa2b8",
+      roughness: 0.34,
+      metalness: 0.82,
+      side: THREE.DoubleSide,
+    });
+    const upgradeRadarDish = (radarGroup: THREE.Group) => {
+      radarGroup.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.geometry instanceof THREE.CylinderGeometry) {
+          const params = (obj.geometry as THREE.CylinderGeometry).parameters;
+          if (params.radiusTop > 0.8) {
+            obj.material = gunmetalDishMat;
+          }
+        }
+      });
+    };
     const indiaRadar = createTacticalRadarDish();
+    upgradeRadarDish(indiaRadar.group);
     indiaRadar.group.position.set(INDIA_RADAR_POS.x, 3.55, INDIA_RADAR_POS.z);
+    const enemyRadarY = getDay13GroundHeight(ENEMY_RADAR_POS.x, ENEMY_RADAR_POS.z);
     const enemyRadar = createTacticalRadarDish();
-    enemyRadar.group.position.set(ENEMY_RADAR_POS.x, getDay13GroundHeight(ENEMY_RADAR_POS.x, ENEMY_RADAR_POS.z), ENEMY_RADAR_POS.z);
+    upgradeRadarDish(enemyRadar.group);
+    enemyRadar.group.position.set(ENEMY_RADAR_POS.x, enemyRadarY, ENEMY_RADAR_POS.z);
+    const enemyRadarArcs = createRadarArcs([ENEMY_RADAR_POS.x, enemyRadarY + 2.9, ENEMY_RADAR_POS.z]);
+    const enemyRadarFire = createPersistentFireSmoke(
+      [ENEMY_RADAR_POS.x, enemyRadarY + 2.5, ENEMY_RADAR_POS.z],
+      smokeTex,
+      S9_END + 90,
+      1.15
+    );
+    root.add(enemyRadarArcs.group, enemyRadarFire.group);
 
     // 7. Iran 5 Scorched Pads + Faint Smoke Wisps + 5 REAL Forward Missiles
     const padMat = new THREE.MeshStandardMaterial({ color: "#394048", roughness: 0.88, metalness: 0.2 });
@@ -297,18 +368,48 @@ export const Day13World: React.FC = () => {
       root.add(rm.wrapper);
       return rm;
     });
-    const iranRearExplosions = IRAN_PAD_POSITIONS.map((_, i) =>
-      createExplosionCluster(root, [10 + i * 3.8, 4.4, 54 + (i % 2) * 3.5], smokeTex, flashTex, 1.35, true)
-    );
+    const iranRearExplosions = IRAN_PAD_POSITIONS.map((_, i) => {
+      const tx = 10 + i * 3.8;
+      const tz = 54 + (i % 2) * 3.5;
+      return createExplosionCluster(root, [tx, getDay13GroundHeight(tx, tz) + 0.6, tz], smokeTex, flashTex, 1.35, true);
+    });
 
-    // 8. Enemy Ammo Depot Target (4, 4, 68)
+    // 8. Dark Textured Concrete Enemy Command & Ammo Bunker (replaces plain grey untextured block behind DF-21!)
+    const depotGroundY = getDay13GroundHeight(ENEMY_DEPOT_POS.x, ENEMY_DEPOT_POS.z);
     const depotGroup = new THREE.Group();
-    const depotIntactMat = new THREE.MeshStandardMaterial({ color: "#686256", roughness: 0.85, metalness: 0.2 });
-    const d0 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.2, 6.0), depotIntactMat); d0.position.set(ENEMY_DEPOT_POS.x - 2.2, ENEMY_DEPOT_POS.y + 2.1, ENEMY_DEPOT_POS.z);
-    const d1 = new THREE.Mesh(new THREE.BoxGeometry(6.0, 3.4, 5.2), depotIntactMat); d1.position.set(ENEMY_DEPOT_POS.x + 4.4, ENEMY_DEPOT_POS.y + 1.7, ENEMY_DEPOT_POS.z + 1.2);
-    depotGroup.add(d0, d1);
+    depotGroup.name = "EnemyConcreteBunker";
+    depotGroup.position.set(ENEMY_DEPOT_POS.x, depotGroundY, ENEMY_DEPOT_POS.z);
+    const bunkerInk = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.85 });
+    const depotIntactMat = new THREE.MeshStandardMaterial({
+      map: concreteTex,
+      color: "#505863",
+      roughness: 0.9,
+      metalness: 0.14,
+    });
+    const depotTrimMat = new THREE.MeshStandardMaterial({ color: "#262b33", roughness: 0.78, metalness: 0.45 });
+    const addBunkerBox = (geo: THREE.BoxGeometry, mat: THREE.Material, pos: [number, number, number]) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(...pos);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), bunkerInk));
+      depotGroup.add(m);
+      return m;
+    };
+    addBunkerBox(new THREE.BoxGeometry(9.0, 4.1, 6.2), depotIntactMat, [-1.8, 2.05, 0]);
+    addBunkerBox(new THREE.BoxGeometry(9.8, 0.55, 7.0), depotTrimMat, [-1.8, 4.28, 0]); // overhang roof slab
+    addBunkerBox(new THREE.BoxGeometry(6.2, 3.2, 5.2), depotIntactMat, [4.6, 1.6, 1.0]);
+    addBunkerBox(new THREE.BoxGeometry(6.8, 0.45, 5.8), depotTrimMat, [4.6, 3.35, 1.0]);
+    // Concrete buttress ribs facing South toward camera
+    for (const bx of [-5.2, -3.0, -0.6, 1.6]) {
+      addBunkerBox(new THREE.BoxGeometry(0.55, 3.9, 0.65), depotTrimMat, [bx, 1.95, -3.25]);
+    }
+    // Recessed reinforced blast-door embrasure & ventilation louvers
+    addBunkerBox(new THREE.BoxGeometry(2.6, 2.3, 0.35), depotTrimMat, [-1.8, 1.25, -3.12]);
+    addBunkerBox(new THREE.BoxGeometry(1.4, 0.55, 0.25), depotTrimMat, [4.6, 2.2, -1.66]);
+    addBunkerBox(new THREE.BoxGeometry(1.8, 0.9, 1.6), depotTrimMat, [-3.4, 4.95, 0.8]); // rooftop AC/vent box
 
-    // 9. AGNI-5 Silo + Twin Steel Blast Doors + Realistic 16.4m ICBM + Pressurized Steam
+    // 9. AGNI-5 Silo + Twin Steel Blast Doors + Realistic 16.4m ICBM + Pressurized Steam (NO floating yellow corner strobes!)
     const siloGroup = new THREE.Group();
     siloGroup.position.set(AGNI5_SILO_POS.x, getDay13GroundHeight(AGNI5_SILO_POS.x, AGNI5_SILO_POS.z), AGNI5_SILO_POS.z);
     const doorMat = new THREE.MeshStandardMaterial({ color: "#3d4650", metalness: 0.65, roughness: 0.44 });
@@ -316,9 +417,7 @@ export const Day13World: React.FC = () => {
     const siloPit = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.6, 28), scorchMat); siloPit.position.y = 0.31;
     const doorL = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 7.6), doorMat); doorL.position.set(-2.22, 0.72, 0);
     const doorR = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 7.6), doorMat); doorR.position.set(2.22, 0.72, 0);
-    const strobeL = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: "#ff9e22" })); strobeL.position.set(-4.6, 1.0, 4.6);
-    const strobeR = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: "#ff9e22" })); strobeR.position.set(4.6, 1.0, 4.6);
-    siloGroup.add(siloCollar, siloPit, doorL, doorR, strobeL, strobeR);
+    siloGroup.add(siloCollar, siloPit, doorL, doorR);
 
     const agni5 = createRealisticAgni5();
     const siloSteam = createSiloSteamRing(steamTex, 18);
@@ -327,10 +426,118 @@ export const Day13World: React.FC = () => {
     launchShockRing.mesh.position.set(AGNI5_SILO_POS.x, 0.5, AGNI5_SILO_POS.z);
 
     const depotPlasmaDome = createPlasmaDome();
-    depotPlasmaDome.mesh.position.set(ENEMY_DEPOT_POS.x, ENEMY_DEPOT_POS.y + 0.5, ENEMY_DEPOT_POS.z);
+    depotPlasmaDome.mesh.position.set(ENEMY_DEPOT_POS.x, depotGroundY + 0.5, ENEMY_DEPOT_POS.z);
     const depotShockRing = createShockwaveRing(48, "#ffe2b0");
-    depotShockRing.mesh.position.set(ENEMY_DEPOT_POS.x, ENEMY_DEPOT_POS.y + 0.6, ENEMY_DEPOT_POS.z);
-    const depotSmoke = createExplosionCluster(root, [ENEMY_DEPOT_POS.x, ENEMY_DEPOT_POS.y + 1.2, ENEMY_DEPOT_POS.z], smokeTex, flashTex, 3.2, true);
+    depotShockRing.mesh.position.set(ENEMY_DEPOT_POS.x, depotGroundY + 0.6, ENEMY_DEPOT_POS.z);
+    const depotSmoke = createExplosionCluster(root, [ENEMY_DEPOT_POS.x, depotGroundY + 1.4, ENEMY_DEPOT_POS.z], smokeTex, flashTex, 3.2, true);
+
+    // 9B. PERSISTENT BLAST CRATERS (Iran 5.2m, Artillery 4.2m, Agni-5 19.0m @ exact f6000!)
+    const blastZones: BlastImpactZone[] = [
+      ...USA_ARTILLERY_POSITIONS.map((p, i) => ({
+        id: `arty_${i}`,
+        x: p.x,
+        y: getDay13GroundHeight(p.x, -8),
+        z: -8,
+        radius: 4.2,
+        impactFrame: S5_END + 24 + i * 6,
+      })),
+      ...IRAN_PAD_POSITIONS.map((_, i) => {
+        const tx = 10 + i * 3.8;
+        const tz = 54 + (i % 2) * 3.5;
+        return {
+          id: `iran_${i}`,
+          x: tx,
+          y: getDay13GroundHeight(tx, tz),
+          z: tz,
+          radius: 5.2,
+          impactFrame: 4780 + i * 24,
+        };
+      }),
+      {
+        id: "agni5_depot",
+        x: ENEMY_DEPOT_POS.x,
+        y: depotGroundY,
+        z: ENEMY_DEPOT_POS.z,
+        radius: 19.0,
+        impactFrame: S13_IMPACT,
+      },
+    ];
+    const blastCraters = blastZones.map((z) => {
+      const c = createBlastCrater(z, scorchTex, emberTex);
+      root.add(c.group);
+      return c;
+    });
+
+    // 9C. DAMAGEABLE VEHICLES / STRUCTURES (d < blastRadius * 1.4 -> char #1e1e1e, tilt & burn permanently!)
+    interface DamageTarget {
+      obj: THREE.Object3D;
+      hitFrame: number;
+      baseY: number;
+      tiltX: number;
+      tiltZ: number;
+      mats: Array<{ mat: THREE.MeshStandardMaterial; origColor: THREE.Color; origRough: number }>;
+      fires: ReturnType<typeof createPersistentFireSmoke>[];
+    }
+    const registerDamageTarget = (
+      obj: THREE.Object3D,
+      wx: number,
+      wy: number,
+      wz: number,
+      tiltX: number,
+      tiltZ: number,
+      fireScale: number,
+      extraFireOffsets: Array<[number, number, number]> = [[0, 1.4, 0]]
+    ): DamageTarget | null => {
+      let minHit = Infinity;
+      for (const b of blastZones) {
+        if (Math.hypot(wx - b.x, wz - b.z) < b.radius * 1.4) {
+          if (b.impactFrame < minHit) minHit = b.impactFrame;
+        }
+      }
+      if (!Number.isFinite(minHit)) return null;
+      const seen = new Set<THREE.Material>();
+      const mats: DamageTarget["mats"] = [];
+      obj.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial && !seen.has(child.material)) {
+          // Clone so charring this vehicle never darkens untouched vehicles sharing a material!
+          const cloned = child.material.clone();
+          child.material = cloned;
+          seen.add(cloned);
+          mats.push({ mat: cloned, origColor: cloned.color.clone(), origRough: cloned.roughness });
+        }
+      });
+      const fires = extraFireOffsets.map(([ox, oy, oz]) => {
+        const pf = createPersistentFireSmoke([wx + ox, wy + oy, wz + oz], smokeTex, minHit, fireScale);
+        root.add(pf.group);
+        return pf;
+      });
+      return { obj, hitFrame: minHit, baseY: obj.position.y, tiltX, tiltZ, mats, fires };
+    };
+    const damageTargets: DamageTarget[] = [];
+    chinaTanks.forEach((t, i) => {
+      const p = CHINA_TANK_POSITIONS[i];
+      const dt = registerDamageTarget(t.group, p.x, getDay13GroundHeight(p.x, p.z), p.z, i % 2 === 0 ? 0.14 : -0.12, i % 2 === 0 ? -0.18 : 0.16, 1.05);
+      if (dt) damageTargets.push(dt);
+    });
+    usArtillery.forEach(({ tank, p }, i) => {
+      const dt = registerDamageTarget(tank.group, p.x, getDay13GroundHeight(p.x, p.z), p.z, 0.1, i % 2 === 0 ? 0.15 : -0.15, 0.95);
+      if (dt) damageTargets.push(dt);
+    });
+    enemyLaunchers.forEach((el, i) => {
+      const dt = registerDamageTarget(el.obj, el.x, el.y, el.z, -0.12, i % 2 === 0 ? 0.17 : -0.17, 1.15);
+      if (dt) damageTargets.push(dt);
+    });
+    const depotDt = registerDamageTarget(
+      depotGroup,
+      ENEMY_DEPOT_POS.x,
+      depotGroundY,
+      ENEMY_DEPOT_POS.z,
+      0.06,
+      -0.08,
+      2.1,
+      [[-2.0, 3.8, 0], [3.6, 2.9, 0.8]]
+    );
+    if (depotDt) damageTargets.push(depotDt);
 
     // 10. KALI-5000 Armored Bunker & Turret
     const kali = createRealisticKali5000();
@@ -395,28 +602,21 @@ export const Day13World: React.FC = () => {
       };
     });
 
-    // 13. Artillery Tracers (Shot 6) + Embers (Shot 1) + Instanced Spark System
+    // 13. Artillery Tracers (Shot 6) + Instanced Spark System (NO floating embers12 near Indian flag!)
     const tracerGeo = new THREE.BoxGeometry(0.16, 0.16, 2.4);
     const tracerMat = new THREE.MeshBasicMaterial({ color: "#ffae42" });
     const tracers = USA_ARTILLERY_POSITIONS.map(() => { const m = new THREE.Mesh(tracerGeo, tracerMat); m.visible = false; root.add(m); return m; });
     const artyRings = USA_ARTILLERY_POSITIONS.map((p) => { const r = createShockwaveRing(5.5, "#e2d6c4"); r.mesh.position.set(p.x, p.y + 0.5, p.z - 6.5); root.add(r.mesh); return r; });
-    const emberGeo = new THREE.OctahedronGeometry(0.08, 0);
-    const emberMat = new THREE.MeshBasicMaterial({ color: "#ff8c2b" });
-    const embers12 = Array.from({ length: 12 }, (_, i) => {
-      const m = new THREE.Mesh(emberGeo, emberMat);
-      root.add(m);
-      return { m, ox: -16 + seeded(i, 71) * 32, oy: 0.8 + seeded(i, 72) * 4.2, oz: -62 + seeded(i, 73) * 26 };
-    });
-    const sparks = createInstancedSparkSystem(240);
+    const sparks = createInstancedSparkSystem(280);
 
     return {
       root, skyDome, mountains, battlefield, groundGeo, groundMat, groundMesh, bunker, beaconPivot, army, gumnam, heroCmdr,
-      flags, s400Batteries, indiaTanks, chinaTanks, usArtillery, indiaRadar, enemyRadar,
-      iranIdleSmoke, iranMissiles, iranRearExplosions, depotGroup, depotIntactMat,
-      siloGroup, doorL, doorR, strobeL, strobeR, agni5, siloSteam, launchShockRing,
-      depotPlasmaDome, depotShockRing, depotSmoke, kali,
-      enemyJets, b2Bombers, iafRafales, wave1Attackers, s400Interceptors, wave2Missiles, tracers, artyRings, embers12, sparks,
-      smokeTex, steamTex, flashTex,
+      flags, s400Batteries, indiaTanks, chinaTanks, usArtillery, indiaRadar, enemyRadar, enemyRadarY, enemyRadarArcs, enemyRadarFire,
+      iranIdleSmoke, iranMissiles, iranRearExplosions, depotGroup, depotIntactMat, depotGroundY,
+      siloGroup, doorL, doorR, agni5, siloSteam, launchShockRing,
+      depotPlasmaDome, depotShockRing, depotSmoke, blastZones, blastCraters, damageTargets, kali,
+      enemyJets, b2Bombers, iafRafales, wave1Attackers, s400Interceptors, wave2Missiles, tracers, artyRings, sparks,
+      smokeTex, steamTex, flashTex, scorchTex, emberTex, concreteTex, radarGridTex, softSkyTex, s400RadarFaceMat, gunmetalDishMat,
     };
   }, []);
 
@@ -428,7 +628,12 @@ export const Day13World: React.FC = () => {
       world.army.dispose(); world.gumnam.dispose(); world.flags.forEach(({ f }) => f.dispose());
       world.agni5.dispose(); world.siloSteam.dispose(); world.launchShockRing.dispose();
       world.depotPlasmaDome.dispose(); world.depotShockRing.dispose(); world.kali.dispose();
+      world.blastCraters.forEach((c) => c.dispose());
+      world.damageTargets.forEach((dt) => dt.fires.forEach((f) => f.dispose()));
+      world.enemyRadarArcs.dispose(); world.enemyRadarFire.dispose();
       world.sparks.dispose(); world.smokeTex.dispose(); world.steamTex.dispose(); world.flashTex.dispose();
+      world.scorchTex.dispose(); world.emberTex.dispose(); world.concreteTex.dispose(); world.radarGridTex.dispose();
+      world.softSkyTex.dispose(); world.s400RadarFaceMat.dispose(); world.gunmetalDishMat.dispose();
     };
   }, [gl, world]);
 
@@ -467,8 +672,8 @@ export const Day13World: React.FC = () => {
       depotFlareRef.current.intensity = boomAge >= 0 && boomAge < 45 ? 14.0 * Math.pow(1 - boomAge / 45, 1.5) : 0;
     }
 
-    // Detailed billboard soldiers face active camera; 1 centered Hero per character shot
-    world.army.updateBillboards(camState.position);
+    // Detailed billboard soldiers face active camera + get flung outward/upward if inside blast crater!
+    world.army.updateBillboards(camState.position, frame, world.blastZones);
     const showGumnam = frame < S5_END;
     world.gumnam.group.visible = showGumnam;
     if (showGumnam) world.gumnam.update(frame, camState.position);
@@ -481,31 +686,28 @@ export const Day13World: React.FC = () => {
     const s400Active = (frame >= S7_END && frame < S8_END + 20) || (frame >= S14_END && frame < S15_END);
     world.s400Batteries.forEach((s) => s.update(frame, s400Active));
 
-    // Radars: real tactical dish rotation + enemy radar tilts offline in Shot 10!
+    // Radars: real tactical dish rotation + enemy radar blinded with red spark arcs & smoke!
     world.indiaRadar.update(timeSec * 1.4);
-    if (frame < S9_END + 90) {
+    const radarDamaged = frame >= S9_END + 90;
+    if (!radarDamaged) {
       world.enemyRadar.update(timeSec * 1.3);
       world.enemyRadar.group.rotation.z = 0;
     } else {
       world.enemyRadar.group.rotation.z = lerp(0, 0.25, clamp((frame - (S9_END + 90)) / 30, 0, 1));
     }
+    world.enemyRadarArcs.update(frame, radarDamaged && frame < S13_END);
+    world.enemyRadarFire.update(frame, camState.position);
 
     world.kali.update(frame, camState.position);
 
-    world.embers12.forEach((e, i) => {
-      e.m.visible = frame < S4_END;
-      if (!e.m.visible) return;
-      e.m.position.set(e.ox + ((frame * 0.04 + i) % 8), ((e.oy + frame * 0.025) % 5.5) + 0.5, e.oz);
-    });
-
-    // US armored artillery staggered recoil firing every 18 frames (Shot 6)
+    // US armored artillery staggered recoil firing every 18 frames (Shot 6) with 50% barrel-tip flash cones!
     world.usArtillery.forEach(({ tank, flash, p }, i) => {
       const active = frame >= S5_END && frame < S6_END;
       const firePhase = ((frame - S5_END) - i * 4.5 + 1800) % 18;
       const firing = active && firePhase < 5;
       tank.setPose({ gunElevation: 0.24, recoil: firing ? (1 - firePhase / 5) * 0.9 : 0 });
       flash.visible = firing;
-      if (firing) flash.scale.setScalar(Math.sin((firePhase / 5) * Math.PI) * 2.2);
+      if (firing) flash.scale.setScalar(Math.sin((firePhase / 5) * Math.PI) * 1.0);
       world.artyRings[i].update(active ? firePhase : -1, 14);
       const tr = world.tracers[i];
       tr.visible = active && firePhase < 16;
@@ -586,7 +788,7 @@ export const Day13World: React.FC = () => {
       if (kAge >= 0 && kAge <= 30) sparkEvents.push({ frame: it.killF, pos: it.target, count: 28, lifeFrames: 28, speedMult: 0.8 });
     });
 
-    // Iran pads smoke + 5 real hypersonic missiles
+    // Iran pads smoke + 5 real hypersonic missiles visible loaded on pads until staggered launch (f4260..f4620)!
     world.iranIdleSmoke.forEach(({ m, p, ph }) => {
       const cyc = (frame * 0.012 + ph) % 1;
       m.position.set(p.x, getDay13GroundHeight(p.x, p.z) + 0.6 + cyc * 4.5, p.z);
@@ -595,24 +797,41 @@ export const Day13World: React.FC = () => {
     });
     world.iranMissiles.forEach((rm, i) => {
       const tr = evalIranMissilePos(i, frame);
-      rm.wrapper.visible = tr.active;
-      if (tr.active) {
+      rm.wrapper.visible = !tr.impacted;
+      if (!tr.impacted) {
         rm.wrapper.position.set(...tr.pos);
         rm.wrapper.lookAt(...tr.next);
-        rm.updateOsc(frame, i + 20);
+        rm.updateOsc(frame, i + 20, tr.active ? 1.0 : 0.001);
+      }
+      const lAge = frame - tr.launchFrame;
+      if (lAge >= 0 && lAge <= 20) {
+        const pad = IRAN_PAD_POSITIONS[i];
+        sparkEvents.push({ frame: tr.launchFrame, pos: [pad.x, pad.y + 0.8, pad.z], count: 16, lifeFrames: 20, speedMult: 0.55 });
       }
       const rAge = frame - tr.impactFrame;
       world.iranRearExplosions[i].update(rAge, camState.position);
       if (rAge >= 0 && rAge <= 30) sparkEvents.push({ frame: tr.impactFrame, pos: tr.pos, count: 24, lifeFrames: 30, speedMult: 0.9 });
     });
 
-    // AGNI-5 Silo + blast doors + realistic 16.4m ICBM + steam + depot detonation
+    // Enemy blinded radar vivid crimson-orange sparks during Shot 10 (02:41-02:55)
+    if (radarDamaged && frame < S10_END + 45) {
+      const slot = Math.floor((frame - (S9_END + 90)) / 14);
+      sparkEvents.push({
+        frame: S9_END + 90 + slot * 14,
+        pos: [ENEMY_RADAR_POS.x, world.enemyRadarY + 2.9, ENEMY_RADAR_POS.z],
+        count: 20,
+        lifeFrames: 22,
+        speedMult: 0.55,
+        colorStart: "#ff1e1e",
+        colorEnd: "#ff6600",
+      });
+    }
+
+    // AGNI-5 Silo + blast doors + realistic 16.4m ICBM + steam + EXACT f6000 depot detonation!
     const doorU = clamp((frame - S10_END) / 55, 0, 1);
     const slide = doorU * doorU * (3 - 2 * doorU) * 4.5;
     world.doorL.position.x = -2.22 - slide;
     world.doorR.position.x = 2.22 + slide;
-    const strobeOn = frame >= S10_END && frame < S12A_END && Math.floor(frame / 6) % 2 === 0;
-    world.strobeL.visible = strobeOn; world.strobeR.visible = strobeOn;
 
     const agniFlight = evalAgni5Flight(frame);
     world.agni5.group.visible = !agniFlight.impacted;
@@ -629,13 +848,32 @@ export const Day13World: React.FC = () => {
     world.siloSteam.update(frame, frame >= S10_END + 20 && frame < S12A_END + 40, camState.position);
     world.launchShockRing.update(frame - S11_END, 30);
 
-    world.depotIntactMat.color.set(frame >= S13_IMPACT ? "#1c1c1e" : "#686256");
     world.depotPlasmaDome.update(boomAge);
-    world.depotShockRing.update(boomAge, 34);
+    world.depotShockRing.update(boomAge, 38);
     world.depotSmoke.update(boomAge, camState.position);
     if (boomAge >= 0 && boomAge <= 34) {
-      sparkEvents.push({ frame: S13_IMPACT, pos: [ENEMY_DEPOT_POS.x, ENEMY_DEPOT_POS.y + 2.0, ENEMY_DEPOT_POS.z], count: 160, lifeFrames: 34, speedMult: 1.15 });
+      sparkEvents.push({ frame: S13_IMPACT, pos: [ENEMY_DEPOT_POS.x, world.depotGroundY + 2.0, ENEMY_DEPOT_POS.z], count: 160, lifeFrames: 34, speedMult: 1.15 });
     }
+
+    // Update ALL permanent scorched blast craters (visible forever after impact!)
+    world.blastCraters.forEach((c) => c.update(frame));
+
+    // Deterministically char (#1e1e1e), tilt off-axis, and ignite every tank/bunker/launcher inside d < blastRadius * 1.4!
+    world.damageTargets.forEach((dt) => {
+      const damaged = frame >= dt.hitFrame;
+      if (damaged) {
+        dt.obj.rotation.x = dt.tiltX;
+        dt.obj.rotation.z = dt.tiltZ;
+        dt.obj.position.y = dt.baseY - 0.14;
+        dt.mats.forEach((m) => { m.mat.color.set("#1e1e1e"); m.mat.roughness = 0.95; });
+      } else {
+        dt.obj.rotation.x = 0;
+        dt.obj.rotation.z = 0;
+        dt.obj.position.y = dt.baseY;
+        dt.mats.forEach((m) => { m.mat.color.copy(m.origColor); m.mat.roughness = m.origRough; });
+      }
+      dt.fires.forEach((f) => f.update(frame, camState.position));
+    });
 
     // Wave 2 High-Altitude Real Missile Swarm (Act 4-5)
     const w2Active = frame >= S13_END && frame < DAY13_MEGA_FRAMES;

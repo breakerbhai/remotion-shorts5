@@ -37,13 +37,15 @@ if (typeof (globalThis as Record<string, unknown>).document === "undefined") {
   };
 }
 
+import { computeSoldierBlastState, type BlastImpactZone } from "./fx";
 import { createRealisticAgni5 } from "./models";
-import { CAMERA_OBSTACLES, GUMNAM_POS, HERO_CMDR_POS, KALI5000_POS } from "./worldLayout";
+import { CAMERA_OBSTACLES, CHINA_TANK_POSITIONS, ENEMY_DEPOT_POS, GUMNAM_POS, HERO_CMDR_POS, KALI5000_POS, buildDay13SoldierPlacements } from "./worldLayout";
 import {
   DAY13_MEGA_FPS,
   DAY13_MEGA_FRAMES,
   DAY13_MEGA_HEIGHT,
   DAY13_MEGA_WIDTH,
+  S13_IMPACT,
   S17_END,
   S8_END,
   S9_END,
@@ -183,11 +185,56 @@ function run(): void {
     assert.ok(kc.position[1] >= 5.0 && kc.position[1] <= 7.2, `KALI-5000 orbit height at f=${tf} out of [5..7m]: ${kc.position[1].toFixed(2)}m`);
   }
 
-  // 9. Shot 9 launches all 5 Iran missiles directly inside Shot 9 (02:21-02:30)
+  // 9. Shot 9 launches all 5 Iran missiles staggered 02:22..02:34 (f4260..f4620)
   for (let i = 0; i < 5; i++) {
+    assert.equal(evalIranMissilePos(i, 4260 + i * 90).launchFrame, 4260 + i * 90, `Iran missile ${i} launch frame mismatch`);
     assert.ok(evalIranMissilePos(i, S9_END - 10).active, `Iran missile ${i} must already be flying from pad during Shot 9!`);
     assert.ok(!evalIranMissilePos(i, S8_END).active, `Iran missile ${i} should not launch before Shot 9!`);
   }
+
+  // 9B. Agni-5 BOOM hits EXACTLY at 03:20 (f6000)
+  assert.equal(S13_IMPACT, 6000, `Agni-5 detonation dome must hit exactly at f6000 (03:20), got ${S13_IMPACT}`);
+
+  // 9C. Persistent craters, charred burning tanks & soldier knockback clearing the blast zone!
+  assert.ok(worldCode.includes("createBlastCrater") && worldCode.includes("createPersistentFireSmoke"), "world.ts must spawn persistent craters & burning wreckage!");
+  assert.ok(worldCode.includes("#1e1e1e") && worldCode.includes("b.radius * 1.4"), "world.ts must char tanks/structures inside blastRadius * 1.4 to #1e1e1e!");
+  assert.ok(worldCode.includes("createRadarArcs") && worldCode.includes("enemyRadarFire"), "Enemy radar must show red spark arcs & smoke!");
+  assert.ok(!worldCode.includes("embers12") && !worldCode.includes("strobeL"), "Floating orange/yellow dot meshes must be deleted!");
+  assert.ok(worldCode.includes("tank.barrelTube.add(flash)") && worldCode.includes("ConeGeometry(0.475, 1.8"), "Artillery flashes must be 50% size & attached flush to barrelTube!");
+  assert.ok(worldCode.includes("sz = -29.8") && worldCode.includes("if (x === 0) continue"), "Concertina wire must shift back 4m (-29.8) & clear x=0!");
+  assert.ok(!modelsCode.includes("makeKaliHudTex") && modelsCode.includes("TorusGeometry(8.8,") && modelsCode.includes("#4a5568"), "KALI-5000 must drop 3D banner, upgrade #4a5568 gunmetal & use r>=8.5m lock ring!");
+  assert.ok(fxCode.includes("opacity: 0.25") && fxCode.includes("group.visible = age >= 0;"), "Crater must stay permanently visible & smoke opacity <= 0.28!");
+
+  const agniOnly: BlastImpactZone = { id: "agni5_depot", x: ENEMY_DEPOT_POS.x, y: 8, z: ENEMY_DEPOT_POS.z, radius: 19.0, impactFrame: S13_IMPACT };
+  const testBlasts: BlastImpactZone[] = [
+    ...[0, 1, 2, 3, 4].map((i) => ({ id: `iran_${i}`, x: 10 + i * 3.8, y: 4, z: 54 + (i % 2) * 3.5, radius: 5.2, impactFrame: 4780 + i * 24 })),
+    agniOnly,
+  ];
+  for (const tp of CHINA_TANK_POSITIONS) {
+    assert.ok(testBlasts.some((b) => Math.hypot(tp.x - b.x, tp.z - b.z) < b.radius * 1.4), `China tank (${tp.x},${tp.z}) must fall in blast damage radius!`);
+  }
+  const allSoldiers = buildDay13SoldierPlacements();
+  const insideAgni = allSoldiers.filter((p) => Math.hypot(p.x - ENEMY_DEPOT_POS.x, p.z - ENEMY_DEPOT_POS.z) <= 19.0);
+  assert.ok(insideAgni.length > 0, "Expected enemy soldiers inside Agni-5 blast zone before f6000");
+  insideAgni.forEach((p, i) => {
+    const pre = computeSoldierBlastState(p, i, S13_IMPACT - 1, [agniOnly]);
+    const fly = computeSoldierBlastState(p, i, S13_IMPACT + 6, [agniOnly]);
+    const post = computeSoldierBlastState(p, i, S13_IMPACT + 90, testBlasts);
+    assert.ok(pre.visible && !pre.hit, "Soldier inside Agni-5 blast zone should stand intact before impact");
+    assert.ok(fly.hit && fly.y > p.y + 1.0 && Math.abs(fly.spinX) > 0.5, "Soldier must launch upward & tumble immediately after impact");
+    assert.ok(!post.visible, "Blast zone must be completely cleared of soldiers after fireball clears");
+  });
+  // Verify Iran rear strikes also fling & clear soldiers inside their 5.2m craters!
+  const insideIran = allSoldiers.filter((p) => testBlasts.slice(0, 5).some((b) => Math.hypot(p.x - b.x, p.z - b.z) <= b.radius));
+  assert.ok(insideIran.length > 0, "Expected enemy soldiers inside Iran strike craters");
+  insideIran.forEach((p, i) => {
+    const pre = computeSoldierBlastState(p, i, 4779, testBlasts);
+    const post = computeSoldierBlastState(p, i, 4970, testBlasts);
+    assert.ok(pre.visible && !pre.hit, "Soldier inside Iran crater should stand intact before f4780");
+    assert.ok(!post.visible, "Iran crater must be completely cleared after blast");
+  });
+  const kaliSoldiersTooClose = allSoldiers.filter((p) => Math.hypot(p.x - KALI5000_POS.x, p.z - KALI5000_POS.z) < 18.0);
+  assert.equal(kaliSoldiersTooClose.length, 0, `Soldiers peeking near KALI-5000 orbit: ${kaliSoldiersTooClose.length}`);
 
   // 10. All 18 shots have bold continuous cinematic camera travel (>= 6m total & moving every frame!)
   assert.equal(SHOT_BOUNDARIES.length, 18);

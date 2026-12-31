@@ -22,6 +22,7 @@ import {
   type SoldierPose,
 } from "../../kit/military";
 import { createForwardMissile } from "../day12india/fx";
+import { computeSoldierBlastState, type BlastImpactZone } from "./fx";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -293,7 +294,7 @@ export interface SoldierCrowdPlacement {
 
 export function createDetailedSoldierCrowd(placements: SoldierCrowdPlacement[]): {
   group: THREE.Group;
-  updateBillboards: (camPos: [number, number, number]) => void;
+  updateBillboards: (camPos: [number, number, number], frame?: number, blasts?: readonly BlastImpactZone[]) => void;
   dispose: () => void;
 } {
   const group = new THREE.Group();
@@ -309,35 +310,43 @@ export function createDetailedSoldierCrowd(placements: SoldierCrowdPlacement[]):
   const russiaPts = placements.filter((p) => p.faction === "russia");
   const enemyPts = placements.filter((p) => p.faction === "enemy");
 
-  const makeLayer = (tex: THREE.CanvasTexture, pts: SoldierCrowdPlacement[]) => {
+  const makeLayer = (tex: THREE.CanvasTexture, pts: SoldierCrowdPlacement[], saltBase: number) => {
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide });
     const im = new THREE.InstancedMesh(geo, mat, Math.max(1, pts.length));
     im.frustumCulled = false;
     group.add(im);
-    return { mat, im, pts };
+    return { mat, im, pts, saltBase };
   };
 
   const layers = [
-    makeLayer(indiaTex, indiaPts),
-    makeLayer(russiaTex, russiaPts),
-    makeLayer(enemyTex, enemyPts),
+    makeLayer(indiaTex, indiaPts, 100),
+    makeLayer(russiaTex, russiaPts, 300),
+    makeLayer(enemyTex, enemyPts, 500),
   ];
 
   const dummy = new THREE.Object3D();
-  const updateBillboards = (camPos: [number, number, number]) => {
+  const updateBillboards = (camPos: [number, number, number], frame = 0, blasts: readonly BlastImpactZone[] = []) => {
     for (const layer of layers) {
       for (let i = 0; i < layer.pts.length; i++) {
         const p = layer.pts[i];
-        dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set(0, Math.atan2(camPos[0] - p.x, camPos[2] - p.z), 0);
-        dummy.scale.setScalar(p.scale);
+        const st = computeSoldierBlastState(p, layer.saltBase + i, frame, blasts);
+        if (!st.visible) {
+          dummy.position.set(0, -120, 0);
+          dummy.scale.setScalar(0);
+          dummy.updateMatrix();
+          layer.im.setMatrixAt(i, dummy.matrix);
+          continue;
+        }
+        dummy.position.set(st.x, st.y, st.z);
+        dummy.rotation.set(st.spinX, Math.atan2(camPos[0] - st.x, camPos[2] - st.z), st.spinZ);
+        dummy.scale.setScalar(st.scaleFactor);
         dummy.updateMatrix();
         layer.im.setMatrixAt(i, dummy.matrix);
       }
       layer.im.instanceMatrix.needsUpdate = true;
     }
   };
-  updateBillboards([0, 6, -70]);
+  updateBillboards([0, 6, -70], 0, []);
 
   return {
     group,
@@ -542,78 +551,184 @@ export function createRealisticFlag(country: Day13Country, poleHeight: number): 
 }
 
 // ============================================================================
-// 6. REALISTIC KALI-5000 DIRECTED-ENERGY LASER TURRET (stealth gunmetal + cyan core)
+// 6. REALISTIC KALI-5000 DIRECTED-ENERGY LASER TURRET
+//    Beveled metallic gunmetal (#4a5568, metalness 0.78, roughness 0.35),
+//    glowing cyan emitter rings, metallic conduits, large r=8.8m red lock ring
+//    (NO 3D floating red banner! NO blocking bunker walls!)
 // ============================================================================
-function makeKaliHudTex(): THREE.CanvasTexture {
-  const c = document.createElement("canvas"); c.width = 1024; c.height = 160;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "rgba(8, 12, 20, 0.88)";
-  ctx.strokeStyle = "#EF4444"; ctx.lineWidth = 8;
-  ctx.beginPath(); ctx.roundRect(12, 14, 1000, 132, 16); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#F87171"; ctx.font = "bold 46px Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText("KALI-5000 | LOCKED — TARGET: 40,000", 512, 82);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
 export function createRealisticKali5000(): { group: THREE.Group; update: (f: number, camPos: [number, number, number]) => void; dispose: () => void } {
   const group = new THREE.Group();
   group.name = "RealisticKALI5000";
 
-  const concMat = new THREE.MeshStandardMaterial({ color: "#4b525a", roughness: 0.86, metalness: 0.12 });
-  const armorMat = new THREE.MeshStandardMaterial({ color: "#2d3540", metalness: 0.8, roughness: 0.32 });
-  const finMat = new THREE.MeshStandardMaterial({ color: "#1d222a", metalness: 0.72, roughness: 0.4 });
+  const concMat = new THREE.MeshStandardMaterial({ color: "#4b525a", roughness: 0.86, metalness: 0.14 });
+  const armorMat = new THREE.MeshStandardMaterial({ color: "#4a5568", metalness: 0.78, roughness: 0.35 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: "#64748b", metalness: 0.82, roughness: 0.30 });
+  const finMat = new THREE.MeshStandardMaterial({ color: "#27303f", metalness: 0.74, roughness: 0.38 });
+  const conduitMat = new THREE.MeshStandardMaterial({ color: "#718096", metalness: 0.84, roughness: 0.28 });
   const coreMat = new THREE.MeshBasicMaterial({ color: "#00f2ff" });
+  const cyanRingMat = new THREE.MeshBasicMaterial({ color: "#00f2ff", transparent: true, opacity: 0.92 });
+  const inkLine = new THREE.LineBasicMaterial({ color: "#111111", transparent: true, opacity: 0.78 });
 
-  // Open 360-degree pedestal (NO blocking concrete side/back bunker walls!)
+  // Open 360-degree stepped pedestal (NO blocking concrete side/back bunker walls!)
   const base = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.4, 1.35, 8), concMat);
   base.position.y = 0.675;
   const plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 0.28, 8), concMat);
   plinth.position.y = 0.14;
-  group.add(plinth, base);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.75, 0.35, 16), armorMat);
+  collar.position.y = 1.48;
+  group.add(plinth, base, collar);
 
-  const head = new THREE.Group(); head.position.y = 2.4; head.rotation.y = -0.18;
-  const housing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.55, 3.6), armorMat); housing.castShadow = true;
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.52, 2.8), armorMat); cap.position.y = 0.96;
-  for (let i = -2; i <= 2; i++) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 2.2), finMat);
-    fin.position.set(i * 0.52, 0.25, -1.65); head.add(fin);
+  const head = new THREE.Group();
+  head.position.y = 2.4;
+  head.rotation.y = -0.18;
+
+  // Beveled metallic gunmetal main chassis (replaces plain black cuboid!)
+  const hullShape = new THREE.Shape();
+  hullShape.moveTo(-1.35, -0.72);
+  hullShape.lineTo(1.35, -0.72);
+  hullShape.lineTo(1.62, -0.32);
+  hullShape.lineTo(1.52, 0.56);
+  hullShape.lineTo(1.08, 0.82);
+  hullShape.lineTo(-1.08, 0.82);
+  hullShape.lineTo(-1.52, 0.56);
+  hullShape.lineTo(-1.62, -0.32);
+  hullShape.closePath();
+  const housingGeo = new THREE.ExtrudeGeometry(hullShape, {
+    depth: 3.35,
+    bevelEnabled: true,
+    bevelThickness: 0.14,
+    bevelSize: 0.12,
+    bevelSegments: 2,
+  });
+  housingGeo.translate(0, 0, -1.675);
+  const housing = new THREE.Mesh(housingGeo, armorMat);
+  housing.castShadow = true;
+  housing.add(new THREE.LineSegments(new THREE.EdgesGeometry(housingGeo, 28), inkLine));
+
+  // Beveled upper armor deck cap
+  const capShape = new THREE.Shape();
+  capShape.moveTo(-1.05, -0.22);
+  capShape.lineTo(1.05, -0.22);
+  capShape.lineTo(1.24, 0.12);
+  capShape.lineTo(0.88, 0.32);
+  capShape.lineTo(-0.88, 0.32);
+  capShape.lineTo(-1.24, 0.12);
+  capShape.closePath();
+  const capGeo = new THREE.ExtrudeGeometry(capShape, {
+    depth: 2.45,
+    bevelEnabled: true,
+    bevelThickness: 0.08,
+    bevelSize: 0.08,
+    bevelSegments: 2,
+  });
+  capGeo.translate(0, 0, -1.25);
+  const cap = new THREE.Mesh(capGeo, trimMat);
+  cap.position.y = 0.94;
+  cap.add(new THREE.LineSegments(new THREE.EdgesGeometry(capGeo, 28), inkLine));
+
+  // Beveled rear armored power-pack + cooling cowling ribs + glowing cyan capacitor emitter rings
+  const rearPackGeo = new THREE.BoxGeometry(2.35, 1.18, 0.92);
+  const rearPack = new THREE.Mesh(rearPackGeo, armorMat);
+  rearPack.position.set(0, 0.02, -2.05);
+  rearPack.add(new THREE.LineSegments(new THREE.EdgesGeometry(rearPackGeo, 28), inkLine));
+  head.add(rearPack);
+
+  const cyanRings: THREE.Mesh[] = [];
+  const capRingGeo = new THREE.TorusGeometry(0.36, 0.045, 10, 28);
+  for (const sx of [-0.68, 0.68]) {
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 20), trimMat);
+    drum.rotation.x = Math.PI / 2;
+    drum.position.set(sx, 0.04, -2.54);
+    const cRing = new THREE.Mesh(capRingGeo, cyanRingMat);
+    cRing.position.set(sx, 0.04, -2.69);
+    cyanRings.push(cRing);
+    head.add(drum, cRing);
   }
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.8, 3.2, 18), armorMat);
-  barrel.rotation.x = Math.PI / 2 - 0.34; barrel.position.set(0, 0.45, 2.0);
+  // Vertical heat-sink cooling ribs recessed across rear & flanks
+  for (let i = -2; i <= 2; i++) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.92, 0.42), finMat);
+    fin.position.set(i * 0.44, 0.04, -2.42);
+    head.add(fin);
+  }
+
+  // Curved metallic power conduits linking pedestal collar -> side ports -> rear power-pack
+  const conduitGeos: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 1.48, -0.82, 0.55),
+      new THREE.Vector3(side * 1.92, -0.25, 0.2),
+      new THREE.Vector3(side * 1.88, 0.12, -1.05),
+      new THREE.Vector3(side * 1.38, 0.06, -1.95),
+    ]);
+    const cGeo = new THREE.TubeGeometry(curve, 18, 0.085, 8, false);
+    conduitGeos.push(cGeo);
+    const tube = new THREE.Mesh(cGeo, conduitMat);
+    head.add(tube);
+
+    // Side cyan emitter port rings
+    const portHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.22, 16), trimMat);
+    portHousing.rotation.z = Math.PI / 2;
+    portHousing.position.set(side * 1.66, 0.16, 0.1);
+    const sideRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 24), cyanRingMat);
+    sideRing.rotation.y = Math.PI / 2;
+    sideRing.position.set(side * 1.78, 0.16, 0.1);
+    cyanRings.push(sideRing);
+    head.add(portHousing, sideRing);
+
+    // Side armor rib clamp
+    const clampBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 1.85), trimMat);
+    clampBar.position.set(side * 1.56, -0.18, -0.45);
+    head.add(clampBar);
+  }
+
+  // Emitter barrel + twin glowing cyan accelerator rings
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.8, 3.2, 20), armorMat);
+  barrel.rotation.x = Math.PI / 2 - 0.34;
+  barrel.position.set(0, 0.45, 2.0);
+  const accelRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.045, 10, 28), cyanRingMat);
+  accelRing1.position.set(0, 0.28, 1.6);
+  accelRing1.rotation.x = -0.34;
+  const accelRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.71, 0.045, 10, 28), cyanRingMat);
+  accelRing2.position.set(0, 0.62, 2.55);
+  accelRing2.rotation.x = -0.34;
+  cyanRings.push(accelRing1, accelRing2);
   const lensRim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.09, 10, 28), finMat);
-  lensRim.position.set(0, 0.98, 3.45); lensRim.rotation.x = -0.34;
+  lensRim.position.set(0, 0.98, 3.45);
+  lensRim.rotation.x = -0.34;
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 18), coreMat);
   core.position.set(0, 0.94, 3.3);
-  head.add(housing, cap, barrel, lensRim, core);
+  head.add(housing, cap, barrel, accelRing1, accelRing2, lensRim, core);
   group.add(head);
 
-  const lockRingGeo = new THREE.TorusGeometry(3.9, 0.075, 10, 56); lockRingGeo.rotateX(Math.PI / 2);
-  const lockRingMat = new THREE.MeshBasicMaterial({ color: "#EF4444", transparent: true, opacity: 0.88 });
-  const lockRing = new THREE.Mesh(lockRingGeo, lockRingMat); lockRing.position.y = 2.9;
+  // Enlarged holographic red lock ring (r = 8.8m >= 8.5m) centered cleanly outside turret & pedestal!
+  const lockRingGeo = new THREE.TorusGeometry(8.8, 0.095, 12, 72);
+  lockRingGeo.rotateX(Math.PI / 2);
+  const lockRingMat = new THREE.MeshBasicMaterial({ color: "#EF4444", transparent: true, opacity: 0.84 });
+  const lockRing = new THREE.Mesh(lockRingGeo, lockRingMat);
+  lockRing.position.set(0, 1.85, 0);
   group.add(lockRing);
-
-  const labelTex = makeKaliHudTex();
-  const labelMat = new THREE.MeshBasicMaterial({ map: labelTex, transparent: true, depthTest: false, side: THREE.DoubleSide });
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.76), labelMat);
-  label.position.set(0, 5.4, 0); label.renderOrder = 25;
-  group.add(label);
 
   const cyanLight = new THREE.PointLight("#00f2ff", 6.5, 28, 1.4);
   cyanLight.position.set(0, 3.1, 3.6);
-  group.add(cyanLight);
+  const rearRimLight = new THREE.PointLight("#b8d4ff", 5.5, 22, 1.3);
+  rearRimLight.position.set(0, 4.6, -5.2);
+  group.add(cyanLight, rearRimLight);
 
   return {
     group,
-    update: (f, camPos) => {
+    update: (f) => {
       const p = 0.85 + 0.35 * Math.sin(f * 0.25);
       core.scale.setScalar(0.9 + p * 0.2);
       cyanLight.intensity = 5.0 + p * 5.0;
+      cyanRingMat.opacity = 0.72 + 0.26 * Math.sin(f * 0.22);
       lockRing.rotation.z = f * 0.025;
-      label.lookAt(camPos[0], camPos[1], camPos[2]);
+      cyanRings.forEach((cr, i) => cr.scale.setScalar(0.97 + 0.05 * Math.sin(f * 0.22 + i)));
     },
     dispose: () => {
-      concMat.dispose(); armorMat.dispose(); finMat.dispose(); coreMat.dispose();
-      lockRingGeo.dispose(); lockRingMat.dispose(); labelTex.dispose(); labelMat.dispose();
+      concMat.dispose(); armorMat.dispose(); trimMat.dispose(); finMat.dispose();
+      conduitMat.dispose(); coreMat.dispose(); cyanRingMat.dispose(); inkLine.dispose();
+      housingGeo.dispose(); capGeo.dispose(); rearPackGeo.dispose(); capRingGeo.dispose();
+      conduitGeos.forEach((g) => g.dispose()); lockRingGeo.dispose(); lockRingMat.dispose();
     },
   };
 }

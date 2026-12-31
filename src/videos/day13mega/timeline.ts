@@ -34,10 +34,10 @@ export const S8_END = SF(4200);    // f3939 - 4209: Russia S-400 8 Mid-Air Inter
 export const S9_END = SF(4740);    // f4209 - 4751: Iran 5-Missile Retaliation
 export const S10_END = SF(5250);   // f4751 - 5262: Enemy Rear Impact & Radar Blinded
 export const S11_END = SF(5760);   // f5262 - 5773: AGNI-5 Silo Doors Open
-export const S12A_END = SF(5910);  // f5773 - 5923: AGNI-5 Ignition & Silo Tilt
-export const S12_END = SF(6150);   // f5923 - 6164: AGNI-5 Parallel Chase Tracking
-export const S13_IMPACT = SF(6360);// f6374: AGNI-5 Depot Detonation!
-export const S13_END = SF(6450);   // f6164 - 6464: Steep Dive & Depot Detonation
+export const S12A_END = 5845;    // f5773 - 5845: AGNI-5 Ignition & Vertical Boost
+export const S12_END = 5940;     // f5845 - 5940: AGNI-5 Parallel Chase Tracking
+export const S13_IMPACT = 6000;  // EXACT f6000 (03:20.0): AGNI-5 3-Layer Detonation Dome!
+export const S13_END = SF(6450);   // f5940 - 6464: Steep Dive, Detonation & Pullback
 export const S14_END = SF(7050);   // f6464 - 7066: Massive Night Drone & Missile Swarm
 export const S15_END = SF(7500);   // f7066 - 7517: Allied Perimeter Heavy Pressure
 export const S16_END = SF(7950);   // f7517 - 7968: KALI-5000 Armored Bunker Reveal
@@ -79,15 +79,15 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const easeInOutCubic = Easing.inOut(Easing.cubic);
 const easeOutCubic = Easing.out(Easing.cubic);
 
-// Evaluate Iran 5 retaliation missiles launching DIRECTLY from the 5 pads during Shot 9 (02:21-02:30)!
-export function evalIranMissilePos(index: number, frame: number): { pos: [number, number, number]; next: [number, number, number]; active: boolean; impacted: boolean; impactFrame: number } {
+// Evaluate Iran 5 retaliation missiles launching STAGGERED from 02:22 to 02:34 (f4260..f4620)!
+export function evalIranMissilePos(index: number, frame: number): { pos: [number, number, number]; next: [number, number, number]; active: boolean; launched: boolean; impacted: boolean; launchFrame: number; impactFrame: number } {
   const pad = IRAN_PAD_POSITIONS[index];
-  const launchF = S8_END + 14 + index * 20; // Staggered visibly during Shot 9 (f4223..f4303 = 02:21..02:23.5)
-  const impactF = S9_END + 80 + index * 18;
+  const launchF = 4260 + index * 90; // Exact stagger: f4260 (02:22), f4350, f4440, f4530, f4620 (02:34)
+  const impactF = 4780 + index * 24; // Staggered hits across enemy rear line f4780..f4876 (02:39.3..02:42.5)
   const endPos: [number, number, number] = [10 + index * 3.8, 4.4, 54 + (index % 2) * 3.5];
-  const startPos: [number, number, number] = [pad.x, pad.y + 1.2, pad.z];
-  if (frame < launchF) return { pos: startPos, next: [startPos[0] + 1, startPos[1] + 1, startPos[2] + 1], active: false, impacted: false, impactFrame: impactF };
-  if (frame >= impactF) return { pos: endPos, next: endPos, active: false, impacted: true, impactFrame: impactF };
+  const startPos: [number, number, number] = [pad.x, pad.y + 1.0, pad.z];
+  if (frame < launchF) return { pos: startPos, next: [startPos[0] + 0.12, startPos[1] + 2.0, startPos[2] + 0.3], active: false, launched: false, impacted: false, launchFrame: launchF, impactFrame: impactF };
+  if (frame >= impactF) return { pos: endPos, next: endPos, active: false, launched: true, impacted: true, launchFrame: launchF, impactFrame: impactF };
 
   const evalAt = (u: number): [number, number, number] => {
     const c = clamp(u, 0, 1);
@@ -102,7 +102,7 @@ export function evalIranMissilePos(index: number, frame: number): { pos: [number
     ];
   };
   const u = (frame - launchF) / Math.max(1, impactF - launchF);
-  return { pos: evalAt(u), next: evalAt(Math.min(1, u + 0.02)), active: true, impacted: false, impactFrame: impactF };
+  return { pos: evalAt(u), next: evalAt(Math.min(1, u + 0.02)), active: true, launched: true, impacted: false, launchFrame: launchF, impactFrame: impactF };
 }
 
 // Evaluate Agni-5 ballistic Bezier arc from silo (0, 0, -38) -> high apogee -> enemy depot (4, 4, 68)
@@ -266,49 +266,61 @@ export function day13Camera(frame: number): Day13CameraState {
     const t = easeInOutCubic((f - S8_END) / Math.max(1, S9_END - S8_END - 1));
     return finish(9, [lerp(-56, -70, t), lerp(13.5, 16.5, t), lerp(-42, -26, t)], [-85, 11.5, -14], 50);
   }
-  // SHOT 10 (02:38-02:55): High angled chase following 5th Iran missile into enemy armor rear line
+  // SHOT 10 (02:38-02:55): Chase 5th Iran missile, then continuous pan onto sparking, smoking enemy radar dish!
   if (f < S10_END) {
     const m5 = evalIranMissilePos(4, f);
-    const t = clamp((f - S9_END) / Math.max(1, S10_END - S9_END - 1), 0, 1);
-    const chaseU = easeInOutCubic(Math.min(1, t * 1.4));
-    const px = m5.active ? lerp(m5.pos[0] - 12, 12, t * 0.4) : lerp(m5.pos[0] - 12, 12, chaseU);
-    const py = m5.active ? Math.max(10, m5.pos[1] + 10) : lerp(18, 26, chaseU);
-    const pz = m5.active ? m5.pos[2] - 14 : lerp(22, 32, chaseU);
-    return finish(10, [px, py, pz], [14, 4, 56], 52);
+    if (f < 4876 && m5.active) {
+      const u = clamp((f - S9_END) / Math.max(1, 4876 - S9_END), 0, 1);
+      return finish(
+        10,
+        [lerp(m5.pos[0] - 12, 6, u * 0.55), Math.max(12, m5.pos[1] + 9), lerp(m5.pos[2] - 15, 34, u * 0.55)],
+        [lerp(14, 22, u * 0.45), lerp(5.5, 10.5, u * 0.45), lerp(56, 64, u * 0.45)],
+        50
+      );
+    }
+    const panT = easeInOutCubic(clamp((f - 4876) / Math.max(1, S10_END - 4876 - 1), 0, 1));
+    const ang = lerp(-0.85, 0.55, panT);
+    const rad = lerp(28, 17, panT);
+    return finish(
+      10,
+      [22 + Math.sin(ang) * rad, lerp(18.5, 13.8, panT), 64 - Math.cos(ang) * rad],
+      [lerp(14, 22, Math.min(1, panT * 1.35)), lerp(6.0, 11.4, Math.min(1, panT * 1.35)), lerp(56, 64, Math.min(1, panT * 1.35))],
+      48
+    );
   }
-  // SHOT 11 (02:55-03:12): Dramatic 10m push toward AGNI-5 Silo doors
+  // SHOT 11 (02:55-03:12): Wide pullback framing the FULL 16.4m AGNI-5 rocket & silo (zero cylinder clip!)
   if (f < S11_END) {
     const t = easeInOutCubic((f - S10_END) / Math.max(1, S11_END - S10_END - 1));
-    return finish(11, [lerp(14.0, 6.2, t), lerp(3.8, 5.2, t), lerp(-20, -26, t)], [0, 7.5, -38], 46);
+    return finish(11, [lerp(28.0, 21.0, t), lerp(10.5, 11.5, t), lerp(-18, -20, t)], [0, 8.2, -38], 52);
   }
-  // SHOT 12 (03:12-03:25): Liftoff arc + dynamic parallel chase offset
+  // SHOT 12 (03:12-03:18): Wide liftoff arc + dynamic parallel chase offset up to exact f6000 impact
   if (f < S12A_END) {
     const agni = evalAgni5Flight(f);
     const t = (f - S11_END) / Math.max(1, S12A_END - S11_END - 1);
-    return finish(12, [lerp(11.0, 7.5, t), lerp(3.2, 6.8, t), lerp(-24, -29, t)], agni.pos, 48);
+    return finish(12, [lerp(21.0, 18.0, t), lerp(11.5, 14.5, t), lerp(-20, -24, t)], agni.pos, 52);
   }
   if (f < S12_END) {
     const agni = evalAgni5Flight(f);
     return finish(
       12,
-      [agni.pos[0] + 8.5, Math.max(3.5, agni.pos[1] - 2.5), agni.pos[2] - 11.0],
+      [agni.pos[0] + 12.5, Math.max(6.0, agni.pos[1] - 2.0), agni.pos[2] - 15.0],
       [agni.pos[0] + agni.forward[0] * 4.5, agni.pos[1] + agni.forward[1] * 4.5, agni.pos[2] + agni.forward[2] * 4.5],
       52
     );
   }
-  // SHOT 13 (03:25-03:35): Steep dive & crisp orange-white fireball depot detonation whip-pullback
+  // SHOT 13 (03:18-03:35): Steep dive -> EXACT 03:20 (f6000) 3-layer detonation dome -> sweeping pullback!
   if (f < S13_IMPACT) {
     const agni = evalAgni5Flight(f);
     return finish(
       13,
-      [agni.pos[0] - agni.forward[0] * 14.0 + 4.0, agni.pos[1] - agni.forward[1] * 10.0 + 4.5, agni.pos[2] - agni.forward[2] * 14.0],
-      [ENEMY_DEPOT_POS.x, ENEMY_DEPOT_POS.y + 1.0, ENEMY_DEPOT_POS.z],
+      [agni.pos[0] - agni.forward[0] * 16.0 + 6.0, agni.pos[1] - agni.forward[1] * 10.0 + 5.5, agni.pos[2] - agni.forward[2] * 16.0],
+      [ENEMY_DEPOT_POS.x, ENEMY_DEPOT_POS.y + 1.5, ENEMY_DEPOT_POS.z],
       54
     );
   }
   if (f < S13_END) {
     const t = easeOutCubic((f - S13_IMPACT) / Math.max(1, S13_END - S13_IMPACT - 1));
-    return finish(13, [lerp(12, 24, t), lerp(18, 30, t), lerp(32, 18, t)], [4, 5, 68], 56);
+    return finish(13, [lerp(12, 34, t), lerp(19, 34, t), lerp(30, 10, t)], [4, 7, 68], 56);
   }
   // SHOT 14 (03:35-03:55): Sweeping 33m night swarm tilt showing B-2 bombers & fighters
   if (f < S14_END) {
@@ -382,8 +394,6 @@ export const DAY13_SUBTITLES: readonly Day13SubtitleItem[] = [
   { startFrame: S14_END, endFrame: S15_END, text: "S-400 & IRAN HEAVY PRESSURE UNDER FIRE!", emphasis: "alert" },
   { startFrame: S15_END, endFrame: S16_END, text: "KALI-5000: DIRECTED-ENERGY LASER WEAPON! ⚡", emphasis: "hero" },
   { startFrame: S16_END, endFrame: S17_END, text: "33,200+ / 40,000 — AB FAISLA TUMHARE HAATH MEIN!", emphasis: "gold" },
-  { startFrame: S17_END, endFrame: S18_END - SF(140), text: "ABHI FOLLOW KARO · SHARE · COMMENT JAI HIND!", emphasis: "hero" },
-  { startFrame: S18_END - SF(140), endFrame: S18_END, text: "BHARAT MATA KI JAI! JAI HIND! 🇮🇳", emphasis: "gold" },
 ];
 
 export function getActiveDay13Subtitle(frame: number): Day13SubtitleItem | null {
