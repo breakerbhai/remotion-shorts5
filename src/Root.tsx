@@ -26,6 +26,13 @@ import { Day10IndiaKiFauj, DAY10_INDIA_FRAMES, DAY10_INDIA_FPS, DAY10_INDIA_WIDT
 import { Day11IndiaKiFauj, DAY11_INDIA_FRAMES, DAY11_INDIA_FPS, DAY11_INDIA_WIDTH, DAY11_INDIA_HEIGHT } from "./videos/day11india/Day11IndiaKiFauj";
 import { Day12IndiaKiFauj, DAY12_INDIA_FRAMES, DAY12_INDIA_FPS, DAY12_INDIA_WIDTH, DAY12_INDIA_HEIGHT } from "./videos/day12india/Day12IndiaKiFauj";
 import { Day13MegaBattle, DAY13_MEGA_FRAMES, DAY13_MEGA_FPS, DAY13_MEGA_WIDTH, DAY13_MEGA_HEIGHT } from "./videos/day13mega/Day13MegaBattle";
+import {
+  NewYearLivePromo,
+  NEW_YEAR_PROMO_FRAMES,
+  NEW_YEAR_PROMO_FPS,
+  NEW_YEAR_PROMO_WIDTH,
+  NEW_YEAR_PROMO_HEIGHT,
+} from "./videos/newYearPromo/NewYearLivePromo";
 import { Day13KarkhanaShort, DAY13_FRAMES, DAY13_FPS } from "./videos/day13/Day13KarkhanaShort";
 import { Day14ViewsShort, DAY14_FRAMES, DAY14_FPS } from "./videos/day14/Day14ViewsShort";
 
@@ -239,6 +246,14 @@ export const RemotionRoot: React.FC = () => {
         fps={DAY13_MEGA_FPS}
         width={DAY13_MEGA_WIDTH}
         height={DAY13_MEGA_HEIGHT}
+      />
+      <Composition
+        id="NewYearLivePromo"
+        component={NewYearLivePromo}
+        durationInFrames={NEW_YEAR_PROMO_FRAMES}
+        fps={NEW_YEAR_PROMO_FPS}
+        width={NEW_YEAR_PROMO_WIDTH}
+        height={NEW_YEAR_PROMO_HEIGHT}
       />
       <Composition
         id="Day13KarkhanaShort"

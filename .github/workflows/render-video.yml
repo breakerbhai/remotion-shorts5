@@ -6,7 +6,7 @@ on:
       composition:
         description: "Remotion composition ID to render"
         required: true
-        default: "Day13MegaBattle"
+        default: "NewYearLivePromo"
         type: string
   push:
     paths:
@@ -47,7 +47,7 @@ jobs:
 
       - name: Render Chunk ${{ matrix.chunk }} (CPU / Swangle)
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day13MegaBattle' }}
+          COMP: ${{ github.event.inputs.composition || 'NewYearLivePromo' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
           TOTAL_CHUNKS: 10
         run: |
@@ -88,6 +88,10 @@ jobs:
               node ./node_modules/typescript/bin/tsc --noEmit
               npx esbuild src/videos/day8india/checks.ts --bundle --platform=node --outfile=out/day8-checks.cjs --log-level=error
               node out/day8-checks.cjs
+            fi
+          elif [ "$COMP" = "NewYearLivePromo" ]; then
+            if [ "$CHUNK_INDEX" = "0" ]; then
+              node ./node_modules/typescript/bin/tsc --noEmit
             fi
           elif [ "$COMP" = "Day13MegaBattle" ]; then
             node scripts/gen-day13-mega-audio.mjs
@@ -222,7 +226,7 @@ jobs:
 
       - name: Concatenate chunks & mux audio
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day13MegaBattle' }}
+          COMP: ${{ github.event.inputs.composition || 'NewYearLivePromo' }}
         run: |
           set -euo pipefail
           mkdir -p out
@@ -244,7 +248,13 @@ jobs:
 
           ffmpeg -y -v error -f concat -safe 0 -i out/chunks/filelist.txt -c copy out/video_only.mp4
 
-          if [ "$COMP" = "Day13MegaBattle" ]; then
+          if [ "$COMP" = "NewYearLivePromo" ]; then
+            VO_FILE="public/audio/new_year_live_promo_2027.mp3"
+            OUT_MP4="out/new_year_live_promo_2027.mp4"
+            ffmpeg -y -v error -i out/video_only.mp4 -i "$VO_FILE" \
+              -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart \
+              "$OUT_MP4"
+          elif [ "$COMP" = "Day13MegaBattle" ]; then
             node scripts/gen-day13-mega-audio.mjs
             VO_FILE="public/day13mega-audio.mp3"
             SFX_FILE="public/audio/day13_mega_battle_sfx.mp3"
@@ -421,6 +431,8 @@ jobs:
       - name: Upload final rendered video
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.event.inputs.composition == 'Day4IndiaKiFauj' && 'day4_india_ki_fauj' || (github.event.inputs.composition == 'Day5IndiaKiFauj' && 'day5_india_ki_fauj' || (github.event.inputs.composition == 'Day6IndiaKiFauj' && 'day6_india_ki_fauj' || (github.event.inputs.composition == 'Day7IndiaKiFauj' && 'day7_india_ki_fauj' || (github.event.inputs.composition == 'Day8IndiaKiFauj' && 'day8_india_ki_fauj' || (github.event.inputs.composition == 'Day9IndiaKiFauj' && 'day9_india_ki_fauj' || (github.event.inputs.composition == 'Day10IndiaKiFauj' && 'day10_india_ki_fauj' || (github.event.inputs.composition == 'Day11IndiaKiFauj' && 'day11_india_ki_fauj' || (github.event.inputs.composition == 'Day12IndiaKiFauj' && 'day12_india_ki_fauj' || 'day13_mega_battle')))))))) }}
-          path: out/*_india_ki_fauj.mp4
+          name: ${{ (github.event.inputs.composition == '' || github.event.inputs.composition == 'NewYearLivePromo') && 'new_year_live_promo_2027' || (github.event.inputs.composition == 'Day4IndiaKiFauj' && 'day4_india_ki_fauj' || (github.event.inputs.composition == 'Day5IndiaKiFauj' && 'day5_india_ki_fauj' || (github.event.inputs.composition == 'Day6IndiaKiFauj' && 'day6_india_ki_fauj' || (github.event.inputs.composition == 'Day7IndiaKiFauj' && 'day7_india_ki_fauj' || (github.event.inputs.composition == 'Day8IndiaKiFauj' && 'day8_india_ki_fauj' || (github.event.inputs.composition == 'Day9IndiaKiFauj' && 'day9_india_ki_fauj' || (github.event.inputs.composition == 'Day10IndiaKiFauj' && 'day10_india_ki_fauj' || (github.event.inputs.composition == 'Day11IndiaKiFauj' && 'day11_india_ki_fauj' || (github.event.inputs.composition == 'Day12IndiaKiFauj' && 'day12_india_ki_fauj' || 'day13_mega_battle'))))))))) }}
+          path: |
+            out/*_india_ki_fauj.mp4
+            out/new_year_live_promo_2027.mp4
           retention-days: 7
