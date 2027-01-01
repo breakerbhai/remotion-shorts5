@@ -42,13 +42,13 @@ function drawFlashbackBorder(g: CanvasRenderingContext2D, title: string, accent:
   g.setLineDash([28, 16]);
   g.strokeRect(24, 24, 1872, 1032);
   g.setLineDash([]);
-  rr(g, 64, 98, 360, 48, 10);
+  rr(g, 82, 134, 360, 48, 10);
   g.fillStyle = HP.panelBg; g.fill();
   g.strokeStyle = accent; g.lineWidth = 3; g.stroke();
   g.fillStyle = accent;
   g.font = "900 22px Arial, sans-serif";
   g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText(title, 244, 122);
+  g.fillText(title, 262, 158);
   g.restore();
 }
 
@@ -167,12 +167,12 @@ function renderSeq02(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCu
   drawWindStreaks(g, frame, 0.34);
   drawLanternGlow(g, 960, 620, 380, Math.sin(frame * 0.14));
 
-  // Clock stamp 12:00 AM
-  rr(g, 82, 102, 210, 44, 10);
+  // Clock stamp 12:00 AM (cleanly below top header bar!)
+  rr(g, 82, 138, 210, 44, 10);
   g.fillStyle = HP.panelBg; g.fill();
   g.strokeStyle = HP.accentCyan; g.lineWidth = 3; g.stroke();
   g.fillStyle = HP.accentCyan; g.font = "900 22px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText("12:00 AM", 187, 124);
+  g.fillText("12:00 AM", 187, 160);
 
   // Subtle distant rumble waveform from darkness on the right
   if (frame < 1300) {
@@ -208,11 +208,11 @@ function renderSeq02(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCu
 // ============================================================================
 function renderSeq03(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCue, rms: number, zoom: number) {
   const local = frame - 1620;
-  if (local < 220) {
+  if (local < 180) {
     // Flashback A: Empty plastic drum rolling near fence
     drawSkyAndBorderBase(g, "night_indigo", frame, zoom);
     drawFlashbackBorder(g, "FLASHBACK A • DRUM", HP.accentAmber);
-    const dx = 640 + (local / 220) * 520;
+    const dx = 640 + (local / 180) * 520;
     const dy = 740 + Math.sin(local * 0.14) * 8;
     g.save(); g.translate(dx, dy); g.rotate(local * 0.06);
     g.fillStyle = "#2b6cb0"; g.strokeStyle = INK; g.lineWidth = 8;
@@ -221,7 +221,7 @@ function renderSeq03(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCu
     for (const ry of [-44, 0, 44]) { g.beginPath(); g.moveTo(-62, ry); g.lineTo(62, ry); g.stroke(); }
     g.restore();
     drawWindStreaks(g, frame, 0.48);
-  } else if (local < 440) {
+  } else if (local < 330) {
     // Flashback B: V-flock of birds appearing on radar
     drawSkyAndBorderBase(g, "night_indigo", frame, zoom);
     drawFlashbackBorder(g, "FLASHBACK B • BIRDS", HP.accentCyan);
@@ -230,7 +230,7 @@ function renderSeq03(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCu
     g.beginPath(); g.arc(0, 0, 230, 0, Math.PI * 2); g.fill(); g.stroke();
     g.strokeStyle = "rgba(34,211,238,0.45)"; g.lineWidth = 3;
     for (const r of [80, 155]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
-    const shift = ((local - 220) * 2.2) - 240;
+    const shift = ((local - 180) * 2.5) - 240;
     g.strokeStyle = WHITE; g.lineWidth = 6; g.lineCap = "round";
     for (let i = 0; i < 7; i++) {
       const bx = shift + Math.abs(i - 3) * -28;
@@ -238,8 +238,8 @@ function renderSeq03(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCu
       g.beginPath(); g.moveTo(bx - 18, by - 10); g.lineTo(bx, by + 6); g.lineTo(bx + 18, by - 10); g.stroke();
     }
     g.restore();
-  } else if (local < 620) {
-    // Flashback C: Broken loudspeaker shouting SAAVDHAN!
+  } else if (local < 480) {
+    // Flashback C: Broken loudspeaker shouting SAAVDHAN! (cuts to Murga right at f2100!)
     drawSkyAndBorderBase(g, "night_indigo", frame, zoom);
     drawFlashbackBorder(g, "FLASHBACK C • SPEAKER", HP.accentAlert);
     g.save(); g.translate(820, 460);
@@ -397,31 +397,31 @@ function renderSeq07(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCu
   drawSkyAndBorderBase(g, "daytime", frame, zoom);
   g.fillStyle = "rgba(11, 16, 26, 0.56)"; g.fillRect(0, 0, 1920, 1080);
 
-  // Clean 3-panel investigation evidence board
+  // Clean 3-panel investigation evidence board (lifted clear of Gopal's beret!)
   g.fillStyle = "#3a2e25"; g.strokeStyle = INK; g.lineWidth = 10;
-  rr(g, 210, 145, 1500, 560, 22); g.fill(); g.stroke();
+  rr(g, 210, 118, 1500, 430, 22); g.fill(); g.stroke();
   const cards = [
-    { x: 300, y: 240, title: "1. REFLECTOR", sub: "Darkness Flash", col: HP.accentCyan },
-    { x: 770, y: 220, title: "2. DRONE DROP", sub: "Sector Bushes", col: HP.accentAmber },
-    { x: 1240, y: 245, title: "3. LOGBOOK", sub: "Route Changed", col: HP.accentAlert },
+    { x: 300, y: 194, title: "1. REFLECTOR", sub: "Darkness Flash", col: HP.accentCyan },
+    { x: 770, y: 178, title: "2. DRONE DROP", sub: "Sector Bushes", col: HP.accentAmber },
+    { x: 1240, y: 196, title: "3. LOGBOOK", sub: "Route Changed", col: HP.accentAlert },
   ];
   // Red connecting string
   const lineProg = Math.min(1, (frame - 4890) / 180);
   g.strokeStyle = HP.accentAlert; g.lineWidth = 6; g.setLineDash([18, 12]);
   g.beginPath();
-  g.moveTo(490, 385);
-  if (lineProg > 0.25) g.lineTo(960, 365);
-  if (lineProg > 0.65) g.lineTo(1430, 390);
+  g.moveTo(490, 325);
+  if (lineProg > 0.25) g.lineTo(960, 308);
+  if (lineProg > 0.65) g.lineTo(1430, 328);
   g.stroke(); g.setLineDash([]);
 
   for (const c of cards) {
     g.fillStyle = al.logbookPage; g.strokeStyle = c.col; g.lineWidth = 6;
-    rr(g, c.x, c.y, 380, 280, 14); g.fill(); g.stroke();
+    rr(g, c.x, c.y, 380, 250, 14); g.fill(); g.stroke();
     g.fillStyle = c.col; g.beginPath(); g.arc(c.x + 190, c.y + 18, 14, 0, Math.PI * 2); g.fill();
     g.fillStyle = INK; g.font = "900 32px Arial, sans-serif"; g.textAlign = "center";
-    g.fillText(c.title, c.x + 190, c.y + 128);
+    g.fillText(c.title, c.x + 190, c.y + 114);
     g.fillStyle = "#475569"; g.font = "700 24px Arial, sans-serif";
-    g.fillText(c.sub, c.x + 190, c.y + 178);
+    g.fillText(c.sub, c.x + 190, c.y + 162);
   }
 
   drawHavildarGopal(g, { x: 760, y: 1030, scale: 1.06, zoom, frame, speaking: dlg.speaker === "gopal", rms, emotion: "calm" });
@@ -491,7 +491,7 @@ function renderSeq10(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCu
   const local = frame - 7320;
   drawSkyAndBorderBase(g, "night_indigo", frame, zoom);
 
-  if (local < 220) {
+  if (local < 180) {
     // Open empty wrought-iron gate + Chacha raising brass lantern
     drawLanternGlow(g, 640, 620, 380, Math.sin(frame * 0.08));
     g.strokeStyle = gt.ironDark; g.lineWidth = 14;
@@ -500,7 +500,7 @@ function renderSeq10(g: CanvasRenderingContext2D, frame: number, dlg: DialogueCu
     drawChachaHaru(g, { x: 520, y: 954, scale: 0.94, zoom, frame, speaking: false, rms, prop: "lantern" });
     drawMunna(g, { x: 1380, y: 954, scale: 0.94, zoom, flipX: true, frame, speaking: false, rms, emotion: "suspicious" });
     drawHavildarGopal(g, { x: 960, y: 960, scale: 1.06, zoom, frame, speaking: false, rms, emotion: "calm" });
-  } else if (local < 440) {
+  } else if (local < 330) {
     // Low-angle ground-level extreme close-up: TWO fresh footprints in damp soil!
     const soil = g.createLinearGradient(0, 0, 0, 1080);
     soil.addColorStop(0, "#1d1a18"); soil.addColorStop(0.5, "#362b23"); soil.addColorStop(1, "#2a201a");
