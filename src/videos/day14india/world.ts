@@ -6,6 +6,15 @@ import { useThree } from "@react-three/fiber";
 import { useCurrentFrame } from "remotion";
 import * as THREE from "three";
 import {
+  CHARACTER_REGISTRY,
+  ENV_REGISTRY,
+  FACTION_SOLDIER_REGISTRY,
+  PAK_SECTOR_COLORS,
+  PROP_REGISTRY,
+  SKY_PRESETS,
+  STYLE_LOCK,
+} from "../../kit/gopal_border/MASTER_ASSETS";
+import {
   createB2Bomber,
   createBattlefield,
   createIndianTank,
@@ -66,11 +75,9 @@ function makeSkyDomeTexture(): THREE.CanvasTexture {
   c.height = 512;
   const ctx = c.getContext("2d")!;
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0.0, "#101828");
-  g.addColorStop(0.38, "#293548");
-  g.addColorStop(0.68, "#584842");
-  g.addColorStop(0.86, "#8c5d3f");
-  g.addColorStop(1.0, "#2b221e");
+  for (const s of SKY_PRESETS.night_indigo.stops) {
+    g.addColorStop(s.pos, s.color);
+  }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 1024, 512);
   const t = new THREE.CanvasTexture(c);
@@ -89,7 +96,7 @@ function applyScorchTint(root: THREE.Object3D, scorched: boolean): void {
     if (scorched) {
       const c = new THREE.Color(obj.userData.__origColor as number);
       c.multiplyScalar(0.58);
-      c.lerp(new THREE.Color("#3b2f26"), 0.42);
+      c.lerp(new THREE.Color(STYLE_LOCK.fxPalette.scorchBlend), 0.42);
       mat.color.copy(c);
     } else {
       mat.color.setHex(obj.userData.__origColor as number);
@@ -100,9 +107,9 @@ function applyScorchTint(root: THREE.Object3D, scorched: boolean): void {
 function createSectorShelter(colorHex: string, accentHex: string): THREE.Group {
   const g = new THREE.Group();
   const baseMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.78, metalness: 0.18 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: "#3d463e", roughness: 0.65, metalness: 0.35 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: PROP_REGISTRY.launch_bay_pad.shelterRoof, roughness: 0.65, metalness: 0.35 });
   const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.45, metalness: 0.28 });
-  const ink = new THREE.LineBasicMaterial({ color: "#0b0a0c" });
+  const ink = new THREE.LineBasicMaterial({ color: STYLE_LOCK.inkColor });
 
   const wallGeo = new THREE.BoxGeometry(5.6, 1.35, 3.6);
   const wall = new THREE.Mesh(wallGeo, baseMat);
@@ -132,11 +139,12 @@ function createSectorShelter(colorHex: string, accentHex: string): THREE.Group {
 }
 
 function createMilitaryWatchtower(): THREE.Group {
+  const wt = ENV_REGISTRY.watchtower_and_flags;
   const g = new THREE.Group();
-  const steelMat = new THREE.MeshStandardMaterial({ color: "#4d5549", roughness: 0.62, metalness: 0.45 });
-  const deckMat = new THREE.MeshStandardMaterial({ color: "#6c5a40", roughness: 0.85, metalness: 0.08 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: "#3d472b", roughness: 0.58, metalness: 0.38 });
-  const bagMat = new THREE.MeshStandardMaterial({ color: "#8a7954", roughness: 0.9, metalness: 0.04 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: wt.steelColor, roughness: 0.62, metalness: 0.45 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: wt.deckWood, roughness: 0.85, metalness: 0.08 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: wt.roofOlive, roughness: 0.58, metalness: 0.38 });
+  const bagMat = new THREE.MeshStandardMaterial({ color: wt.parapetBag, roughness: 0.9, metalness: 0.04 });
 
   const legGeo = new THREE.CylinderGeometry(0.13, 0.16, 7.6, 8);
   for (const [cx, cz] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]] as const) {
@@ -158,8 +166,9 @@ function createMilitaryWatchtower(): THREE.Group {
 }
 
 function createRadarDishMast(): { group: THREE.Group; dish: THREE.Group; alertMat: THREE.MeshBasicMaterial } {
+  const rCfg = PROP_REGISTRY.radar_dish;
   const group = new THREE.Group();
-  const mastMat = new THREE.MeshStandardMaterial({ color: "#3d4654", metalness: 0.65, roughness: 0.42 });
+  const mastMat = new THREE.MeshStandardMaterial({ color: rCfg.mastColor, metalness: 0.65, roughness: 0.42 });
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.46, 9.5, 10), mastMat);
   mast.position.y = 4.75;
   const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, 1.2, 8), mastMat);
@@ -170,7 +179,7 @@ function createRadarDishMast(): { group: THREE.Group; dish: THREE.Group; alertMa
   dish.position.set(0, 9.8, 0);
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(2.6, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.46), mastMat);
   bowl.rotation.x = Math.PI * 0.58;
-  const alertMat = new THREE.MeshBasicMaterial({ color: "#ef4444" });
+  const alertMat = new THREE.MeshBasicMaterial({ color: rCfg.alertBlip });
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 12), alertMat);
   beacon.position.set(0, 1.5, 0.6);
   dish.add(bowl, beacon);
@@ -182,18 +191,19 @@ function createDay14World(scene: THREE.Scene) {
   const root = new THREE.Group();
   scene.add(root);
 
-  // Atmosphere & lighting (ash-tinted horizon + cool sky rim + warm fire bounce)
-  scene.background = new THREE.Color("#2a3444");
-  scene.fog = new THREE.FogExp2("#3b3533", 0.0052);
+  // Atmosphere & lighting from MASTER_ASSETS SKY_PRESETS.night_indigo
+  const sky = SKY_PRESETS.night_indigo;
+  scene.background = new THREE.Color(sky.background);
+  scene.fog = new THREE.FogExp2(sky.fogColor, sky.fogDensity);
 
-  const hemi = new THREE.HemisphereLight("#b7cee8", "#5c4a38", 0.92);
-  const sun = new THREE.DirectionalLight("#ffd9a8", 1.55);
+  const hemi = new THREE.HemisphereLight(sky.hemiSky, sky.hemiGround, 0.92);
+  const sun = new THREE.DirectionalLight(sky.sunLight, 1.55);
   sun.position.set(-45, 62, 48);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  const rim = new THREE.DirectionalLight("#7aaeff", 0.72);
+  const rim = new THREE.DirectionalLight(sky.rimLight, 0.72);
   rim.position.set(38, 34, -68);
-  const sectorFireLight = new THREE.PointLight("#ff6e24", 0.0, 90, 1.3);
+  const sectorFireLight = new THREE.PointLight(sky.fireBounce, 0.0, 90, 1.3);
   sectorFireLight.position.set(12, 8, -46);
   root.add(hemi, sun, rim, sectorFireLight);
 
@@ -221,7 +231,7 @@ function createDay14World(scene: THREE.Scene) {
   // Extended flat horizon plane so camera orbits never reveal edge gaps
   const extGeo = new THREE.CircleGeometry(240, 48);
   extGeo.rotateX(-Math.PI / 2);
-  const extMat = new THREE.MeshStandardMaterial({ color: "#5e5340", roughness: 0.96, metalness: 0.02 });
+  const extMat = new THREE.MeshStandardMaterial({ color: STYLE_LOCK.fxPalette.groundHorizonFill, roughness: 0.96, metalness: 0.02 });
   const extGround = new THREE.Mesh(extGeo, extMat);
   extGround.position.y = -0.18;
   root.add(extGround);
@@ -244,7 +254,7 @@ function createDay14World(scene: THREE.Scene) {
       position: [px, gy, pz],
       rotationY: 0.72,
       scale: 0.92,
-      camoColors: ["#424B34", "#2F3625", "#6E7754"],
+      camoColors: [...FACTION_SOLDIER_REGISTRY.rus.tankCamo] as [string, string, string],
       unitNumber: `RU-0${i + 1}`,
       showTiranga: false,
       inkOutlines: true,
@@ -257,9 +267,9 @@ function createDay14World(scene: THREE.Scene) {
     const rail = new THREE.Group();
     rail.position.set(px + 2.0, gy, pz - 4.2);
     rail.rotation.y = 0.78;
-    const sled = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 4.6), new THREE.MeshStandardMaterial({ color: "#343b2d", roughness: 0.65, metalness: 0.45 }));
+    const sled = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 4.6), new THREE.MeshStandardMaterial({ color: PROP_REGISTRY.launch_rail.sledColor, roughness: 0.65, metalness: 0.45 }));
     sled.position.y = 0.5;
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 4.8, 12), new THREE.MeshStandardMaterial({ color: "#4e5940", roughness: 0.52, metalness: 0.55 }));
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 4.8, 12), new THREE.MeshStandardMaterial({ color: PROP_REGISTRY.launch_rail.tubeColor, roughness: 0.52, metalness: 0.55 }));
     tube.rotation.x = -0.78;
     tube.position.set(0, 2.5, 0.4);
     rail.add(sled, tube);
@@ -278,7 +288,7 @@ function createDay14World(scene: THREE.Scene) {
       position: [cfg.pos[0], gy, cfg.pos[2]],
       rotationY: cfg.yaw,
       scale: 0.94,
-      camoColors: isPak ? ["#4A5344", "#353C31", "#5C6555"] : ["#5A6356", "#41493E", "#747D6E"],
+      camoColors: (isPak ? [...PAK_SECTOR_COLORS.tankCamo] : [...FACTION_SOLDIER_REGISTRY.chn.tankCamo]) as [string, string, string],
       unitNumber: cfg.unitNumber,
       showTiranga: false,
       inkOutlines: true,
@@ -295,12 +305,12 @@ function createDay14World(scene: THREE.Scene) {
   });
 
   const structures: { id: string; group: THREE.Group; hitFrame: number }[] = [];
-  const pakBunker = createSectorShelter("#5a6453", "#0E6B38");
+  const pakBunker = createSectorShelter(PAK_SECTOR_COLORS.shelterBase, PAK_SECTOR_COLORS.shelterAccent);
   pakBunker.position.set(PAK_SECTOR_CENTER[0] - 4, getBattlefieldGroundHeight(PAK_SECTOR_CENTER[0] - 4, PAK_SECTOR_CENTER[2] - 12), PAK_SECTOR_CENTER[2] - 12);
   root.add(pakBunker);
   structures.push({ id: "pak_bunker_0", group: pakBunker, hitFrame: 142 });
 
-  const chnHq = createSectorShelter("#656e60", "#dc2626");
+  const chnHq = createSectorShelter(FACTION_SOLDIER_REGISTRY.chn.shelterBase, FACTION_SOLDIER_REGISTRY.chn.shelterAccent);
   chnHq.position.set(CHINA_SECTOR_CENTER[0] - 2, getBattlefieldGroundHeight(CHINA_SECTOR_CENTER[0] - 2, CHINA_SECTOR_CENTER[2] - 12), CHINA_SECTOR_CENTER[2] - 12);
   root.add(chnHq);
   structures.push({ id: "chn_hq_0", group: chnHq, hitFrame: 158 });
@@ -322,7 +332,7 @@ function createDay14World(scene: THREE.Scene) {
   const salvos = IMPACT_LEDGER.map((imp) => {
     const m = createMissile({ scale: 1.55, isFiring: true, plumeIntensity: 1.35 });
     const ringGeo = new THREE.TorusGeometry(0.65, 0.08, 8, 22);
-    const ringMat = new THREE.MeshBasicMaterial({ color: "#e5eef7", transparent: true, opacity: 0.65, depthWrite: false });
+    const ringMat = new THREE.MeshBasicMaterial({ color: STYLE_LOCK.fxPalette.condensationRing, transparent: true, opacity: 0.65, depthWrite: false });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     const glowMat = new THREE.SpriteMaterial({ map: fxTex.fire, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
     const glow = new THREE.Sprite(glowMat);
@@ -349,13 +359,13 @@ function createDay14World(scene: THREE.Scene) {
 
   const bayPad = new THREE.Mesh(
     new THREE.CylinderGeometry(11.5, 12.6, 0.5, 16),
-    new THREE.MeshStandardMaterial({ color: "#323a46", roughness: 0.65, metalness: 0.52 })
+    new THREE.MeshStandardMaterial({ color: PROP_REGISTRY.launch_bay_pad.padColor, roughness: 0.65, metalness: 0.52 })
   );
   bayPad.position.set(KALI_BAY_POS[0], 0.22, KALI_BAY_POS[2]);
   root.add(bayPad);
 
   // Volumetric bay light cones framing Kaali-5000 cleanly (never blocking sightlines!)
-  const volMat = new THREE.MeshBasicMaterial({ color: "#7deaff", transparent: true, opacity: 0.085, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const volMat = new THREE.MeshBasicMaterial({ color: PROP_REGISTRY.launch_bay_pad.beamVolumetric, transparent: true, opacity: 0.085, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   for (const sx of [-7.5, 7.5]) {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(4.2, 16, 18, 1, true), volMat);
     cone.position.set(sx, 8.0, KALI_BAY_POS[2] + 2);
@@ -369,7 +379,7 @@ function createDay14World(scene: THREE.Scene) {
 
   // Aperture containment lock ring anchored 100% FLUSH to Kaali-5000 barrel!
   const arcGeo = new THREE.TorusGeometry(0.76, 0.055, 10, 36);
-  const arcMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending });
+  const arcMat = new THREE.MeshBasicMaterial({ color: STYLE_LOCK.fxPalette.arcBlue, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending });
   const arcRing = new THREE.Mesh(arcGeo, arcMat);
   arcRing.position.set(...KALI_EMITTER_WORLD);
   arcRing.rotation.order = "YXZ";
@@ -393,9 +403,9 @@ function createDay14World(scene: THREE.Scene) {
     mouth: "closed",
     username: "@indiakifauj",
     glowIntensity: 0.9,
-    glowColor: "#FFD700",
+    glowColor: STYLE_LOCK.hudPalette.accentGold,
     position: [HERO_POS[0], 0, HERO_POS[2]],
-    scale: 1.48,
+    scale: CHARACTER_REGISTRY.havildar_gopal.proportions.scaleInWorld,
   });
   root.add(hero.group);
 
@@ -417,7 +427,7 @@ function createDay14World(scene: THREE.Scene) {
       brow: "proud",
       username: uname,
       glowIntensity: 0.35,
-      glowColor: "#22D3EE",
+      glowColor: STYLE_LOCK.hudPalette.accentCyan,
       position: [fx, 0, fz],
       scale: 1.25,
     });
@@ -457,7 +467,7 @@ function createDay14World(scene: THREE.Scene) {
 
       // Border radar sweeps continuously and flashes crimson during Chunk 05
       borderRadar.dish.rotation.y = frame * 0.065;
-      borderRadar.alertMat.color.set(frame >= CHUNKS.C5_START && frame < CHUNKS.C6_START ? (frame % 12 < 6 ? "#ff2222" : "#7f1d1d") : "#ef4444");
+      borderRadar.alertMat.color.set(frame >= CHUNKS.C5_START && frame < CHUNKS.C6_START ? (frame % 12 < 6 ? PROP_REGISTRY.radar_dish.alertFlash : PROP_REGISTRY.radar_dish.alertDim) : PROP_REGISTRY.radar_dish.alertBlip);
       chnRadar.dish.rotation.y = frame < 194 ? frame * 0.045 : 0.85;
 
       // Russian launch recoil micro-jitter in Chunk 01
@@ -518,7 +528,7 @@ function createDay14World(scene: THREE.Scene) {
       if (arcRing.visible) {
         arcRing.rotation.set(KALI_BARREL_PITCH, KALI_HEAD_YAW, frame * 0.08);
         arcRing.scale.setScalar(0.98 + 0.08 * Math.sin(frame * 0.35));
-        arcMat.color.set(frame >= CHUNKS.C7_START && frame < CHUNKS.C8_START ? (frame % 10 < 5 ? "#ef4444" : "#facc15") : "#38bdf8");
+        arcMat.color.set(frame >= CHUNKS.C7_START && frame < CHUNKS.C8_START ? (frame % 10 < 5 ? PROP_REGISTRY.radar_dish.alertBlip : STYLE_LOCK.hudPalette.accentAmber) : STYLE_LOCK.fxPalette.arcBlue);
       }
 
       // Hero & jawans face camera cleanly with live VO lip-sync & salute in Chunk 10!
@@ -533,7 +543,7 @@ function createDay14World(scene: THREE.Scene) {
         fps: 30,
         username: "@indiakifauj",
         glowIntensity: isSalute ? 1.0 : 0.8,
-        glowColor: "#FFD700",
+        glowColor: STYLE_LOCK.hudPalette.accentGold,
       });
       hero.group.lookAt(camPos[0], 0, camPos[2]);
 
@@ -549,7 +559,7 @@ function createDay14World(scene: THREE.Scene) {
           windPhase: frame * 0.08 + idx,
           username: j.uname,
           glowIntensity: 0.35,
-          glowColor: "#22D3EE",
+          glowColor: STYLE_LOCK.hudPalette.accentCyan,
         });
         j.h.group.lookAt(camPos[0], 0, camPos[2]);
       });

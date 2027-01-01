@@ -10,6 +10,7 @@ import {
   DAY14_INDIA_WIDTH,
   day14Camera,
 } from "./timeline";
+import { SKY_PRESETS } from "../../kit/gopal_border/MASTER_ASSETS";
 import { Day14World } from "./world";
 import { Day14Overlays } from "./Overlays";
 
@@ -39,7 +40,7 @@ export const Day14IndiaKiFauj: React.FC = () => {
   );
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#2a3444" }}>
+    <AbsoluteFill style={{ backgroundColor: SKY_PRESETS.night_indigo.background }}>
       <ThreeCanvas
         width={DAY14_INDIA_WIDTH}
         height={DAY14_INDIA_HEIGHT}

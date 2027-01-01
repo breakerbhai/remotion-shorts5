@@ -3,8 +3,12 @@
 // Every particle uses spherical, teardrop/cone streak, thin circular ash flake, or soft radial sprite textures.
 
 import * as THREE from "three";
+import { STYLE_LOCK } from "../../kit/gopal_border/MASTER_ASSETS";
 import { getBattlefieldGroundHeight } from "../../kit/military";
 import type { ImpactEvent } from "./timeline";
+
+const FX = STYLE_LOCK.fxPalette;
+const HP = STYLE_LOCK.hudPalette;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -235,13 +239,13 @@ export function createPersistentBlastSystem(
 
   const rimGeo = new THREE.TorusGeometry(1.0, 0.2, 8, 24);
   rimGeo.rotateX(Math.PI / 2);
-  const rimMat = new THREE.MeshStandardMaterial({ color: "#4a3c30", roughness: 0.96, metalness: 0.04 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: FX.craterBerm, roughness: 0.96, metalness: 0.04 });
 
   const shockGeo = new THREE.TorusGeometry(1.0, 0.08, 8, 42);
   shockGeo.rotateX(Math.PI / 2);
 
   const coalGeo = new THREE.SphereGeometry(0.12, 8, 8);
-  const coalMat = new THREE.MeshBasicMaterial({ color: "#ff5a14", transparent: true, opacity: 0.85 });
+  const coalMat = new THREE.MeshBasicMaterial({ color: FX.coalGlow, transparent: true, opacity: 0.85 });
 
   const planeGeo = new THREE.PlaneGeometry(1, 1);
 
@@ -307,7 +311,7 @@ export function createPersistentBlastSystem(
 
     // Stage 1: Supersonic shockwave ring
     const shockMat = new THREE.MeshBasicMaterial({
-      color: "#e6edf5",
+      color: FX.shockwaveLight,
       transparent: true,
       opacity: 0.0,
       depthWrite: false,
@@ -319,7 +323,7 @@ export function createPersistentBlastSystem(
     // Stage 1: Ground-hugging dust skirt
     const skirtMat = new THREE.MeshBasicMaterial({
       map: tex.smoke,
-      color: "#c8b594",
+      color: FX.dustSkirt,
       transparent: true,
       opacity: 0.0,
       depthWrite: false,
@@ -389,9 +393,9 @@ export function createPersistentBlastSystem(
   });
 
   const dummy = new THREE.Object3D();
-  const cHot = new THREE.Color("#fff3c4");
-  const cMid = new THREE.Color("#ff7b1a");
-  const cCool = new THREE.Color("#c82e08");
+  const cHot = new THREE.Color(FX.emberHot);
+  const cMid = new THREE.Color(FX.emberMid);
+  const cCool = new THREE.Color(FX.emberCool);
   const cTmp = new THREE.Color();
 
   return {
@@ -576,9 +580,9 @@ export function createDriftingAshField(count = 260): {
   group.add(mesh);
 
   const dummy = new THREE.Object3D();
-  const cAsh = new THREE.Color("#9ca3af");
-  const cEmber = new THREE.Color("#ff8c2e");
-  const cMote = new THREE.Color("#7deaff");
+  const cAsh = new THREE.Color(FX.ashFlake);
+  const cEmber = new THREE.Color(FX.emberGlow);
+  const cMote = new THREE.Color(FX.moteCyan);
 
   return {
     group,
@@ -643,8 +647,8 @@ export function createLaserDischargeFX(
   const makeBeam = () => {
     const coreGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.0, 12);
     const haloGeo = new THREE.CylinderGeometry(0.48, 0.72, 1.0, 12);
-    const coreMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false });
-    const haloMat = new THREE.MeshBasicMaterial({ color: "#00f2ff", transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false });
+    const coreMat = new THREE.MeshBasicMaterial({ color: HP.accentWhite, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false });
+    const haloMat = new THREE.MeshBasicMaterial({ color: HP.accentLaser, transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false });
     const holder = new THREE.Group();
     holder.add(new THREE.Mesh(haloGeo, haloMat), new THREE.Mesh(coreGeo, coreMat));
     group.add(holder);
@@ -672,7 +676,7 @@ export function createLaserDischargeFX(
   // Hit spark scatter cones at exact vaporization coords (zero cubes!)
   const sparkGeo = new THREE.ConeGeometry(0.06, 0.72, 6);
   sparkGeo.rotateX(Math.PI / 2);
-  const sparkMat = new THREE.MeshBasicMaterial({ color: "#67e8f9", transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const sparkMat = new THREE.MeshBasicMaterial({ color: HP.accentBeamFlash, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
   const hitSparks = new THREE.InstancedMesh(sparkGeo, sparkMat, 64);
   hitSparks.frustumCulled = false;
   group.add(hitSparks);

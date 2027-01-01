@@ -1,10 +1,12 @@
 // DAY 14 INDIA KI FAUJ — EXACT 43.0s TIMELINE (1290 FRAMES @ 30fps, 10 CHUNKS x 129f)
 // Shared deterministic persistent impact ledger + multi-axis continuous camera curves + synced captions.
 
+import { STYLE_LOCK } from "../../kit/gopal_border/MASTER_ASSETS";
+
 export const DAY14_INDIA_FPS = 30;
 export const DAY14_INDIA_FRAMES = 1290;
-export const DAY14_INDIA_WIDTH = 1080;
-export const DAY14_INDIA_HEIGHT = 1920;
+export const DAY14_INDIA_WIDTH = STYLE_LOCK.safeZones.canvas9x16.width;
+export const DAY14_INDIA_HEIGHT = STYLE_LOCK.safeZones.canvas9x16.height;
 
 export const CHUNK_LEN = 129; // 4.3s exact per chunk
 
@@ -154,16 +156,16 @@ export interface CaptionCue {
 }
 
 export const DAY14_CAPTIONS: readonly CaptionCue[] = [
-  { start: 0,    end: 129,  text: "ALERT! Russia ne Pakistan aur China par hamla shuru kar diya!", accent: "#EF4444" },
-  { start: 129,  end: 258,  text: "Tabadtod missiles aur bombs gir rahe hain!", accent: "#F97316" },
-  { start: 258,  end: 387,  text: "China ki halat bilkul bigad chuki hai!", accent: "#FACC15" },
-  { start: 387,  end: 516,  text: "Ab USA bhi apna B-2 Bomber lekar maidan mein utar aaya!", accent: "#60A5FA" },
-  { start: 516,  end: 645,  text: "Border par har radar LAAL ho chuka hai!", accent: "#EF4444" },
-  { start: 645,  end: 774,  text: "Kaali 5000 launch bay mein set ho gaya hai!", accent: "#22D3EE" },
-  { start: 774,  end: 903,  text: "...bas abhi iske upar LOCK laga hai!", accent: "#FACC15" },
-  { start: 903,  end: 1032, text: "Sirf 3,200 naye followers aur chahiye!", accent: "#FF9933" },
-  { start: 1032, end: 1161, text: "Lock tutega toh B-2 kya, har missile raakh ban jayega!", accent: "#22D3EE" },
-  { start: 1161, end: 1290, text: "Apna naam aur JAI HIND likh kar duty report karo!", accent: "#22C55E" },
+  { start: 0,    end: 129,  text: "ALERT! Russia ne Pakistan aur China par hamla shuru kar diya!", accent: STYLE_LOCK.hudPalette.accentAlert },
+  { start: 129,  end: 258,  text: "Tabadtod missiles aur bombs gir rahe hain!", accent: STYLE_LOCK.hudPalette.accentOrange },
+  { start: 258,  end: 387,  text: "China ki halat bilkul bigad chuki hai!", accent: STYLE_LOCK.hudPalette.accentAmber },
+  { start: 387,  end: 516,  text: "Ab USA bhi apna B-2 Bomber lekar maidan mein utar aaya!", accent: STYLE_LOCK.hudPalette.accentBlue },
+  { start: 516,  end: 645,  text: "Border par har radar LAAL ho chuka hai!", accent: STYLE_LOCK.hudPalette.accentAlert },
+  { start: 645,  end: 774,  text: "Kaali 5000 launch bay mein set ho gaya hai!", accent: STYLE_LOCK.hudPalette.accentCyan },
+  { start: 774,  end: 903,  text: "...bas abhi iske upar LOCK laga hai!", accent: STYLE_LOCK.hudPalette.accentAmber },
+  { start: 903,  end: 1032, text: "Sirf 3,200 naye followers aur chahiye!", accent: STYLE_LOCK.hudPalette.accentSaffron },
+  { start: 1032, end: 1161, text: "Lock tutega toh B-2 kya, har missile raakh ban jayega!", accent: STYLE_LOCK.hudPalette.accentCyan },
+  { start: 1161, end: 1290, text: "Apna naam aur JAI HIND likh kar duty report karo!", accent: STYLE_LOCK.hudPalette.accentSuccess },
 ] as const;
 
 export function getActiveDay14Caption(frame: number): CaptionCue | null {

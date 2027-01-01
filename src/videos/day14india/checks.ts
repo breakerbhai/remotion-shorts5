@@ -3,6 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import * as THREE from "three";
 import {
+  assertMasterAssetsIntegrity,
+  CHARACTER_REGISTRY,
+  ENV_REGISTRY,
+  FACTION_SOLDIER_REGISTRY,
+  PROP_REGISTRY,
+  SKY_PRESETS,
+  STYLE_LOCK,
+} from "../../kit/gopal_border/MASTER_ASSETS";
+import {
   CHUNK_LEN,
   CHUNKS,
   DAY14_CAPTIONS,
@@ -92,18 +101,47 @@ for (const f of [1170, 1225, 1280]) {
   assert(Math.abs(headNdc.x) < 0.42 && headNdc.y > -0.35 && headNdc.y < 0.56, `Chunk 10 hero head clipping risk at f${f}: ${JSON.stringify(headNdc)}`);
 }
 
-// 5. ZERO URLs & ZERO BoxGeometry particles inside day14india/
+// 5. SINGLE SOURCE-OF-TRUTH MASTER ASSET LOCK ENFORCEMENT
+assertMasterAssetsIntegrity();
+assert(Object.keys(CHARACTER_REGISTRY).length === 4, "CHARACTER_REGISTRY must lock all 4 core characters");
+assert(Object.keys(FACTION_SOLDIER_REGISTRY).length === 5, "FACTION_SOLDIER_REGISTRY must lock CHN, USA, RUS, JPN, IRN");
+assert(Object.keys(PROP_REGISTRY).length >= 8, "PROP_REGISTRY must lock all required props & gadgets");
+assert(Object.keys(ENV_REGISTRY).length >= 6, "ENV_REGISTRY must lock all border environments");
+assert(Boolean(SKY_PRESETS.daytime && SKY_PRESETS.night_indigo), "SKY_PRESETS must lock daytime & night_indigo");
+assert(STYLE_LOCK.inkColor === "#0b0a0c", "STYLE_LOCK inkColor must be #0b0a0c");
+
 const dir = path.resolve("src/videos/day14india");
 const files = fs.readdirSync(dir).filter((f) => f.endsWith(".ts") || f.endsWith(".tsx"));
+const forbiddenInlineHexes = [
+  CHARACTER_REGISTRY.havildar_gopal.palette.headgear,
+  FACTION_SOLDIER_REGISTRY.chn.palette.base,
+  FACTION_SOLDIER_REGISTRY.usa.palette.base,
+  FACTION_SOLDIER_REGISTRY.rus.palette.base,
+  FACTION_SOLDIER_REGISTRY.jpn.palette.base,
+  FACTION_SOLDIER_REGISTRY.irn.palette.base,
+  CHARACTER_REGISTRY.commander_kasim.palette.uniformBase,
+  FACTION_SOLDIER_REGISTRY.rus.palette.headgearColor,
+  FACTION_SOLDIER_REGISTRY.chn.palette.camoA,
+  FACTION_SOLDIER_REGISTRY.chn.palette.camoB,
+  CHARACTER_REGISTRY.commander_kasim.palette.camoA,
+  CHARACTER_REGISTRY.commander_kasim.palette.camoB,
+];
 for (const file of files) {
   const src = fs.readFileSync(path.join(dir, file), "utf8");
   assert(!/https?:\/\//i.test(src), `Forbidden URL found in ${file}`);
   assert(!/www\./i.test(src), `Forbidden www reference found in ${file}`);
+  if (file !== "voRms.ts") {
+    assert(src.includes("MASTER_ASSETS"), `${file} must import from MASTER_ASSETS.ts`);
+  }
+  const lower = src.toLowerCase();
+  for (const hex of forbiddenInlineHexes) {
+    assert(!lower.includes(hex), `Inline duplicate faction hex ${hex} found in ${file}; import from MASTER_ASSETS.ts`);
+  }
   if (file === "fx.ts") {
     assert(!/new\s+(?:THREE\.)?BoxGeometry/i.test(src), "Forbidden BoxGeometry particle found in fx.ts");
   }
 }
 
 console.log(
-  `DAY14 CHECKS PASSED: 1290f @ 30fps, 10 contiguous chunks, ${IMPACT_LEDGER.length} persistent craters (pak=${pakHits}, chn=${chnHits}), zero static cameras, zero BoxGeometry particles, zero URLs.`
+  `DAY14 CHECKS PASSED: MASTER_ASSETS locked (4 chars, 5 factions, ${Object.keys(PROP_REGISTRY).length} props, ${Object.keys(ENV_REGISTRY).length} env), 1290f @ 30fps, 10 contiguous chunks, ${IMPACT_LEDGER.length} persistent craters (pak=${pakHits}, chn=${chnHits}), zero static cameras, zero BoxGeometry particles, zero inline duplicate hexes, zero URLs.`
 );
