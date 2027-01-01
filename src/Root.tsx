@@ -26,6 +26,7 @@ import { Day10IndiaKiFauj, DAY10_INDIA_FRAMES, DAY10_INDIA_FPS, DAY10_INDIA_WIDT
 import { Day11IndiaKiFauj, DAY11_INDIA_FRAMES, DAY11_INDIA_FPS, DAY11_INDIA_WIDTH, DAY11_INDIA_HEIGHT } from "./videos/day11india/Day11IndiaKiFauj";
 import { Day12IndiaKiFauj, DAY12_INDIA_FRAMES, DAY12_INDIA_FPS, DAY12_INDIA_WIDTH, DAY12_INDIA_HEIGHT } from "./videos/day12india/Day12IndiaKiFauj";
 import { Day14IndiaKiFauj, DAY14_INDIA_FRAMES, DAY14_INDIA_FPS, DAY14_INDIA_WIDTH, DAY14_INDIA_HEIGHT } from "./videos/day14india/Day14IndiaKiFauj";
+import { GopalBorderPart1, GOPAL_P1_FRAMES, GOPAL_P1_FPS, GOPAL_P1_WIDTH, GOPAL_P1_HEIGHT } from "./videos/gopalBorderPart1/GopalBorderPart1";
 import { Day13MegaBattle, DAY13_MEGA_FRAMES, DAY13_MEGA_FPS, DAY13_MEGA_WIDTH, DAY13_MEGA_HEIGHT } from "./videos/day13mega/Day13MegaBattle";
 import {
   NewYearLivePromo,
@@ -255,6 +256,14 @@ export const RemotionRoot: React.FC = () => {
         fps={DAY14_INDIA_FPS}
         width={DAY14_INDIA_WIDTH}
         height={DAY14_INDIA_HEIGHT}
+      />
+      <Composition
+        id="GopalBorderPart1"
+        component={GopalBorderPart1}
+        durationInFrames={GOPAL_P1_FRAMES}
+        fps={GOPAL_P1_FPS}
+        width={GOPAL_P1_WIDTH}
+        height={GOPAL_P1_HEIGHT}
       />
       <Composition
         id="NewYearLivePromo"

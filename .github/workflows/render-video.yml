@@ -6,7 +6,7 @@ on:
       composition:
         description: "Remotion composition ID to render"
         required: true
-        default: "Day14IndiaKiFauj"
+        default: "GopalBorderPart1"
         type: string
   push:
     paths:
@@ -47,7 +47,7 @@ jobs:
 
       - name: Render Chunk ${{ matrix.chunk }} (CPU / Swangle)
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day14IndiaKiFauj' }}
+          COMP: ${{ github.event.inputs.composition || 'GopalBorderPart1' }}
           CHUNK_INDEX: ${{ matrix.chunk }}
           TOTAL_CHUNKS: 10
         run: |
@@ -92,6 +92,13 @@ jobs:
           elif [ "$COMP" = "NewYearLivePromo" ]; then
             if [ "$CHUNK_INDEX" = "0" ]; then
               node ./node_modules/typescript/bin/tsc --noEmit
+            fi
+          elif [ "$COMP" = "GopalBorderPart1" ]; then
+            node scripts/gen-gopal-border-p1-audio.mjs
+            if [ "$CHUNK_INDEX" = "0" ]; then
+              node ./node_modules/typescript/bin/tsc --noEmit
+              ./node_modules/@esbuild/android-arm64/bin/esbuild src/videos/gopalBorderPart1/checks.ts --bundle --platform=node --outfile=out/gopal-p1-checks.cjs --log-level=error 2>/dev/null || npx esbuild src/videos/gopalBorderPart1/checks.ts --bundle --platform=node --outfile=out/gopal-p1-checks.cjs --log-level=error
+              node out/gopal-p1-checks.cjs
             fi
           elif [ "$COMP" = "Day14IndiaKiFauj" ]; then
             node scripts/gen-day14-india-audio.mjs
@@ -233,7 +240,7 @@ jobs:
 
       - name: Concatenate chunks & mux audio
         env:
-          COMP: ${{ github.event.inputs.composition || 'Day14IndiaKiFauj' }}
+          COMP: ${{ github.event.inputs.composition || 'GopalBorderPart1' }}
         run: |
           set -euo pipefail
           mkdir -p out
@@ -255,7 +262,17 @@ jobs:
 
           ffmpeg -y -v error -f concat -safe 0 -i out/chunks/filelist.txt -c copy out/video_only.mp4
 
-          if [ "$COMP" = "Day14IndiaKiFauj" ]; then
+          if [ "$COMP" = "GopalBorderPart1" ]; then
+            node scripts/gen-gopal-border-p1-audio.mjs
+            A1="public/audio/gopal_border_p1_a1.mp3"
+            A2="public/audio/gopal_border_p1_a2.mp3"
+            SFX="public/audio/gopal_border_p1_sfx.wav"
+            OUT_MP4="out/gopal_border_part1.mp4"
+            ffmpeg -y -v error -i out/video_only.mp4 -i "$A1" -i "$A2" -i "$SFX" \
+              -filter_complex "[1:a]apad=whole_dur=82.0[a1p];[2:a]apad=whole_dur=186.0[a2p];[a1p][a2p]concat=n=2:v=0:a=1[vo];[3:a]volume=0.28[sfx];[vo][sfx]amix=inputs=2:duration=first:dropout_transition=0[aout]" \
+              -map 0:v:0 -map "[aout]" -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart \
+              "$OUT_MP4"
+          elif [ "$COMP" = "Day14IndiaKiFauj" ]; then
             node scripts/gen-day14-india-audio.mjs
             VO_FILE="public/audio/day14_india_ki_fauj_vo.mp3"
             SFX_FILE="public/audio/day14_india_ki_fauj_sfx.wav"
@@ -276,6 +293,13 @@ jobs:
             ffmpeg -y -v error -i out/video_only.mp4 -i "$VO_FILE" \
               -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart \
               "$OUT_MP4"
+          elif [ "$COMP" = "GopalBorderPart1" ]; then
+            node scripts/gen-gopal-border-p1-audio.mjs
+            if [ "$CHUNK_INDEX" = "0" ]; then
+              node ./node_modules/typescript/bin/tsc --noEmit
+              ./node_modules/@esbuild/android-arm64/bin/esbuild src/videos/gopalBorderPart1/checks.ts --bundle --platform=node --outfile=out/gopal-p1-checks.cjs --log-level=error 2>/dev/null || npx esbuild src/videos/gopalBorderPart1/checks.ts --bundle --platform=node --outfile=out/gopal-p1-checks.cjs --log-level=error
+              node out/gopal-p1-checks.cjs
+            fi
           elif [ "$COMP" = "Day14IndiaKiFauj" ]; then
             node scripts/gen-day14-india-audio.mjs
             if [ "$CHUNK_INDEX" = "0" ]; then
@@ -460,8 +484,9 @@ jobs:
       - name: Upload final rendered video
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.event.inputs.composition == 'Day14IndiaKiFauj' && 'day14_india_ki_fauj' || (github.event.inputs.composition == 'NewYearLivePromo' && 'new_year_live_promo_2027' || (github.event.inputs.composition == 'Day4IndiaKiFauj' && 'day4_india_ki_fauj' || (github.event.inputs.composition == 'Day5IndiaKiFauj' && 'day5_india_ki_fauj' || (github.event.inputs.composition == 'Day6IndiaKiFauj' && 'day6_india_ki_fauj' || (github.event.inputs.composition == 'Day7IndiaKiFauj' && 'day7_india_ki_fauj' || (github.event.inputs.composition == 'Day8IndiaKiFauj' && 'day8_india_ki_fauj' || (github.event.inputs.composition == 'Day9IndiaKiFauj' && 'day9_india_ki_fauj' || (github.event.inputs.composition == 'Day10IndiaKiFauj' && 'day10_india_ki_fauj' || (github.event.inputs.composition == 'Day11IndiaKiFauj' && 'day11_india_ki_fauj' || (github.event.inputs.composition == 'Day12IndiaKiFauj' && 'day12_india_ki_fauj' || 'day14_india_ki_fauj')))))))))) }}
+          name: ${{ github.event.inputs.composition == 'GopalBorderPart1' && 'gopal_border_part1' || (github.event.inputs.composition == 'Day14IndiaKiFauj' && 'day14_india_ki_fauj' || (github.event.inputs.composition == 'NewYearLivePromo' && 'new_year_live_promo_2027' || 'gopal_border_part1')) }}
           path: |
             out/*_india_ki_fauj.mp4
             out/new_year_live_promo_2027.mp4
+            out/gopal_border_part1.mp4
           retention-days: 7
