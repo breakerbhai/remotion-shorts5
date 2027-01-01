@@ -85,50 +85,63 @@ export function makeMicroFxTextures(): {
     ctx.fillRect(0, 0, s, s);
   });
 
-  // High-contrast charred crater decal: vitrified black ash bed + irregular rim + cracked fissures
+  // Layered scorched terrain crater decal (earthy blast apron + warm charcoal ash + ember veins — NO flat black disc!)
   const crater = mk(512, (ctx, s) => {
     const cx = s / 2;
     const cy = s / 2;
     ctx.clearRect(0, 0, s, s);
 
-    // Outer scorch ash fallout
-    const outer = ctx.createRadialGradient(cx, cy, s * 0.08, cx, cy, s * 0.48);
-    outer.addColorStop(0.0, "rgba(10, 10, 12, 0.98)");
-    outer.addColorStop(0.36, "rgba(18, 17, 20, 0.92)");
-    outer.addColorStop(0.62, "rgba(42, 34, 28, 0.58)");
-    outer.addColorStop(0.84, "rgba(38, 30, 24, 0.24)");
-    outer.addColorStop(1.0, "rgba(20, 16, 12, 0.0)");
-    ctx.fillStyle = outer;
+    // Wide dusty scorch ejecta apron blending naturally into arid ground
+    const apron = ctx.createRadialGradient(cx, cy, s * 0.06, cx, cy, s * 0.49);
+    apron.addColorStop(0.0, "rgba(38, 28, 22, 0.88)");
+    apron.addColorStop(0.28, "rgba(56, 42, 30, 0.72)");
+    apron.addColorStop(0.55, "rgba(92, 72, 50, 0.38)");
+    apron.addColorStop(0.82, "rgba(116, 94, 68, 0.14)");
+    apron.addColorStop(1.0, "rgba(116, 94, 68, 0.0)");
+    ctx.fillStyle = apron;
     ctx.beginPath();
-    ctx.arc(cx, cy, s * 0.48, 0, Math.PI * 2);
+    ctx.arc(cx, cy, s * 0.49, 0, Math.PI * 2);
     ctx.fill();
 
-    // Irregular vitrified crater bowl center
-    ctx.fillStyle = "rgba(8, 8, 10, 0.96)";
-    ctx.beginPath();
-    for (let i = 0; i <= 28; i++) {
-      const a = (i / 28) * Math.PI * 2;
-      const r = s * (0.18 + seeded(i, 77) * 0.05);
-      const px = cx + Math.cos(a) * r;
-      const py = cy + Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+    // Irregular radial blast rays (dust ejecta streaks)
+    for (let r = 0; r < 18; r++) {
+      const a = (r / 18) * Math.PI * 2 + seeded(r, 41) * 0.25;
+      const len = s * (0.28 + seeded(r, 43) * 0.19);
+      const rg = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+      rg.addColorStop(0, "rgba(44, 34, 26, 0.55)");
+      rg.addColorStop(1, "rgba(68, 52, 38, 0.0)");
+      ctx.strokeStyle = rg;
+      ctx.lineWidth = 8 + seeded(r, 47) * 14;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * s * 0.06, cy + Math.sin(a) * s * 0.06);
+      ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+      ctx.stroke();
     }
-    ctx.closePath();
+
+    // Mottled inner charcoal ash bed with soft radial glow
+    const bed = ctx.createRadialGradient(cx, cy, s * 0.02, cx, cy, s * 0.22);
+    bed.addColorStop(0.0, "rgba(255, 118, 36, 0.45)");
+    bed.addColorStop(0.32, "rgba(46, 32, 24, 0.78)");
+    bed.addColorStop(0.85, "rgba(32, 26, 22, 0.52)");
+    bed.addColorStop(1.0, "rgba(32, 26, 22, 0.0)");
+    ctx.fillStyle = bed;
+    ctx.beginPath();
+    ctx.arc(cx, cy, s * 0.22, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cracked radial fissures + subtle orange coal veins
+    // Branching cracked fissures + glowing ember veins
     for (let f = 0; f < 14; f++) {
       const a = (f / 14) * Math.PI * 2 + seeded(f, 13) * 0.3;
-      const len = s * (0.24 + seeded(f, 19) * 0.19);
-      ctx.strokeStyle = f % 2 === 0 ? "rgba(255, 86, 18, 0.65)" : "rgba(5, 5, 7, 0.85)";
-      ctx.lineWidth = f % 2 === 0 ? 2.4 : 4.2;
+      const len = s * (0.22 + seeded(f, 19) * 0.18);
+      ctx.strokeStyle = f % 2 === 0 ? "rgba(255, 102, 24, 0.72)" : "rgba(34, 24, 18, 0.65)";
+      ctx.lineWidth = f % 2 === 0 ? 2.6 : 3.8;
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * s * 0.08, cy + Math.sin(a) * s * 0.08);
-      let curR = s * 0.08;
+      ctx.moveTo(cx + Math.cos(a) * s * 0.06, cy + Math.sin(a) * s * 0.06);
+      let curR = s * 0.06;
       while (curR < len) {
-        curR += 24;
-        const j = (seeded(f * 31 + curR, 5) - 0.5) * 0.16;
+        curR += 22;
+        const j = (seeded(f * 31 + curR, 5) - 0.5) * 0.18;
         ctx.lineTo(cx + Math.cos(a + j) * curR, cy + Math.sin(a + j) * curR);
       }
       ctx.stroke();
@@ -220,9 +233,9 @@ export function createPersistentBlastSystem(
   shardMesh.frustumCulled = false;
   group.add(shardMesh);
 
-  const rimGeo = new THREE.TorusGeometry(1.0, 0.22, 8, 22);
+  const rimGeo = new THREE.TorusGeometry(1.0, 0.2, 8, 24);
   rimGeo.rotateX(Math.PI / 2);
-  const rimMat = new THREE.MeshStandardMaterial({ color: "#191716", roughness: 0.98, metalness: 0.04 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: "#4a3c30", roughness: 0.96, metalness: 0.04 });
 
   const shockGeo = new THREE.TorusGeometry(1.0, 0.08, 8, 42);
   shockGeo.rotateX(Math.PI / 2);
@@ -601,58 +614,108 @@ export function createDriftingAshField(count = 260): {
 }
 
 // ============================================================================
-// 3. SIMULATED KAALI-5000 BEAM DISCHARGE & VAPORIZATION CLOUD (CHUNK 09)
+// 3. RAYCASTED KAALI-5000 DUAL BEAM DISCHARGE & VAPORIZATION CLOUD (CHUNK 09)
+//    Dynamically spans exact barrel aperture -> exact live target coordinates every frame!
 // ============================================================================
 export function createLaserDischargeFX(
   origin: [number, number, number],
-  targetA: [number, number, number],
-  targetB: [number, number, number],
   tex: ReturnType<typeof makeMicroFxTextures>
-): { group: THREE.Group; update: (frame: number, fireFrame: number, vaporFrame: number, camPos: [number, number, number]) => void; dispose: () => void } {
+): {
+  group: THREE.Group;
+  update: (
+    frame: number,
+    fireFrame: number,
+    vaporFrame: number,
+    camPos: [number, number, number],
+    liveOrigin: [number, number, number],
+    liveTargetA: [number, number, number],
+    liveTargetB: [number, number, number]
+  ) => void;
+  dispose: () => void;
+} {
   const group = new THREE.Group();
-  const makeBeam = (to: [number, number, number]) => {
-    const a = new THREE.Vector3(...origin);
-    const b = new THREE.Vector3(...to);
-    const len = a.distanceTo(b);
-    const mid = a.clone().add(b).multiplyScalar(0.5);
-    const coreGeo = new THREE.CylinderGeometry(0.18, 0.28, len, 12);
-    const haloGeo = new THREE.CylinderGeometry(0.62, 0.85, len, 12);
-    const coreMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+  const unitUp = new THREE.Vector3(0, 1, 0);
+  const vA = new THREE.Vector3();
+  const vB = new THREE.Vector3();
+  const vMid = new THREE.Vector3();
+  const vDir = new THREE.Vector3();
+
+  const makeBeam = () => {
+    const coreGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.0, 12);
+    const haloGeo = new THREE.CylinderGeometry(0.48, 0.72, 1.0, 12);
+    const coreMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false });
     const haloMat = new THREE.MeshBasicMaterial({ color: "#00f2ff", transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false });
     const holder = new THREE.Group();
-    const core = new THREE.Mesh(coreGeo, coreMat);
-    const halo = new THREE.Mesh(haloGeo, haloMat);
-    holder.add(halo, core);
-    holder.position.copy(mid);
-    holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    holder.add(new THREE.Mesh(haloGeo, haloMat), new THREE.Mesh(coreGeo, coreMat));
     group.add(holder);
-    return { holder, coreMat, haloMat, dispose: () => { coreGeo.dispose(); haloGeo.dispose(); coreMat.dispose(); haloMat.dispose(); } };
+    return {
+      holder,
+      coreMat,
+      haloMat,
+      setEndpoints: (o: [number, number, number], t: [number, number, number]) => {
+        vA.set(...o);
+        vB.set(...t);
+        const len = Math.max(0.01, vA.distanceTo(vB));
+        vMid.copy(vA).add(vB).multiplyScalar(0.5);
+        vDir.copy(vB).sub(vA).normalize();
+        holder.position.copy(vMid);
+        holder.quaternion.setFromUnitVectors(unitUp, vDir);
+        holder.scale.set(1, len, 1);
+      },
+      dispose: () => { coreGeo.dispose(); haloGeo.dispose(); coreMat.dispose(); haloMat.dispose(); },
+    };
   };
 
-  const beamA = makeBeam(targetA);
-  const beamB = makeBeam(targetB);
+  const beamA = makeBeam();
+  const beamB = makeBeam();
+
+  // Hit spark scatter cones at exact vaporization coords (zero cubes!)
+  const sparkGeo = new THREE.ConeGeometry(0.06, 0.72, 6);
+  sparkGeo.rotateX(Math.PI / 2);
+  const sparkMat = new THREE.MeshBasicMaterial({ color: "#67e8f9", transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const hitSparks = new THREE.InstancedMesh(sparkGeo, sparkMat, 64);
+  hitSparks.frustumCulled = false;
+  group.add(hitSparks);
 
   const puffGeo = new THREE.PlaneGeometry(1, 1);
   const vaporMat = new THREE.MeshBasicMaterial({ map: tex.plasma, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const ashCloudMat = new THREE.MeshBasicMaterial({ map: tex.smoke, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-  const flashA = new THREE.Mesh(puffGeo, vaporMat); flashA.position.set(...targetA);
-  const flashB = new THREE.Mesh(puffGeo, vaporMat); flashB.position.set(...targetB);
-  const ashA = new THREE.Mesh(puffGeo, ashCloudMat); ashA.position.set(...targetA);
-  const ashB = new THREE.Mesh(puffGeo, ashCloudMat); ashB.position.set(...targetB);
-  group.add(flashA, flashB, ashA, ashB);
+  const muzzleMat = new THREE.MeshBasicMaterial({ map: tex.plasma, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const muzzleFlash = new THREE.Mesh(puffGeo, muzzleMat); muzzleFlash.position.set(...origin);
+  const flashA = new THREE.Mesh(puffGeo, vaporMat);
+  const flashB = new THREE.Mesh(puffGeo, vaporMat);
+  const ashA = new THREE.Mesh(puffGeo, ashCloudMat);
+  const ashB = new THREE.Mesh(puffGeo, ashCloudMat);
+  group.add(muzzleFlash, flashA, flashB, ashA, ashB);
+
+  const dummy = new THREE.Object3D();
 
   return {
     group,
-    update: (frame, fireFrame, vaporFrame, camPos) => {
-      const firing = frame >= fireFrame && frame <= vaporFrame + 16;
-      beamA.holder.visible = firing;
-      beamB.holder.visible = frame >= fireFrame + 8 && frame <= vaporFrame + 18;
-      if (firing) {
-        const pulse = 0.72 + 0.28 * Math.sin(frame * 1.9);
-        beamA.coreMat.opacity = 0.96 * pulse;
+    update: (frame, fireFrame, vaporFrame, camPos, liveOrigin, liveTargetA, liveTargetB) => {
+      const fireA = frame >= fireFrame && frame <= vaporFrame + 16;
+      const fireB = frame >= fireFrame + 6 && frame <= vaporFrame + 18;
+      beamA.holder.visible = fireA;
+      beamB.holder.visible = fireB;
+      muzzleFlash.visible = fireA || fireB;
+
+      if (fireA) {
+        beamA.setEndpoints(liveOrigin, liveTargetA);
+        const pulse = 0.74 + 0.26 * Math.sin(frame * 1.9);
+        beamA.coreMat.opacity = 0.98 * pulse;
         beamA.haloMat.opacity = 0.56 * pulse;
-        beamB.coreMat.opacity = 0.96 * pulse;
+      }
+      if (fireB) {
+        beamB.setEndpoints(liveOrigin, liveTargetB);
+        const pulse = 0.74 + 0.26 * Math.cos(frame * 2.1);
+        beamB.coreMat.opacity = 0.98 * pulse;
         beamB.haloMat.opacity = 0.56 * pulse;
+      }
+      if (muzzleFlash.visible) {
+        muzzleFlash.position.set(...liveOrigin);
+        muzzleFlash.scale.setScalar(3.2 + Math.sin(frame * 1.7) * 0.9);
+        muzzleMat.opacity = 0.9;
+        muzzleFlash.lookAt(...camPos);
       }
 
       const vAge = frame - vaporFrame;
@@ -662,26 +725,63 @@ export function createLaserDischargeFX(
       ashA.visible = showVap;
       ashB.visible = showVap;
       if (showVap) {
+        flashA.position.set(...liveTargetA);
+        flashB.position.set(...liveTargetB);
+        ashA.position.set(...liveTargetA);
+        ashB.position.set(...liveTargetB);
         const u = clamp(vAge / 68, 0, 1);
         const fu = clamp(vAge / 18, 0, 1);
         vaporMat.opacity = 0.98 * Math.pow(1 - fu, 1.3);
-        flashA.scale.setScalar(lerp(2.8, 16.5, fu));
-        flashB.scale.setScalar(lerp(2.4, 13.5, fu));
-        ashCloudMat.opacity = 0.62 * Math.pow(1 - u, 1.15);
-        ashA.scale.setScalar(lerp(4.0, 22.0, Math.pow(u, 0.7)));
-        ashB.scale.setScalar(lerp(3.2, 18.0, Math.pow(u, 0.7)));
+        flashA.scale.setScalar(lerp(2.8, 16.0, fu));
+        flashB.scale.setScalar(lerp(2.4, 13.0, fu));
+        ashCloudMat.opacity = 0.58 * Math.pow(1 - u, 1.15);
+        ashA.scale.setScalar(lerp(4.0, 21.0, Math.pow(u, 0.7)));
+        ashB.scale.setScalar(lerp(3.2, 17.0, Math.pow(u, 0.7)));
         flashA.lookAt(...camPos);
         flashB.lookAt(...camPos);
         ashA.lookAt(...camPos);
         ashB.lookAt(...camPos);
       }
+
+      // Scattered hit spark streaks at exact target coordinates
+      let idx = 0;
+      if (vAge >= -4 && vAge < 42) {
+        const dt = Math.max(0, vAge + 4) / 30;
+        for (let tIdx = 0; tIdx < 2; tIdx++) {
+          const tgt = tIdx === 0 ? liveTargetA : liveTargetB;
+          for (let k = 0; k < 32 && idx < 64; k++) {
+            const th = seeded(k + tIdx * 100, 3) * Math.PI * 2;
+            const ph = (seeded(k + tIdx * 100, 5) - 0.5) * Math.PI * 0.9;
+            const spd = lerp(10, 24, seeded(k + tIdx * 100, 7));
+            const vx = Math.cos(th) * Math.cos(ph) * spd;
+            const vy = Math.sin(ph) * spd;
+            const vz = Math.sin(th) * Math.cos(ph) * spd;
+            const px = tgt[0] + vx * dt;
+            const py = tgt[1] + vy * dt - 4.0 * dt * dt;
+            const pz = tgt[2] + vz * dt;
+            dummy.position.set(px, py, pz);
+            dummy.lookAt(px + vx, py + vy, pz + vz);
+            dummy.scale.setScalar(Math.max(0.05, (1 - dt / 1.5) * 1.4));
+            dummy.updateMatrix();
+            hitSparks.setMatrixAt(idx++, dummy.matrix);
+          }
+        }
+      }
+      dummy.scale.setScalar(0);
+      dummy.position.set(0, -100, 0);
+      dummy.updateMatrix();
+      for (; idx < 64; idx++) hitSparks.setMatrixAt(idx, dummy.matrix);
+      hitSparks.instanceMatrix.needsUpdate = true;
     },
     dispose: () => {
       beamA.dispose();
       beamB.dispose();
+      sparkGeo.dispose();
+      sparkMat.dispose();
       puffGeo.dispose();
       vaporMat.dispose();
       ashCloudMat.dispose();
+      muzzleMat.dispose();
     },
   };
 }

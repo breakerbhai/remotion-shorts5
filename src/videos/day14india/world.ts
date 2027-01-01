@@ -26,8 +26,10 @@ import {
   ENEMY_TANKS,
   HERO_POS,
   IMPACT_LEDGER,
+  KALI_BARREL_PITCH,
   KALI_BAY_POS,
   KALI_EMITTER_WORLD,
+  KALI_HEAD_YAW,
   PAK_SECTOR_CENTER,
   RADAR_MAST_POS,
   RUSSIA_LAUNCH_POS,
@@ -38,6 +40,7 @@ import {
   b2PositionAt,
   day14Camera,
   salvoPosAt,
+  simMissilePosAt,
 } from "./timeline";
 import {
   createDriftingAshField,
@@ -85,8 +88,8 @@ function applyScorchTint(root: THREE.Object3D, scorched: boolean): void {
     }
     if (scorched) {
       const c = new THREE.Color(obj.userData.__origColor as number);
-      c.multiplyScalar(0.28);
-      c.lerp(new THREE.Color("#1a1412"), 0.55);
+      c.multiplyScalar(0.58);
+      c.lerp(new THREE.Color("#3b2f26"), 0.42);
       mat.color.copy(c);
     } else {
       mat.color.setHex(obj.userData.__origColor as number);
@@ -94,27 +97,63 @@ function applyScorchTint(root: THREE.Object3D, scorched: boolean): void {
   });
 }
 
-function createSectorStructure(colorHex: string, accentHex: string): THREE.Group {
+function createSectorShelter(colorHex: string, accentHex: string): THREE.Group {
   const g = new THREE.Group();
-  const baseMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.78, metalness: 0.22 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: "#2b2f36", roughness: 0.65, metalness: 0.45 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.5, metalness: 0.35 });
+  const baseMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.78, metalness: 0.18 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: "#3d463e", roughness: 0.65, metalness: 0.35 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.45, metalness: 0.28 });
   const ink = new THREE.LineBasicMaterial({ color: "#0b0a0c" });
 
-  const bodyGeo = new THREE.BoxGeometry(7.2, 3.6, 5.4);
-  const body = new THREE.Mesh(bodyGeo, baseMat);
-  body.position.y = 1.8;
-  body.castShadow = true;
-  body.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo, 30), ink));
+  const wallGeo = new THREE.BoxGeometry(5.6, 1.35, 3.6);
+  const wall = new THREE.Mesh(wallGeo, baseMat);
+  wall.position.y = 0.68;
+  wall.castShadow = true;
+  wall.add(new THREE.LineSegments(new THREE.EdgesGeometry(wallGeo, 30), ink));
+  g.add(wall);
 
-  const roofGeo = new THREE.BoxGeometry(7.8, 0.48, 6.0);
+  const postGeo = new THREE.CylinderGeometry(0.11, 0.11, 2.2, 8);
+  for (const [px, pz] of [[-2.5, -1.55], [2.5, -1.55], [-2.5, 1.55], [2.5, 1.55]] as const) {
+    const p = new THREE.Mesh(postGeo, roofMat);
+    p.position.set(px, 2.1, pz);
+    g.add(p);
+  }
+
+  const roofGeo = new THREE.BoxGeometry(6.4, 0.22, 4.4);
   const roof = new THREE.Mesh(roofGeo, roofMat);
-  roof.position.y = 3.84;
+  roof.position.y = 3.25;
+  roof.rotation.x = 0.08;
   roof.add(new THREE.LineSegments(new THREE.EdgesGeometry(roofGeo, 30), ink));
+  g.add(roof);
 
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(7.35, 0.48, 5.55), accentMat);
-  stripe.position.y = 2.75;
-  g.add(body, roof, stripe);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(5.72, 0.34, 3.72), accentMat);
+  stripe.position.y = 1.1;
+  g.add(stripe);
+  return g;
+}
+
+function createMilitaryWatchtower(): THREE.Group {
+  const g = new THREE.Group();
+  const steelMat = new THREE.MeshStandardMaterial({ color: "#4d5549", roughness: 0.62, metalness: 0.45 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: "#6c5a40", roughness: 0.85, metalness: 0.08 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: "#3d472b", roughness: 0.58, metalness: 0.38 });
+  const bagMat = new THREE.MeshStandardMaterial({ color: "#8a7954", roughness: 0.9, metalness: 0.04 });
+
+  const legGeo = new THREE.CylinderGeometry(0.13, 0.16, 7.6, 8);
+  for (const [cx, cz] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]] as const) {
+    const leg = new THREE.Mesh(legGeo, steelMat);
+    leg.position.set(cx, 3.8, cz);
+    leg.rotation.z = cx > 0 ? 0.08 : -0.08;
+    leg.rotation.x = cz > 0 ? -0.08 : 0.08;
+    g.add(leg);
+  }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.28, 3.2), deckMat);
+  deck.position.y = 5.4;
+  const parapet = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.82, 3.0), bagMat);
+  parapet.position.y = 5.95;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.24, 3.8), roofMat);
+  roof.position.y = 7.7;
+  roof.rotation.x = 0.1;
+  g.add(deck, parapet, roof);
   return g;
 }
 
@@ -168,12 +207,16 @@ function createDay14World(scene: THREE.Scene) {
   const bf = createBattlefield({
     position: [0, 0, -10],
     scale: 2.2,
-    showWatchtower: true,
-    showTiranga: true,
+    showWatchtower: false,
+    showTiranga: false,
     showOutpostTents: false,
     dustIntensity: 0,
   });
   root.add(bf.group);
+
+  const watchtower = createMilitaryWatchtower();
+  watchtower.position.set(-22, getBattlefieldGroundHeight(-22, 20), 20);
+  root.add(watchtower);
 
   // Extended flat horizon plane so camera orbits never reveal edge gaps
   const extGeo = new THREE.CircleGeometry(240, 48);
@@ -252,13 +295,13 @@ function createDay14World(scene: THREE.Scene) {
   });
 
   const structures: { id: string; group: THREE.Group; hitFrame: number }[] = [];
-  const pakBunker = createSectorStructure("#465041", "#0E6B38");
-  pakBunker.position.set(PAK_SECTOR_CENTER[0] - 4, getBattlefieldGroundHeight(PAK_SECTOR_CENTER[0] - 4, PAK_SECTOR_CENTER[2] - 7), PAK_SECTOR_CENTER[2] - 7);
+  const pakBunker = createSectorShelter("#5a6453", "#0E6B38");
+  pakBunker.position.set(PAK_SECTOR_CENTER[0] - 4, getBattlefieldGroundHeight(PAK_SECTOR_CENTER[0] - 4, PAK_SECTOR_CENTER[2] - 12), PAK_SECTOR_CENTER[2] - 12);
   root.add(pakBunker);
   structures.push({ id: "pak_bunker_0", group: pakBunker, hitFrame: 142 });
 
-  const chnHq = createSectorStructure("#535b4f", "#dc2626");
-  chnHq.position.set(CHINA_SECTOR_CENTER[0] - 2, getBattlefieldGroundHeight(CHINA_SECTOR_CENTER[0] - 2, CHINA_SECTOR_CENTER[2] - 8), CHINA_SECTOR_CENTER[2] - 8);
+  const chnHq = createSectorShelter("#656e60", "#dc2626");
+  chnHq.position.set(CHINA_SECTOR_CENTER[0] - 2, getBattlefieldGroundHeight(CHINA_SECTOR_CENTER[0] - 2, CHINA_SECTOR_CENTER[2] - 12), CHINA_SECTOR_CENTER[2] - 12);
   root.add(chnHq);
   structures.push({ id: "chn_hq_0", group: chnHq, hitFrame: 158 });
 
@@ -292,7 +335,7 @@ function createDay14World(scene: THREE.Scene) {
   });
 
   // === USA B-2 SPIRIT STEALTH BOMBER ===
-  const b2 = createB2Bomber({ scale: 2.35, flying: true, attachRimLight: true, showContrails: true });
+  const b2 = createB2Bomber({ scale: 1.85, flying: true, attachRimLight: true, showContrails: true });
   root.add(b2);
 
   // Heavy simulated incoming missile for Chunk 09 laser discharge test
@@ -324,21 +367,23 @@ function createDay14World(scene: THREE.Scene) {
   kali.group.position.set(KALI_BAY_POS[0], 0.45, KALI_BAY_POS[2]);
   root.add(kali.group);
 
-  // Aperture circular micro-arc spark ring (Chunk 07 lock seal)
-  const arcGeo = new THREE.TorusGeometry(0.95, 0.045, 8, 32);
-  const arcMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending });
+  // Aperture containment lock ring anchored 100% FLUSH to Kaali-5000 barrel!
+  const arcGeo = new THREE.TorusGeometry(0.76, 0.055, 10, 36);
+  const arcMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending });
   const arcRing = new THREE.Mesh(arcGeo, arcMat);
   arcRing.position.set(...KALI_EMITTER_WORLD);
+  arcRing.rotation.order = "YXZ";
+  arcRing.rotation.y = KALI_HEAD_YAW;
+  arcRing.rotation.x = KALI_BARREL_PITCH;
   root.add(arcRing);
 
-  const laserFX = createLaserDischargeFX(KALI_EMITTER_WORLD, SIM_B2_TARGET_POS, SIM_MISSILE_TARGET_POS, fxTex);
+  const laserFX = createLaserDischargeFX(KALI_EMITTER_WORLD, fxTex);
   root.add(laserFX.group);
 
   const indFlag = createRealisticFlag("india", 15.0);
-  indFlag.group.position.set(14.5, 0, 22);
+  indFlag.group.position.set(13.5, 0, 24);
   root.add(indFlag.group);
 
-  // === GETUP-LOCKED HERO & FORMATION JAWANS (verified handles from followers.json) ===
   const followers = followersData as string[];
   const hero = createSoldier({
     faction: "india",
@@ -350,19 +395,19 @@ function createDay14World(scene: THREE.Scene) {
     glowIntensity: 0.9,
     glowColor: "#FFD700",
     position: [HERO_POS[0], 0, HERO_POS[2]],
-    scale: 1.55,
+    scale: 1.48,
   });
   root.add(hero.group);
 
   const formationOffsets: [number, number, string][] = [
-    [-4.8, 39.2, followers[0] ?? "rahul_pvt_160"],
-    [4.8, 39.2, followers[1] ?? "shivansh_king__143"],
-    [-8.6, 36.8, followers[2] ?? "annandaleboro"],
-    [8.6, 36.8, followers[3] ?? "xerox.74"],
-    [-6.6, 32.8, followers[4] ?? "mosahil5859"],
-    [6.6, 32.8, followers[5] ?? "tthakrrr01"],
-    [-11.2, 33.4, followers[6] ?? "jawan_07"],
-    [11.2, 33.4, followers[7] ?? "jawan_08"],
+    [-4.6, 39.2, followers[0] ?? "rahul_pvt_160"],
+    [4.6, 39.2, followers[1] ?? "shivansh_king__143"],
+    [-8.4, 37.0, followers[2] ?? "annandaleboro"],
+    [8.4, 37.0, followers[3] ?? "xerox.74"],
+    [-6.6, 33.6, followers[4] ?? "mosahil5859"],
+    [6.6, 33.6, followers[5] ?? "tthakrrr01"],
+    [-11.2, 34.4, followers[6] ?? "jawan_07"],
+    [11.2, 34.4, followers[7] ?? "jawan_08"],
   ];
   const jawans: { h: SoldierHandle; uname: string; pos: [number, number, number]; seed: number }[] = formationOffsets.map(([fx, fz, uname], idx) => {
     const h = createSoldier({
@@ -394,7 +439,17 @@ function createDay14World(scene: THREE.Scene) {
       kali.update(frame, camPos);
       blasts.update(frame, camPos);
       ashField.update(frame);
-      laserFX.update(frame, SIM_FIRE_FRAME, SIM_VAPOR_FRAME, camPos);
+      const liveB2 = b2PositionAt(frame);
+      const liveSimM = simMissilePosAt(frame);
+      laserFX.update(
+        frame,
+        SIM_FIRE_FRAME,
+        SIM_VAPOR_FRAME,
+        camPos,
+        KALI_EMITTER_WORLD,
+        liveB2.visible ? liveB2.pos : SIM_B2_TARGET_POS,
+        liveSimM.visible ? liveSimM.pos : SIM_MISSILE_TARGET_POS
+      );
 
       // Sector ambient orange bounce intensifies once strikes begin
       const fireActive = frame >= 142 ? 1.0 : 0.0;
@@ -449,24 +504,20 @@ function createDay14World(scene: THREE.Scene) {
         updateB2Bomber(b2, frame / 30, { flying: true, bank: b2s.rot[2], pitch: b2s.rot[0] });
       }
 
-      // Simulated incoming heavy missile for Chunk 09 beam test
-      const showSimM = frame >= CHUNKS.C9_START && frame < SIM_VAPOR_FRAME + 4;
+      // Simulated incoming heavy missile synced to exact raycast beam path in Chunk 09
+      const showSimM = liveSimM.visible;
       simMissile.group.visible = showSimM;
       if (showSimM) {
-        const u = clamp((frame - CHUNKS.C9_START) / (SIM_VAPOR_FRAME - CHUNKS.C9_START), 0, 1);
-        const mx = -14 + u * (SIM_MISSILE_TARGET_POS[0] + 14);
-        const my = 28 + u * (SIM_MISSILE_TARGET_POS[1] - 28);
-        const mz = -26 + u * (SIM_MISSILE_TARGET_POS[2] + 26);
-        simMissile.group.position.set(mx, my, mz);
+        simMissile.group.position.set(...liveSimM.pos);
         simMissile.group.lookAt(...KALI_EMITTER_WORLD);
         simMissile.setState({ isFiring: true, plumeIntensity: 1.5, plumePhase: frame * 0.4 });
       }
 
-      // Aperture lock arc sparks during Chunk 07
+      // Aperture containment lock ring flush around barrel (pulses red/gold during Chunk 07)
       arcRing.visible = frame >= CHUNKS.C6_START && frame < CHUNKS.C9_START + 20;
       if (arcRing.visible) {
-        arcRing.rotation.set(frame * 0.08, frame * 0.12, frame * 0.05);
-        arcRing.scale.setScalar(0.95 + 0.12 * Math.sin(frame * 0.35));
+        arcRing.rotation.set(KALI_BARREL_PITCH, KALI_HEAD_YAW, frame * 0.08);
+        arcRing.scale.setScalar(0.98 + 0.08 * Math.sin(frame * 0.35));
         arcMat.color.set(frame >= CHUNKS.C7_START && frame < CHUNKS.C8_START ? (frame % 10 < 5 ? "#ef4444" : "#facc15") : "#38bdf8");
       }
 

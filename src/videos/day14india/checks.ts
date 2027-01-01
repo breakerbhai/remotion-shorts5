@@ -1,16 +1,31 @@
 // DAY 14 INDIA KI FAUJ — AUTOMATED VERIFICATION SUITE
 import fs from "node:fs";
 import path from "node:path";
+import * as THREE from "three";
 import {
   CHUNK_LEN,
   CHUNKS,
   DAY14_CAPTIONS,
   DAY14_INDIA_FPS,
   DAY14_INDIA_FRAMES,
+  HERO_POS,
   IMPACT_LEDGER,
+  KALI_EMITTER_WORLD,
+  KALI_HEAD_YAW,
+  b2PositionAt,
   day14Camera,
 } from "./timeline";
 import { DAY14_VO_RMS } from "./voRms";
+
+function projectNDC(camState: ReturnType<typeof day14Camera>, pt: [number, number, number]) {
+  const cam = new THREE.PerspectiveCamera(camState.fov, 1080 / 1920, 0.1, 420);
+  cam.position.set(...camState.pos);
+  cam.lookAt(...camState.target);
+  cam.updateMatrixWorld();
+  cam.updateProjectionMatrix();
+  const v = new THREE.Vector3(...pt).project(cam);
+  return { x: v.x, y: v.y, z: v.z };
+}
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(`DAY14 CHECK FAILED: ${msg}`);
@@ -56,7 +71,28 @@ for (const imp of IMPACT_LEDGER) {
   assert(imp.radius >= 4.0, `Impact ${imp.id} crater radius too small`);
 }
 
-// 4. ZERO URLs & ZERO BoxGeometry particles inside day14india/
+// 4. Bugfix Framing & Aperture Flushness Assertions
+const expectedAx = Math.sin(KALI_HEAD_YAW) * 3.45;
+const expectedAz = 26 + Math.cos(KALI_HEAD_YAW) * 3.45;
+assert(
+  Math.hypot(KALI_EMITTER_WORLD[0] - expectedAx, KALI_EMITTER_WORLD[2] - expectedAz) < 0.02,
+  `Kaali-5000 emitter world mismatch: ${JSON.stringify(KALI_EMITTER_WORLD)}`
+);
+
+// Verify Chunk 04 B-2 Bomber stays cleanly inside 9:16 safe bounds
+for (const f of [405, 445, 495]) {
+  const b2 = b2PositionAt(f);
+  const ndc = projectNDC(day14Camera(f), b2.pos);
+  assert(Math.abs(ndc.x) < 0.45 && Math.abs(ndc.y) < 0.45, `B-2 framing off at f${f}: ${JSON.stringify(ndc)}`);
+}
+
+// Verify Chunk 10 hero head & overhead badge stay cleanly below JAI HIND HUD & above bottom captions
+for (const f of [1170, 1225, 1280]) {
+  const headNdc = projectNDC(day14Camera(f), [HERO_POS[0], 3.1, HERO_POS[2]]);
+  assert(Math.abs(headNdc.x) < 0.42 && headNdc.y > -0.35 && headNdc.y < 0.56, `Chunk 10 hero head clipping risk at f${f}: ${JSON.stringify(headNdc)}`);
+}
+
+// 5. ZERO URLs & ZERO BoxGeometry particles inside day14india/
 const dir = path.resolve("src/videos/day14india");
 const files = fs.readdirSync(dir).filter((f) => f.endsWith(".ts") || f.endsWith(".tsx"));
 for (const file of files) {

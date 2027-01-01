@@ -38,9 +38,9 @@ export const Day14Overlays: React.FC = () => {
   const inC8 = frame >= CHUNKS.C8_START && frame < CHUNKS.C8_END;
   const inC10 = frame >= CHUNKS.C10_START && frame < DAY14_INDIA_FRAMES;
 
-  const c8Progress = inC8 ? easeOut(clamp((frame - CHUNKS.C8_START) / 72, 0, 1)) : 0;
-  const displayCount = Math.round(32000 + (CURRENT_FOLLOWERS_DAY14 - 32000) * c8Progress);
-  const fillPct = (displayCount / TARGET_FOLLOWERS_DAY14) * 100;
+  const c8Progress = inC8 ? easeOut(clamp((frame - CHUNKS.C8_START) / 54, 0, 1)) : 0;
+  // Lock exact numeric parity: 36.8K / 40.0K & 3,200 REMAINING across HUD & caption!
+  const fillPct = 80 + (CURRENT_FOLLOWERS_DAY14 / TARGET_FOLLOWERS_DAY14 * 100 - 80) * c8Progress;
 
   const featured = (followersData as string[]).slice(0, 3);
   const statusText = inC5
@@ -81,12 +81,15 @@ export const Day14Overlays: React.FC = () => {
         </svg>
       )}
 
-      {/* Chunk 05 crimson radar sweep lock rings */}
+      {/* Chunk 05 crimson radar sweep lock rings (centered cleanly with degree ticks!) */}
       {inC5 && (
-        <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, opacity: 0.52 }}>
-          <circle cx="540" cy="960" r="240" fill="none" stroke="#EF4444" strokeWidth="4" />
-          <circle cx="540" cy="960" r={120 + ((frame - CHUNKS.C5_START) % 30) * 11} fill="none" stroke="#FCA5A5" strokeWidth="3" opacity={1 - (((frame - CHUNKS.C5_START) % 30) / 30)} />
-          <text x="540" y="685" textAnchor="middle" fill="#FCA5A5" fontSize="28" fontWeight="900" letterSpacing="3">
+        <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, opacity: 0.56 }}>
+          <circle cx="540" cy="960" r="245" fill="none" stroke="#EF4444" strokeWidth="4" />
+          <circle cx="540" cy="960" r="165" fill="none" stroke="#EF4444" strokeWidth="2.5" strokeDasharray="16 12" />
+          <line x1="275" y1="960" x2="805" y2="960" stroke="#EF4444" strokeWidth="2" opacity="0.65" />
+          <line x1="540" y1="695" x2="540" y2="1225" stroke="#EF4444" strokeWidth="2" opacity="0.65" />
+          <circle cx="540" cy="960" r={100 + ((frame - CHUNKS.C5_START) % 30) * 10} fill="none" stroke="#FCA5A5" strokeWidth="3.5" opacity={1 - (((frame - CHUNKS.C5_START) % 30) / 30)} />
+          <text x="540" y="665" textAnchor="middle" fill="#FCA5A5" fontSize="27" fontWeight="900" letterSpacing="3">
             RADAR WARNING · MULTIPLE TRACKS
           </text>
         </svg>
@@ -109,8 +112,8 @@ export const Day14Overlays: React.FC = () => {
         {inC8 && (
           <div style={{ ...panel("#FF9933"), width: "100%", maxWidth: 880, padding: "16px 24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
-              <span style={{ color: "#FFFFFF", fontSize: 24, fontWeight: 900 }}>
-                {(displayCount / 1000).toFixed(1)}K / 40.0K
+              <span style={{ color: "#FFFFFF", fontSize: 25, fontWeight: 900 }}>
+                36.8K / 40.0K
               </span>
               <span style={{ color: "#FACC15", fontSize: 24, fontWeight: 900 }}>
                 {REMAINING_FOLLOWERS_DAY14.toLocaleString("en-US")} REMAINING

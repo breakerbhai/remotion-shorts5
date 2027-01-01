@@ -117,6 +117,16 @@ export const IMPACT_LEDGER: readonly ImpactEvent[] = [
   },
 ] as const;
 
+// Exact world aperture of createRealisticKali5000() barrel tip:
+// kali.group at [0, 0.45, 26], head at y=2.4 rotated y=-0.18, lensRim local (0, 0.98, 3.45)
+export const KALI_HEAD_YAW = -0.18;
+export const KALI_BARREL_PITCH = -0.34;
+export const KALI_EMITTER_WORLD: [number, number, number] = [
+  Number((Math.sin(KALI_HEAD_YAW) * 3.45).toFixed(4)),
+  Number((0.45 + 2.4 + 0.98).toFixed(4)),
+  Number((26 + Math.cos(KALI_HEAD_YAW) * 3.45).toFixed(4)),
+];
+
 export const ENEMY_TANKS: readonly {
   faction: "pakistan" | "china";
   pos: [number, number, number];
@@ -133,9 +143,8 @@ export const ENEMY_TANKS: readonly {
 // Simulated Chunk 09 beam test targets
 export const SIM_FIRE_FRAME = 1072; // 35.73s crisp beam strike
 export const SIM_VAPOR_FRAME = 1094; // B-2 + heavy missile vaporization flash
-export const SIM_B2_TARGET_POS: [number, number, number] = [6.5, 22.0, -14.0];
-export const SIM_MISSILE_TARGET_POS: [number, number, number] = [-4.0, 17.5, -8.5];
-export const KALI_EMITTER_WORLD: [number, number, number] = [0, 3.35, 29.3];
+export const SIM_B2_TARGET_POS: [number, number, number] = [5.8, 21.5, -14.0];
+export const SIM_MISSILE_TARGET_POS: [number, number, number] = [-4.6, 16.8, -8.0];
 
 export interface CaptionCue {
   start: number;
@@ -197,12 +206,31 @@ export function b2PositionAt(frame: number): {
   }
   if (frame >= CHUNKS.C9_START && frame < SIM_VAPOR_FRAME + 2) {
     const u = clamp((frame - CHUNKS.C9_START) / (SIM_VAPOR_FRAME - CHUNKS.C9_START), 0, 1);
-    const x = lerp(18, SIM_B2_TARGET_POS[0], u);
-    const y = lerp(26, SIM_B2_TARGET_POS[1], u);
-    const z = lerp(-36, SIM_B2_TARGET_POS[2], u);
-    return { pos: [x, y, z], rot: [0.08, -2.6, 0.22], visible: true };
+    const x = lerp(14.5, SIM_B2_TARGET_POS[0], u);
+    const y = lerp(25.0, SIM_B2_TARGET_POS[1], u);
+    const z = lerp(-30.0, SIM_B2_TARGET_POS[2], u);
+    return { pos: [x, y, z], rot: [0.06, -2.55, 0.2], visible: true };
   }
   return { pos: [0, -100, 0], rot: [0, 0, 0], visible: false };
+}
+
+// Compute live simulated heavy missile path in Chunk 09 so beam raycast hits exact coords!
+export function simMissilePosAt(frame: number): {
+  pos: [number, number, number];
+  visible: boolean;
+} {
+  if (frame < CHUNKS.C9_START || frame >= SIM_VAPOR_FRAME + 4) {
+    return { pos: SIM_MISSILE_TARGET_POS, visible: false };
+  }
+  const u = clamp((frame - CHUNKS.C9_START) / (SIM_VAPOR_FRAME - CHUNKS.C9_START), 0, 1);
+  return {
+    pos: [
+      lerp(-14.0, SIM_MISSILE_TARGET_POS[0], u),
+      lerp(28.0, SIM_MISSILE_TARGET_POS[1], u),
+      lerp(-24.0, SIM_MISSILE_TARGET_POS[2], u),
+    ],
+    visible: true,
+  };
 }
 
 // Compute projectile position along parabolic Russian salvo arc
@@ -253,139 +281,142 @@ export function day14Camera(frame: number): CameraState {
     }
   }
 
-  // Chunk 01 (0–129): Fast low-skimming tracking dolly behind Russian launch salvos + banking roll
+  // Chunk 01 (0–129): Clear elevated tracking dolly behind Russian launch salvos + banking roll (zero rail/bunker occlusion!)
   if (f < CHUNKS.C1_END) {
     const u = f / CHUNK_LEN;
-    const x = lerp(-56, -24, smooth(u));
-    const y = lerp(4.2, 11.8, u) + Math.sin(u * Math.PI * 2) * 0.45;
-    const z = lerp(-86, -61, u);
-    const tx = lerp(-36, 12, u);
-    const ty = lerp(4.8, 13.5, u);
-    const tz = lerp(-66, -46, u);
+    const x = lerp(-62, -26, smooth(u));
+    const y = lerp(8.2, 14.5, u) + Math.sin(u * Math.PI * 2) * 0.45;
+    const z = lerp(-94, -66, u);
+    const tx = lerp(-34, 14, u);
+    const ty = lerp(4.8, 12.0, u);
+    const tz = lerp(-64, -46, u);
     return {
       pos: [x + shakeX, y + shakeY, z],
       target: [tx, ty, tz],
-      fov: lerp(56, 48, u) + fovPunch,
-      roll: Math.sin(u * Math.PI * 1.5) * 5.2,
+      fov: lerp(54, 48, u) + fovPunch,
+      roll: Math.sin(u * Math.PI * 1.5) * 4.5,
     };
   }
 
-  // Chunk 02 (129–258): High-speed orbital whip-pan across incoming warhead arcs + directional FOV punch
+  // Chunk 02 (129–258): Clear high orbital whip-pan across Pakistan/China impact arcs + directional FOV punch
   if (f < CHUNKS.C2_END) {
     const u = (f - CHUNKS.C2_START) / CHUNK_LEN;
-    const ang = lerp(-1.25, 0.85, smooth(u));
-    const r = lerp(46, 36, Math.sin(u * Math.PI));
-    const cx = lerp(-8, 22, u);
+    const ang = lerp(-1.15, 0.85, smooth(u));
+    const r = lerp(52, 42, Math.sin(u * Math.PI));
+    const cx = lerp(-6, 22, u);
     const cz = lerp(-44, -48, u);
     return {
-      pos: [cx + Math.sin(ang) * r + shakeX, lerp(16, 10.5, u) + shakeY, cz + Math.cos(ang) * r],
-      target: [cx, 2.2, cz],
-      fov: 54 - Math.sin(u * Math.PI) * 5 + fovPunch,
-      roll: Math.cos(u * Math.PI * 2.2) * 3.8,
+      pos: [cx + Math.sin(ang) * r + shakeX, lerp(19, 13.5, u) + shakeY, cz + Math.cos(ang) * r],
+      target: [cx, 2.0, cz],
+      fov: 54 - Math.sin(u * Math.PI) * 4 + fovPunch,
+      roll: Math.cos(u * Math.PI * 2.2) * 3.4,
     };
   }
 
-  // Chunk 03 (258–387): Crane pull-back + lateral parallax drift over ruined China sector
+  // Chunk 03 (258–387): Crane pull-back + lateral drift over ruined China sector (unobstructed crater views)
   if (f < CHUNKS.C3_END) {
     const u = (f - CHUNKS.C3_START) / CHUNK_LEN;
-    const tremor = Math.pow(1 - u, 1.6) * 0.35;
+    const tremor = Math.pow(1 - u, 1.6) * 0.32;
     return {
       pos: [
-        lerp(14, 52, u) + Math.sin(f * 2.7) * tremor,
-        lerp(9.5, 22.5, smooth(u)) + Math.cos(f * 3.3) * tremor,
-        lerp(-18, -10, u),
+        lerp(18, 56, u) + Math.sin(f * 2.7) * tremor,
+        lerp(13.5, 24.5, smooth(u)) + Math.cos(f * 3.3) * tremor,
+        lerp(-16, -6, u),
       ],
-      target: [lerp(28, 33, u), lerp(2.0, 4.2, u), lerp(-46, -50, u)],
-      fov: lerp(46, 56, u),
-      roll: lerp(-2.2, 1.8, u),
+      target: [lerp(28, 33, u), lerp(1.6, 3.6, u), lerp(-46, -50, u)],
+      fov: lerp(48, 56, u),
+      roll: lerp(-2.0, 1.6, u),
     };
   }
 
-  // Chunk 04 (387–516): Slow dramatic dolly-in + subtle wingtip orbit around stealth B-2 bomber
+  // Chunk 04 (387–516): Safe-framed dramatic dolly-in + smooth wingtip orbit around stealth B-2 (ZERO clipping in 9:16!)
   if (f < CHUNKS.C4_END) {
     const u = (f - CHUNKS.C4_START) / CHUNK_LEN;
     const b2 = b2PositionAt(f).pos;
-    const ang = lerp(0.55, -0.45, smooth(u));
-    const dist = lerp(24, 13.5, smooth(u));
+    const ang = lerp(0.45, -0.35, smooth(u));
+    const dist = lerp(34.0, 27.5, smooth(u));
     return {
-      pos: [b2[0] + Math.sin(ang) * dist, b2[1] - lerp(3.4, 1.4, u), b2[2] + Math.cos(ang) * dist],
-      target: [b2[0], b2[1] + 0.2, b2[2]],
-      fov: lerp(44, 50, u),
-      roll: Math.sin(u * Math.PI) * -4.2,
+      pos: [b2[0] + Math.sin(ang) * dist, b2[1] + lerp(5.2, 3.8, u), b2[2] + Math.cos(ang) * dist],
+      target: [b2[0], b2[1] + 0.1, b2[2]],
+      fov: lerp(48, 50, u),
+      roll: Math.sin(u * Math.PI) * -3.5,
     };
   }
 
   // Chunk 05 (516–645): 360-degree tactical orbit + rapid zoom-pulse synced to radar sweep
   if (f < CHUNKS.C5_END) {
     const u = (f - CHUNKS.C5_START) / CHUNK_LEN;
-    const ang = u * Math.PI * 2.0 + 0.3;
-    const r = lerp(34, 29, Math.sin(u * Math.PI * 2));
-    const pulse = Math.pow(Math.abs(Math.sin(u * Math.PI * 4)), 6) * 5.0;
+    const ang = u * Math.PI * 2.0 + 0.35;
+    const r = lerp(40, 34, Math.sin(u * Math.PI * 2));
+    const pulse = Math.pow(Math.abs(Math.sin(u * Math.PI * 4)), 6) * 4.5;
     return {
-      pos: [Math.sin(ang) * r, lerp(15, 22, Math.sin(u * Math.PI)), -6 + Math.cos(ang) * r],
+      pos: [Math.sin(ang) * r, lerp(17, 24, Math.sin(u * Math.PI)), -4 + Math.cos(ang) * r],
       target: [0, 3.2, -16],
       fov: 54 - pulse,
-      roll: Math.sin(u * Math.PI * 2) * 3.0,
+      roll: Math.sin(u * Math.PI * 2) * 2.8,
     };
   }
 
-  // Chunk 06 (645–774): Tracking dolly descending into fortified launch bay + gentle Dutch tilt recovery
+  // Chunk 06 (645–774): Tracking dolly descending into open fortified launch bay + gentle Dutch tilt recovery
   if (f < CHUNKS.C6_END) {
     const u = (f - CHUNKS.C6_START) / CHUNK_LEN;
     return {
-      pos: [lerp(-14, -7.5, smooth(u)), lerp(16.5, 5.2, smooth(u)), lerp(52, 40.5, smooth(u))],
-      target: [lerp(0, 0, u), lerp(3.8, 3.1, u), lerp(28, 27.5, u)],
-      fov: lerp(56, 48, u),
-      roll: lerp(-6.5, 0.4, smooth(u)),
+      pos: [lerp(-14, -7.8, smooth(u)), lerp(16.5, 6.2, smooth(u)), lerp(56, 44.5, smooth(u))],
+      target: [0, lerp(3.8, 3.2, u), lerp(28, 27.5, u)],
+      fov: lerp(55, 48, u),
+      roll: lerp(-5.8, 0.3, smooth(u)),
     };
   }
 
-  // Chunk 07 (774–903): Tight arc orbit around laser aperture + micro-focus rack
+  // Chunk 07 (774–903): Tight arc orbit around TRUE emitter barrel aperture + micro-focus rack
   if (f < CHUNKS.C7_END) {
     const u = (f - CHUNKS.C7_START) / CHUNK_LEN;
-    const ang = lerp(-0.95, 1.05, smooth(u));
-    const r = lerp(11.2, 8.8, Math.sin(u * Math.PI));
+    const ang = lerp(-0.92, 0.85, smooth(u));
+    const r = lerp(11.0, 9.2, Math.sin(u * Math.PI));
     return {
-      pos: [Math.sin(ang) * r, lerp(4.2, 5.6, Math.sin(u * Math.PI)), 28.0 + Math.cos(ang) * r],
-      target: [0, 3.25, 28.2],
-      fov: lerp(42, 36, Math.sin(u * Math.PI * 2) * 0.5 + 0.5),
-      roll: Math.sin(u * Math.PI * 1.6) * 2.5,
+      pos: [
+        KALI_EMITTER_WORLD[0] + Math.sin(ang) * r,
+        lerp(4.6, 5.8, Math.sin(u * Math.PI)),
+        KALI_EMITTER_WORLD[2] + Math.cos(ang) * r,
+      ],
+      target: [KALI_EMITTER_WORLD[0], KALI_EMITTER_WORLD[1] - 0.1, KALI_EMITTER_WORLD[2] - 0.4],
+      fov: lerp(44, 38, Math.sin(u * Math.PI * 2) * 0.5 + 0.5),
+      roll: Math.sin(u * Math.PI * 1.6) * 2.2,
     };
   }
 
-  // Chunk 08 (903–1032): Dynamic crane sweep over Indian formation banners + HUD counter punch
+  // Chunk 08 (903–1032): Wide unobstructed crane sweep over unified Indian squad & banners
   if (f < CHUNKS.C8_END) {
     const u = (f - CHUNKS.C8_START) / CHUNK_LEN;
     return {
-      pos: [lerp(-18, 18, smooth(u)), lerp(6.8, 12.6, Math.sin(u * Math.PI)), lerp(49, 44, u)],
-      target: [lerp(-2, 2, u), 2.5, lerp(36, 33, u)],
-      fov: lerp(52, 58, Math.sin(u * Math.PI)),
-      roll: lerp(2.2, -2.0, u),
+      pos: [lerp(-16, 16, smooth(u)), lerp(8.5, 13.5, Math.sin(u * Math.PI)), lerp(56, 50, u)],
+      target: [0, 2.4, 36],
+      fov: lerp(52, 56, Math.sin(u * Math.PI)),
+      roll: lerp(1.8, -1.6, u),
     };
   }
 
-  // Chunk 09 (1032–1161): Aggressive whip-zoom + high-frequency shockwave shake on beam discharge
+  // Chunk 09 (1032–1161): Wide dramatic firing angle showing BOTH aperture & live B-2/missile targets
   if (f < CHUNKS.C9_END) {
     const u = (f - CHUNKS.C9_START) / CHUNK_LEN;
     const beamActive = f >= SIM_FIRE_FRAME && f <= SIM_VAPOR_FRAME + 28;
     const bShake = beamActive ? Math.pow(1 - Math.abs(f - SIM_VAPOR_FRAME) / 30, 1.2) : 0;
-    const sx = Math.sin(f * 5.7) * 0.65 * Math.max(0, bShake);
-    const sy = Math.cos(f * 6.3) * 0.5 * Math.max(0, bShake);
-    const whip = f < SIM_FIRE_FRAME ? smooth(u * 2.4) : 1;
+    const sx = Math.sin(f * 5.7) * 0.55 * Math.max(0, bShake);
+    const sy = Math.cos(f * 6.3) * 0.42 * Math.max(0, bShake);
     return {
-      pos: [lerp(-12, 8.5, whip) + sx, lerp(6.2, 11.2, u) + sy, lerp(39, 34, u)],
-      target: [lerp(0, 4.5, smooth(u)), lerp(3.8, 19.5, Math.min(1, u * 1.4)), lerp(22, -10, u)],
-      fov: lerp(52, 42, Math.sin(u * Math.PI)) + (f >= SIM_VAPOR_FRAME && f < SIM_VAPOR_FRAME + 6 ? 8 : 0),
-      roll: beamActive ? Math.sin(f * 1.9) * 3.8 : lerp(-1.5, 2.5, u),
+      pos: [lerp(-13.5, 10.5, smooth(u)) + sx, lerp(7.8, 12.2, u) + sy, lerp(46, 42, u)],
+      target: [lerp(-0.5, 1.2, smooth(u)), lerp(9.5, 16.5, Math.min(1, u * 1.2)), lerp(14, -4, u)],
+      fov: lerp(56, 48, Math.sin(u * Math.PI)) + (f >= SIM_VAPOR_FRAME && f < SIM_VAPOR_FRAME + 6 ? 6 : 0),
+      roll: beamActive ? Math.sin(f * 1.8) * 3.0 : lerp(-1.2, 2.0, u),
     };
   }
 
-  // Chunk 10 (1161–1290): Hero push-in + slight upward tilt on salute frame, crisp kinetic ending
+  // Chunk 10 (1161–1290): Safe-framed hero salute push-in (generous headroom for helmet, badge & JAI HIND HUD!)
   const u = (f - CHUNKS.C10_START) / CHUNK_LEN;
   return {
-    pos: [lerp(-5.5, 2.2, smooth(u)), lerp(2.9, 2.15, u), lerp(47.2, 41.8, smooth(u))],
-    target: [0, lerp(2.2, 2.95, smooth(u)), HERO_POS[2]],
-    fov: lerp(48, 39, smooth(u)),
-    roll: lerp(1.6, -0.6, smooth(u)),
+    pos: [lerp(-5.2, 2.0, smooth(u)), lerp(3.4, 2.85, u), lerp(52.5, 48.2, smooth(u))],
+    target: [0, lerp(2.25, 2.55, smooth(u)), HERO_POS[2]],
+    fov: lerp(50, 45, smooth(u)),
+    roll: lerp(1.4, -0.5, smooth(u)),
   };
 }
