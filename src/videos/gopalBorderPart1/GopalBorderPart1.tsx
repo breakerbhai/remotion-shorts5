@@ -15,14 +15,7 @@ import {
   getDialogueAt,
 } from "./timeline";
 import { getGopalP1VoRms } from "./voRms";
-import {
-  drawChachaHaru,
-  drawCommanderKasim,
-  drawFaujiMurga,
-  drawHavildarGopal,
-  drawMunna,
-} from "./drawCharacters";
-import { drawChunkPropOverlay, drawSkyAndBorderBase } from "./drawWorld";
+import { renderGopalFilmFrame } from "./scenes";
 
 export { GOPAL_P1_WIDTH, GOPAL_P1_HEIGHT, GOPAL_P1_FPS, GOPAL_P1_FRAMES };
 
@@ -50,76 +43,12 @@ export const GopalBorderPart1: React.FC = () => {
     g.scale(cam.zoom, cam.zoom);
     g.translate(-GOPAL_P1_WIDTH / 2 - cam.panX, -GOPAL_P1_HEIGHT / 2 - cam.panY);
 
-    drawSkyAndBorderBase(g, chunk.sky, frame, cam.zoom);
-    drawChunkPropOverlay(g, chunk.id, frame);
-
-    // Unified grounded cast positions (unobstructed faces inside 16:9 safe zone!)
-    drawChachaHaru(g, {
-      x: 515,
-      y: 942,
-      scale: 0.92,
-      zoom: cam.zoom,
-      frame,
-      speaking: dlg.speaker === "haru",
-      rms,
-      emotion: dlg.speaker === "haru" ? dlg.emotion : "suspicious",
-      prop: chunk.id === 5 ? "binoculars" : chunk.id === 9 ? "lantern" : "chai",
-    });
-
-    drawHavildarGopal(g, {
-      x: 920,
-      y: 948,
-      scale: 1.04,
-      zoom: cam.zoom,
-      frame,
-      speaking: dlg.speaker === "gopal",
-      rms,
-      emotion: chunk.id === 10 && frame >= 7650 ? "wink" : dlg.speaker === "gopal" ? dlg.emotion : "calm",
-    });
-
-    drawMunna(g, {
-      x: 1300,
-      y: 944,
-      scale: 0.96,
-      zoom: cam.zoom,
-      flipX: true,
-      frame,
-      speaking: dlg.speaker === "munna",
-      rms,
-      emotion: dlg.speaker === "munna" ? dlg.emotion : "excited",
-      looseBoot: chunk.id === 8,
-    });
-
-    if (chunk.id === 3 || chunk.id === 4 || chunk.id === 1) {
-      drawFaujiMurga(g, {
-        x: 1110,
-        y: 954,
-        scale: 0.72,
-        zoom: cam.zoom,
-        frame,
-        speaking: dlg.speaker === "murga",
-        rms,
-      });
-    }
-
-    if (chunk.id === 9 || chunk.id === 10) {
-      drawCommanderKasim(g, {
-        x: 1580,
-        y: 944,
-        scale: 0.96,
-        zoom: cam.zoom,
-        flipX: true,
-        frame,
-        speaking: dlg.speaker === "kasim",
-        rms,
-        emotion: "smirk",
-      });
-    }
+    renderGopalFilmFrame(g, chunk.id, frame, dlg, rms, cam.zoom);
 
     g.restore();
   }, [frame, chunk, dlg, cam, rms]);
 
-  const showPart2Card = frame >= 7890;
+  const showPart2Card = frame >= 7760;
 
   return (
     <AbsoluteFill style={{ backgroundColor: INK, fontFamily: "Arial, Helvetica, sans-serif" }}>
@@ -139,7 +68,7 @@ export const GopalBorderPart1: React.FC = () => {
       {showPart2Card && (
         <div style={{ position: "absolute", top: 104, left: 0, right: 0, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
           <div style={{ backgroundColor: HP.panelBg, border: `3px solid ${HP.accentSuccess}`, borderRadius: 14, padding: "12px 30px", color: HP.accentSuccessBright, fontSize: 30, fontWeight: 900, letterSpacing: 1.8 }}>
-            PART 2 COMING SOON · SUBSCRIBE!
+            TO BE CONTINUED — PART 2
           </div>
         </div>
       )}

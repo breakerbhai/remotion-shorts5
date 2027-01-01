@@ -77,8 +77,8 @@ export const P1_DIALOGUES: readonly DialogueCue[] = [
   { start: 7080, end: 7320, speaker: "kasim",    text: "Boundary check active... har movement monitor ho rahi hai!", emotion: "smirk", targetX: 180 },
   // Chunk 10 (7320..8040)
   { start: 7320, end: 7650, speaker: "narrator", text: "Khaali gate khula tha... aur zameen par sirf do taaze kadmon ke nishaan!", emotion: "suspicious", targetX: 0 },
-  { start: 7650, end: 7890, speaker: "gopal",    text: "Aaj tumne sirf border ka darwaza dekha hai!", emotion: "wink", targetX: 0 },
-  { start: 7890, end: 8040, speaker: "gopal",    text: "Part 2 mein dekhenge is gate ke peeche kaun baitha hai!", emotion: "wink", targetX: 0 },
+  { start: 7650, end: 7860, speaker: "gopal",    text: "Aaj tumne sirf border ka darwaza dekha hai!", emotion: "wink", targetX: 0 },
+  { start: 7860, end: 8040, speaker: "gopal",    text: "Part 2 mein dekhenge is gate ke peeche kaun baitha hai aur naksha kyun badla!", emotion: "wink", targetX: 0 },
 ] as const;
 
 export function getChunkAt(frame: number) {
