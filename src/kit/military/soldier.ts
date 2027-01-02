@@ -31,6 +31,8 @@ export interface SoldierOptions {
   blinkSeed?: number;
   windPhase?: number;
   username?: string;
+  chestNameplate?: boolean; // crisp pure-white rectangular username nameplate attached to uniform chest
+  hideOverheadBadge?: boolean; // optionally suppress floating overhead pill when using chest plate only
   glowIntensity?: number; // 0..1 holographic glow around @username badge
   glowColor?: string;
   skinColor?: string;
@@ -1143,7 +1145,7 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
   ctx.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
   ctx.restore();
 
-  // Distinct Chest Faction Flag-Colored Badge (front) OR Tactical Rucksack (back)
+  // Distinct Chest Nameplate (pure white rectangular plate w/ bold black username) OR Faction Flag Badge (front) OR Tactical Rucksack (back)
   if (facing === "back") {
     ctx.save();
     const rx = -34;
@@ -1175,6 +1177,38 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
       ctx.lineTo(sx, ry + rh);
       ctx.stroke();
     }
+    ctx.restore();
+  } else if (options.chestNameplate && options.username) {
+    // Pure white rectangular military chest nameplate attached directly to uniform vest
+    const rawUser = options.username.startsWith("@") ? options.username.slice(1) : options.username;
+    const plateText = rawUser.length > 18 ? `${rawUser.slice(0, 17)}…` : rawUser;
+    ctx.save();
+    if (flip < 0) {
+      ctx.scale(-1, 1);
+    }
+    const bw = 96;
+    const bh = 28;
+    const bx = -bw * 0.5;
+    const by = torsoTop + 20;
+
+    // Subtle crisp border shadow for separation on olive vest
+    ctx.fillStyle = "#111111";
+    ctx.fillRect(bx + 1.5, by + 1.5, bw, bh);
+
+    // Pure white rectangular plate background (#FFFFFF) with solid black border
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = 2.8;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    // Bold black username centered clearly inside the rectangular plate
+    ctx.fillStyle = "#111111";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const fontSize = plateText.length > 14 ? 11.5 : plateText.length > 10 ? 13 : 14.5;
+    ctx.font = `900 ${fontSize}px Arial, Helvetica, sans-serif`;
+    ctx.fillText(plateText, 0, by + bh * 0.53, bw - 8);
     ctx.restore();
   } else if (
     faction === "india" ||
@@ -1510,7 +1544,7 @@ export function renderSoldier2D(ctx: CanvasRenderingContext2D, options: SoldierO
   }
 
   // 7. Overhead @username Floating Badge (always un-mirrored)
-  if (options.username) {
+  if (options.username && !options.hideOverheadBadge) {
     drawUsernameBadge(
       ctx,
       options.username,

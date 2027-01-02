@@ -1,5 +1,5 @@
-// Day3IndiaKiFauj · Copied from Day2IndiaKiFauj layout, camera, battlefield & character rig
-// (1080x1920, 30fps, 1590 frames = 53.0s)
+// Day3IndiaKiFauj · India Ki Fauj — KALI 5000 Edition
+// (1080x1920, 30fps, 1446 frames = 48.2s exact)
 import React, { useEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -71,9 +71,9 @@ export const Day3IndiaKiFauj: React.FC = () => {
         <SceneInner />
       </ThreeCanvas>
       <Overlays />
-      {/* 53s voiceover at 100%; Day 3 SFX & war drums capped at 22% */}
-      <Audio src={staticFile("audio/day3_india_ki_fauj.mp3")} volume={1.0} />
-      <Audio src={staticFile("audio/day3_india_ki_fauj_sfx.wav")} volume={0.22} />
+      {/* Original 48.2s supplied audio at 100% (unmodified duration/speed); 48.2s SFX bed at 20% */}
+      <Audio src={staticFile("audio/day3_india_ki_fauj_kali5000.mp3")} volume={1.0} />
+      <Audio src={staticFile("audio/day3_india_ki_fauj_kali5000_sfx.wav")} volume={0.20} />
     </AbsoluteFill>
   );
 };

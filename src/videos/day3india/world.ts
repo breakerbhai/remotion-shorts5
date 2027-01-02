@@ -30,9 +30,10 @@ import {
   type TankHandle,
 } from "../../kit/military";
 import {
+  CHEST_PLATE_Y,
   computeDay3ArmyPlan,
   createBackgroundArmy10k,
-  createInstancedIndianCrowd,
+  createFrontCrowdWithChestNameplates,
   type Day3ArmyPlan,
   type NpcEntry,
 } from "./crowdLayout";
@@ -131,7 +132,7 @@ function makeLaunchpadSignTexture(): THREE.CanvasTexture {
   ctx.fillStyle = "#4ADE80";
   ctx.font = "900 32px Arial Black, Impact, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("10K+ TARGET UNLOCKED", 256, 64);
+  ctx.fillText("AIR DEFENCE ONLINE", 256, 64);
 
   ctx.fillStyle = "#FACC15";
   ctx.font = "900 28px Arial Black, Impact, sans-serif";
@@ -562,13 +563,15 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
     (idx: number) =>
     (f: number): THREE.Vector3 | null => {
       const off = enemyJetOffsets[idx];
-      if (f >= 75 && f <= 210) {
-        const u = clamp((f - 75) / 135, 0, 1);
-        return new THREE.Vector3(-22 + u * 44 + off[0], 11.2 + off[1] - Math.sin(u * Math.PI) * 1.2, -38 + u * 12 + off[2]);
+      // Scene 01 & Scene 02 (0..275): Enemy jet threat sweeping over border
+      if (f >= 0 && f <= 275) {
+        const u = clamp(f / 275, 0, 1);
+        return new THREE.Vector3(-24 + u * 48 + off[0], 11.4 + off[1] - Math.sin(u * Math.PI) * 1.2, -38 + u * 12 + off[2]);
       }
-      if (f >= 690 && f <= 845) {
-        const u = clamp((f - 690) / 155, 0, 1);
-        return new THREE.Vector3(24 - u * 48 + off[0], 11.6 + off[1] - Math.sin(u * Math.PI) * 1.0, -39 + u * 13 + off[2]);
+      // Scene 05 (570..720): Tense distant patrol during KALI 5000 reveal
+      if (f >= 570 && f <= 720) {
+        const u = clamp((f - 570) / 150, 0, 1);
+        return new THREE.Vector3(24 - u * 48 + off[0], 11.8 + off[1] - Math.sin(u * Math.PI) * 1.0, -39 + u * 12 + off[2]);
       }
       return null;
     };
@@ -594,8 +597,23 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
     brow: "proud",
     mouth: "closed",
     username: "@indiakifauj",
+    chestNameplate: true,
     position: [HERO_POS[0], heroY, HERO_POS[1]],
   });
+
+  // Pick two distinct real usernames from followers.json outside the 10,406 grid to avoid duplicate visible names
+  const gridNames = new Set<string>();
+  for (const s of plan.slots) gridNames.add(s.username);
+  for (const s of plan.bgSlots) gridNames.add(s.username);
+  const featNames: string[] = [];
+  for (const u of followers) {
+    if (!gridNames.has(u) && u !== "indiakifauj") {
+      featNames.push(u);
+      if (featNames.length === 2) break;
+    }
+  }
+  const feat1Handle = `@${featNames[0] ?? npcs[0]?.username ?? "jawan_alpha"}`;
+  const feat2Handle = `@${featNames[1] ?? npcs[14]?.username ?? "jawan_bravo"}`;
 
   const feat1Pos: [number, number] = [HERO_POS[0] + 2.05, HERO_POS[1] + 0.35];
   const feat2Pos: [number, number] = [HERO_POS[0] - 2.05, HERO_POS[1] + 0.45];
@@ -607,7 +625,8 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
     pose: "salute",
     brow: "proud",
     mouth: "grin",
-    username: `@${npcs[0]?.username ?? "himanshumathur807"}`,
+    username: feat1Handle,
+    chestNameplate: true,
     position: [feat1Pos[0], feat1Y, feat1Pos[1]],
   });
   const featured2 = renderSoldier(root, {
@@ -616,7 +635,8 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
     pose: "ready",
     brow: "proud",
     mouth: "grin",
-    username: `@${npcs[14]?.username ?? "bhavesh_sonalaki_2023"}`,
+    username: feat2Handle,
+    chestNameplate: true,
     position: [feat2Pos[0], feat2Y, feat2Pos[1]],
   });
 
@@ -633,11 +653,12 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
   glowDisc.visible = false;
   root.add(glowDisc);
 
-  // Front 342 detailed jawans + nameplates AND Rear 10,064 lightweight instanced jawans + pooled staggered banners
-  const frontCrowd = createInstancedIndianCrowd(plan);
+  // Front 342 detailed jawans + pure-WHITE rectangular chest nameplates & Rear 10,064 army
+  const frontCrowd = createFrontCrowdWithChestNameplates(plan);
   root.add(frontCrowd.group);
   const bgArmy = createBackgroundArmy10k(plan);
   root.add(bgArmy.group);
+  void CHEST_PLATE_Y;
 
   // Golden JASOOS 3D Metallic Badge above Hero Jawan (Scene 9D)
   const jasoosBadgeGroup = new THREE.Group();
@@ -834,18 +855,18 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
     const t = frame / 30;
     const rms = VO_RMS[clamp(frame, 0, VO_RMS.length - 1)] ?? 0;
 
-    // Atmosphere & Scene Lighting (Stormy in Scene 6B/6C, Dark Red in 9A, Golden Sweep in 10B)
-    const inStorm = frame >= 705 && frame < CUTS.S7_START;
-    const inWhisper = frame >= CUTS.S9_START && frame < 1240;
-    const inGoldenSweep = frame >= 1512;
+    // Atmosphere & Scene Lighting synced to 10-scene 48.2s timeline
+    const inStorm = frame >= CUTS.S5_START && frame < CUTS.S6_START;
+    const inWhisper = frame >= CUTS.S8_START && frame < 1095;
+    const inGoldenSweep = frame >= 1372;
 
     if (inStorm) {
       sceneFog.color.copy(stormFogColor);
       sceneFog.near = 65;
       sceneFog.far = 260;
-      sun.intensity = 0.55;
-      hemi.intensity = 0.52;
-      rimLight.intensity = 0.95;
+      sun.intensity = 0.62;
+      hemi.intensity = 0.56;
+      rimLight.intensity = 1.05;
       expandedSkyMat.color.set("#445063");
       jasoosSpot.intensity = 0;
       stormGroup.visible = true;
@@ -854,11 +875,11 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
       sceneFog.color.copy(whisperFogColor);
       sceneFog.near = 30;
       sceneFog.far = 140;
-      sun.intensity = 0.35;
-      hemi.intensity = 0.34;
-      rimLight.intensity = 1.1;
+      sun.intensity = 0.55;
+      hemi.intensity = 0.48;
+      rimLight.intensity = 1.25;
       expandedSkyMat.color.set("#4A252B");
-      jasoosSpot.intensity = 4.2 + Math.sin(frame * 0.35) * 0.8;
+      jasoosSpot.intensity = 3.6 + Math.sin(frame * 0.35) * 0.8;
       stormGroup.visible = false;
     } else {
       sceneFog.color.copy(defaultFogColor);
@@ -877,8 +898,8 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
       dustIntensity: frame < CUTS.S3_START || inStorm ? 0.68 : 0.48,
     });
 
-    // Blinking red border beacons (Scene 1, 2, 6, 7)
-    const blinkOn = frame < CUTS.S3_START || (frame >= CUTS.S6_START && frame < CUTS.S8_START);
+    // Blinking red border beacons (Scenes 1, 2, 3, 5, 8)
+    const blinkOn = frame < CUTS.S4_START || inStorm || (frame >= CUTS.S8_START && frame < CUTS.S9_START);
     const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(frame * 0.55));
     beaconMat.color.setRGB(blinkOn ? 1.0 * pulse : 0.25, blinkOn ? 0.12 : 0.05, 0.08);
     for (const b of beaconMeshes) {
@@ -918,8 +939,8 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
     }
     chinaInst.instanceMatrix.needsUpdate = true;
 
-    // 6 Enemy tanks advancing toward zero-line
-    const tankAdv = smooth(frame / CUTS.S7_START);
+    // 6 Enemy tanks advancing toward zero-line across Scenes 1-5
+    const tankAdv = smooth(frame / CUTS.S6_START);
     const tankDustVecs: THREE.Vector3[] = [];
     for (const et of enemyTanks) {
       const tz = THREE.MathUtils.lerp(et.spec.zStart, et.spec.zEnd, tankAdv);
@@ -1010,32 +1031,33 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
     if (frame < CUTS.S2_START) {
       heroPose = "ready";
       heroLoadout = "rifle";
+      heroBrow = "shocked";
+    } else if (frame < CUTS.S3_START) {
+      heroPose = "ready";
+      heroLoadout = "rifle";
       heroBrow = "angry";
-    } else if (frame < CUTS.S4_START) {
+    } else if (frame < CUTS.S5_START) {
       heroPose = "salute";
       heroLoadout = "none";
-      heroBrow = frame < CUTS.S3_START ? "angry" : "proud";
+      heroBrow = "proud";
     } else if (frame < CUTS.S6_START) {
-      heroPose = "ready";
-      heroLoadout = "rifle";
+      heroPose = "point";
+      heroLoadout = "none";
       heroBrow = "proud";
     } else if (frame < CUTS.S7_START) {
-      heroPose = "ready";
-      heroLoadout = "rifle";
-      heroBrow = "shocked";
+      // Scene 6 close-up: unobstructed uniform chest nameplate!
+      heroPose = "salute";
+      heroLoadout = "none";
+      heroBrow = "proud";
     } else if (frame < CUTS.S9_START) {
       heroPose = "point";
       heroLoadout = "none";
       heroBrow = "proud";
-    } else if (frame < CUTS.S10_START) {
-      heroPose = "salute";
-      heroLoadout = "none";
-      heroBrow = "proud";
-    } else if (frame < 1512) {
+    } else if (frame < 1372) {
       heroPose = "march";
       heroLoadout = "none";
       heroBrow = "proud";
-      heroBob = Math.abs(Math.sin(frame * 0.32)) * 0.1;
+      heroBob = Math.abs(Math.sin(frame * 0.32)) * 0.08;
     } else {
       heroPose = "salute";
       heroLoadout = "none";
@@ -1054,17 +1076,18 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
       frame,
       windPhase: t * 2.4,
       username: "@indiakifauj",
+      chestNameplate: true,
     });
 
-    // Featured followers beside Hero (highlighted in Scene 9)
-    const inS9Share = frame >= 1240 && frame < CUTS.S10_START;
+    // Featured followers beside Hero (highlighted in Scene 6 close-up & Scene 9 engagement)
+    const inS9Share = frame >= CUTS.S9_START && frame < CUTS.S10_START;
     glowDisc.visible = inS9Share;
     if (inS9Share) {
       glowDiscMat.opacity = 0.35 + 0.22 * Math.sin(frame * 0.35);
     }
-    const hop1 = inS9Share ? Math.abs(Math.sin(frame * 0.28 + 0.8)) * 0.15 : 0;
-    const hop2 = inS9Share ? Math.abs(Math.sin(frame * 0.28 + 2.1)) * 0.14 : 0;
-    const isEndSalute = frame >= 1512 || (frame >= 290 && frame < CUTS.S4_START);
+    const hop1 = inS9Share ? Math.abs(Math.sin(frame * 0.28 + 0.8)) * 0.12 : 0;
+    const hop2 = inS9Share ? Math.abs(Math.sin(frame * 0.28 + 2.1)) * 0.11 : 0;
+    const isEndSalute = frame >= 1372 || (frame >= CUTS.S6_START && frame < CUTS.S7_START);
 
     featured1.group.position.y = feat1Y + hop1;
     featured1.group.lookAt(camX, feat1Y + hop1, camZ);
@@ -1077,40 +1100,43 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
       blink: periodicBlink(frame, 30, 19),
       frame,
       windPhase: t * 2.4,
-      username: `@${npcs[0]?.username ?? "himanshumathur807"}`,
+      username: feat1Handle,
+      chestNameplate: true,
     });
 
     featured2.group.position.y = feat2Y + hop2;
     featured2.group.lookAt(camX, feat2Y + hop2, camZ);
     featured2.update({
       faction: "india",
-      loadout: isEndSalute ? "none" : "shield_grenade",
+      loadout: isEndSalute || inS9Share ? "none" : "shield_grenade",
       pose: isEndSalute ? "salute" : "ready",
       brow: "proud",
       mouth: inS9Share ? "grin" : "closed",
       blink: periodicBlink(frame, 30, 31),
       frame,
       windPhase: t * 2.4,
-      username: `@${npcs[14]?.username ?? "bhavesh_sonalaki_2023"}`,
+      username: feat2Handle,
+      chestNameplate: true,
     });
 
-    // Golden JASOOS 3D Rotating Metallic Badge above Hero (Scene 9D)
-    const showBadge = frame >= 1365 && frame < CUTS.S10_START;
+    // Golden JASOOS 3D Rotating Metallic Badge above Hero (Scene 9B & Scene 10)
+    const showBadge = frame >= 1245;
     jasoosBadgeGroup.visible = showBadge;
     if (showBadge) {
       jasoosBadgeGroup.position.y = heroY + 3.05 + Math.sin(frame * 0.18) * 0.08;
-      jasoosBadgeGroup.rotation.y = (frame - 1365) * 0.085;
+      jasoosBadgeGroup.rotation.y = (frame - 1245) * 0.085;
       badgeHalo.rotation.z = frame * 0.06;
     }
 
-    // Update all 10,406 Indian Army Soldiers (342 front + 10,064 background) + all 10,406 staggered head banners
-    const isCrowdSaluting = (frame >= 285 && frame < CUTS.S4_START) || frame >= 1512;
+    // Update all 10,406 Indian Army Soldiers (342 front + 10,064 background) + attached chest plates & staggered banners
+    const isCrowdSaluting = (frame >= 960 && frame < CUTS.S8_START) || frame >= 1372;
     frontCrowd.update(camera, isCrowdSaluting, frame);
     bgArmy.update(camera, isCrowdSaluting, frame);
 
-    // Command Launchpad (S-400 + BrahMos) & Agni-5 animations
-    const s400Active = frame >= CUTS.S4_START && frame < CUTS.S6_START;
-    radarHead.rotation.y = t * 1.85;
+    // Command Launchpad (S-400 + BrahMos) & Agni-5 missile launch sequence (Scene 4: 420..570)
+    const s400Active = frame >= CUTS.S3_START && frame < CUTS.S5_START;
+    const inMissileAction = frame >= CUTS.S4_START && frame < CUTS.S5_START;
+    radarHead.rotation.y = t * (s400Active ? 2.6 : 1.65);
     lockRing1.rotation.z = t * 1.6;
     lockRing2.rotation.y = -t * 1.25;
     lockRing2.rotation.x = Math.sin(t * 0.8) * 0.35;
@@ -1120,14 +1146,36 @@ export function createDay3World(scene: THREE.Scene): Day3WorldHandle {
     if (s400Active) {
       const shPulse = 0.5 + 0.5 * Math.sin(t * 5.0);
       shieldRingMat.opacity = 0.55 + 0.35 * shPulse;
-      shieldDomeMat.opacity = 0.12 + 0.12 * shPulse;
+      shieldDomeMat.opacity = 0.14 + 0.12 * shPulse;
       shieldDome.rotation.y = t * 0.65;
     }
     signMesh.lookAt(camX, lpy + 4.35, camZ);
-    brahmos.setState({ isFiring: false, dropPhase: 0, plumeIntensity: 0, plumePhase: t });
-    agni5.setState({ isFiring: false, dropPhase: 0, plumeIntensity: 0, plumePhase: t });
 
-    fx.update(frame, enemyJetPosFns, tankDustVecs);
+    let brahmosExhaust: THREE.Vector3 | null = null;
+    let agniExhaust: THREE.Vector3 | null = null;
+    if (inMissileAction) {
+      const mU = clamp((frame - CUTS.S4_START) / (CUTS.S5_START - CUTS.S4_START), 0, 1);
+      const bRise = Math.pow(mU, 1.55) * 18.0;
+      const bDriftZ = -Math.pow(mU, 1.45) * 12.0;
+      brahmos.group.position.set(-0.25, 1.85 + bRise, bDriftZ);
+      brahmos.setState({ isFiring: true, dropPhase: 0, plumeIntensity: 1.35, plumePhase: t * 2.4 });
+      brahmosExhaust = new THREE.Vector3(LAUNCHPAD_POS[0] - 0.25, lpy + 1.85 + bRise, LAUNCHPAD_POS[1] + bDriftZ);
+
+      const aU = clamp((frame - (CUTS.S4_START + 25)) / 120, 0, 1);
+      const aRise = Math.pow(aU, 1.65) * 20.0;
+      agni5.group.position.set(0, 3.85 + aRise, 0);
+      agni5.setState({ isFiring: aU > 0.02, dropPhase: 0, plumeIntensity: aU > 0.02 ? 1.4 : 0, plumePhase: t * 2.6 });
+      if (aU > 0.02) {
+        agniExhaust = new THREE.Vector3(AGNI5_POS[0], agniY + 3.85 + aRise, AGNI5_POS[1]);
+      }
+    } else {
+      brahmos.group.position.set(-0.25, 1.85, 0.0);
+      brahmos.setState({ isFiring: false, dropPhase: 0, plumeIntensity: 0, plumePhase: t });
+      agni5.group.position.set(0, 3.85, 0);
+      agni5.setState({ isFiring: false, dropPhase: 0, plumeIntensity: 0, plumePhase: t });
+    }
+
+    fx.update(frame, enemyJetPosFns, tankDustVecs, [brahmosExhaust, agniExhaust]);
   };
 
   const dispose = () => {

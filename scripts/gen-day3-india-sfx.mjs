@@ -1,26 +1,34 @@
-// Synthesizes 53.0s (1590 frames @ 30fps) stereo cinematic military SFX bed
-// for Day3IndiaKiFauj ("10,406 Jawans Standoff").
-// Mounted at volume={0.22} in Remotion so the 53s voiceover stays crisp at 100%.
+// Synthesizes 48.20s (1446 frames @ 30fps) stereo cinematic military SFX bed
+// for Day3IndiaKiFauj ("India Ki Fauj — KALI 5000", 10 scenes).
+// Outputs public/audio/day3_india_ki_fauj_kali5000_sfx.wav so the original 53s SFX stays untouched.
+// Mounted at volume={0.20} so the supplied 48.2s voiceover stays crisp at 100%.
 import fs from "node:fs";
 import path from "node:path";
 
 const SR = 44100;
-const DURATION = 1590 / 30; // 53.00s
+const DURATION = 1446 / 30; // exact 48.20s
 const SAMPLES = Math.floor(SR * DURATION);
 
 const left = new Float32Array(SAMPLES);
 const right = new Float32Array(SAMPLES);
 
-let seed = 20261220;
+let seed = 20270102;
 function grand() {
   seed = (seed * 1664525 + 1013904223) >>> 0;
   return (seed / 4294967296) * 2 - 1;
 }
 
-const T_S2 = 180 / 30;   // 6.00s
-const T_S3 = 540 / 30;   // 18.00s
-const T_S4 = 960 / 30;   // 32.00s
-const T_S5 = 1320 / 30;  // 44.00s
+// 10-scene timestamps matching src/videos/day3india/timeline.ts CUTS
+const T_S1 = 0;          // 00:00 - 00:04 Emergency Opening
+const T_S2 = 120 / 30;   // 00:04 - 00:09 Enemy Force
+const T_S3 = 270 / 30;   // 00:09 - 00:14 S-400 Defence
+const T_S4 = 420 / 30;   // 00:14 - 00:19 Missile Action
+const T_S5 = 570 / 30;   // 00:19 - 00:24 KALI 5000 Reveal
+const T_S6 = 720 / 30;   // 00:24 - 00:29 Indian Jawans Close-Up
+const T_S7 = 870 / 30;   // 00:29 - 00:34 Massive Army Formation (37,000)
+const T_S8 = 1020 / 30;  // 00:34 - 00:39 40,000 Target
+const T_S9 = 1170 / 30;  // 00:39 - 00:44 Jawans & Engagement (Golden Jasoos)
+const T_S10 = 1320 / 30; // 00:44 - 00:48.2 Final Army Shot
 
 let windLP = 0;
 
@@ -28,83 +36,142 @@ for (let i = 0; i < SAMPLES; i++) {
   const t = i / SR;
   const n = grand();
 
-  // Continuous arid border wind bed
+  // Continuous arid border wind ambience
   windLP = windLP * 0.992 + n * 0.008;
-  let mixL = windLP * 0.17;
-  let mixR = windLP * 0.16;
+  let mixL = windLP * 0.16;
+  let mixR = windLP * 0.15;
 
-  // Phase 1 (0 - 6.0s): Red Alert klaxon pulses + war-drum hits
-  if (t < T_S2) {
-    const alarmCycle = t % 1.05;
-    if (alarmCycle < 0.34) {
-      const freq = 780 - alarmCycle * 410;
-      const env = Math.sin((alarmCycle / 0.34) * Math.PI) * 0.22;
+  // Scene 01 (0-4s): Emergency klaxon + rapid war-drum hits
+  if (t >= T_S1 && t < T_S2) {
+    const alarmCycle = t % 0.95;
+    if (alarmCycle < 0.32) {
+      const freq = 820 - alarmCycle * 420;
+      const env = Math.sin((alarmCycle / 0.32) * Math.PI) * 0.22;
       const s = Math.sin(2 * Math.PI * freq * t) * env;
       mixL += s;
       mixR += s * 0.94;
     }
-    const bt = t % 0.75;
-    const drum = Math.sin(2 * Math.PI * (48 + 30 * Math.exp(-bt * 24)) * bt) * Math.exp(-bt * 9.5) * 0.44;
+    const bt = t % 0.65;
+    const drum = Math.sin(2 * Math.PI * (50 + 32 * Math.exp(-bt * 24)) * bt) * Math.exp(-bt * 9.5) * 0.44;
     mixL += drum;
     mixR += drum;
   }
 
-  // Phase 2 (6.0 - 18.0s): 10K Celebration marching war-drums + S-400 lock chime + Rafale jet roar
+  // Scene 02 (4-9s): Enemy force heavy tank rumble + marching drums + jet flyover
   if (t >= T_S2 && t < T_S3) {
     const dt = t - T_S2;
-    const bt = dt % 0.5;
-    const drum = Math.sin(2 * Math.PI * (54 + 28 * Math.exp(-bt * 22)) * bt) * Math.exp(-bt * 10) * 0.44;
-    mixL += drum;
-    mixR += drum;
-
-    // Rafale flyby swell around 11-15s
-    if (dt >= 4.0 && dt <= 9.5) {
-      const jetEnv = Math.sin(((dt - 4.0) / 5.5) * Math.PI);
-      const jetRoar = (windLP * 1.3 + n * 0.09) * jetEnv * 0.38;
-      mixL += jetRoar * (0.8 + 0.2 * Math.sin(dt * 1.2));
-      mixR += jetRoar * (0.8 - 0.2 * Math.sin(dt * 1.2));
-    }
-
-    // S-400 unlock harmonic chime at t=9.5s
-    if (dt >= 3.2 && dt <= 5.2) {
-      const ct = dt - 3.2;
-      const chime = (Math.sin(2 * Math.PI * 523.25 * ct) + Math.sin(2 * Math.PI * 659.25 * ct) * 0.7) * Math.exp(-ct * 2.2) * 0.16;
-      mixL += chime;
-      mixR += chime;
-    }
+    const sub = Math.sin(2 * Math.PI * 44 * t) * 0.16 + Math.sin(2 * Math.PI * 66 * t) * 0.08;
+    const bt = dt % 0.55;
+    const drum = Math.sin(2 * Math.PI * (48 + 26 * Math.exp(-bt * 22)) * bt) * Math.exp(-bt * 9.0) * 0.38;
+    const jetEnv = Math.sin(Math.min(1, dt / 5.0) * Math.PI);
+    const jetRoar = (windLP * 1.2 + n * 0.08) * jetEnv * 0.28;
+    mixL += sub + drum + jetRoar * 0.9;
+    mixR += sub + drum + jetRoar * 1.1;
   }
 
-  // Phase 3 (18.0 - 32.0s): B-2 Stealth Bomber ominous sub-rumble + radar ping
+  // Scene 03 (9-14s): S-400 radar ping + lock chime + tense bass pulse
   if (t >= T_S3 && t < T_S4) {
     const dt = t - T_S3;
-    const pingT = dt % 1.25;
-    if (pingT < 0.24) {
-      const ping = Math.sin(2 * Math.PI * 1240 * pingT) * Math.exp(-pingT * 14) * 0.22;
+    const pingT = dt % 1.0;
+    if (pingT < 0.22) {
+      const ping = Math.sin(2 * Math.PI * 1180 * pingT) * Math.exp(-pingT * 14) * 0.22;
       mixL += ping;
       mixR += ping;
     }
-    const sub = Math.sin(2 * Math.PI * 42 * t) * 0.16 + Math.sin(2 * Math.PI * 63 * t) * 0.08;
-    const bt = dt % 0.8;
-    const thud = Math.sin(2 * Math.PI * (44 + 24 * Math.exp(-bt * 20)) * bt) * Math.exp(-bt * 8) * 0.34;
-    mixL += sub + thud;
-    mixR += sub + thud;
+    if (dt >= 2.2 && dt <= 4.2) {
+      const ct = dt - 2.2;
+      const chime =
+        (Math.sin(2 * Math.PI * 523.25 * ct) + Math.sin(2 * Math.PI * 659.25 * ct) * 0.7) *
+        Math.exp(-ct * 2.1) *
+        0.18;
+      mixL += chime;
+      mixR += chime;
+    }
+    const bt = dt % 0.6;
+    const pulse = Math.sin(2 * Math.PI * (52 + 24 * Math.exp(-bt * 20)) * bt) * Math.exp(-bt * 10) * 0.34;
+    mixL += pulse;
+    mixR += pulse;
   }
 
-  // Phase 4 (32.0 - 44.0s): Standoff Pan tension + Golden Jasoos sonar pulse
+  // Scene 04 (14-19s): Missile ignition whoosh + soaring thrust roar
   if (t >= T_S4 && t < T_S5) {
     const dt = t - T_S4;
-    const u = dt / (T_S5 - T_S4);
-    const pulseT = dt % 0.9;
-    const tick = pulseT < 0.1 ? Math.sin(2 * Math.PI * 880 * pulseT) * Math.exp(-pulseT * 24) * 0.18 : 0;
-    const pad = (Math.sin(2 * Math.PI * 110 * t) + Math.sin(2 * Math.PI * 164.81 * t) * 0.65) * 0.1 * (0.6 + 0.4 * u);
-    mixL += tick + pad;
-    mixR += tick + pad;
+    const thrustEnv = Math.min(1, dt / 0.6) * Math.exp(-Math.max(0, dt - 2.2) * 0.55);
+    const roar = (windLP * 1.9 + n * 0.14) * thrustEnv * 0.45;
+    const subBoom = dt < 0.9 ? Math.sin(2 * Math.PI * (65 - dt * 28) * dt) * Math.exp(-dt * 4.2) * 0.52 : 0;
+    const bt = dt % 0.5;
+    const drum = Math.sin(2 * Math.PI * (54 + 28 * Math.exp(-bt * 22)) * bt) * Math.exp(-bt * 10) * 0.36;
+    mixL += roar * 0.92 + subBoom + drum;
+    mixR += roar * 1.08 + subBoom + drum;
   }
 
-  // Phase 5 (44.0 - 53.0s): Climax Hero Hold — heroic brass chord swell + final drum hits
-  if (t >= T_S5) {
+  // Scene 05 (19-24s): KALI 5000 dramatic energy charge & reveal hit
+  if (t >= T_S5 && t < T_S6) {
     const dt = t - T_S5;
-    const u = dt / (DURATION - T_S5);
+    const charge = dt < 2.5 ? Math.sin(2 * Math.PI * (140 + dt * dt * 95) * dt) * 0.12 * (dt / 2.5) : 0;
+    const hit = dt >= 2.2 && dt < 3.6 ? Math.sin(2 * Math.PI * 55 * (dt - 2.2)) * Math.exp(-(dt - 2.2) * 3.5) * 0.5 : 0;
+    const synthPad = (Math.sin(2 * Math.PI * 110 * t) + Math.sin(2 * Math.PI * 220 * t) * 0.5) * 0.1;
+    mixL += charge + hit + synthPad;
+    mixR += charge + hit + synthPad;
+  }
+
+  // Scene 06 (24-29s): Disciplined marching cadence
+  if (t >= T_S6 && t < T_S7) {
+    const dt = t - T_S6;
+    const bt = dt % 0.48;
+    const march = Math.sin(2 * Math.PI * (56 + 26 * Math.exp(-bt * 24)) * bt) * Math.exp(-bt * 11) * 0.4;
+    const pad = (Math.sin(2 * Math.PI * 146.83 * t) + Math.sin(2 * Math.PI * 220 * t) * 0.5) * 0.08;
+    mixL += march + pad;
+    mixR += march + pad;
+  }
+
+  // Scene 07 (29-34s): Massive army swell + wide heroic brass pad
+  if (t >= T_S7 && t < T_S8) {
+    const dt = t - T_S7;
+    const u = dt / (T_S8 - T_S7);
+    const bt = dt % 0.5;
+    const drum = Math.sin(2 * Math.PI * (52 + 28 * Math.exp(-bt * 22)) * bt) * Math.exp(-bt * 9.5) * 0.44;
+    const chord =
+      (Math.sin(2 * Math.PI * 146.83 * t) +
+        Math.sin(2 * Math.PI * 220.0 * t) * 0.65 +
+        Math.sin(2 * Math.PI * 293.66 * t) * 0.45) *
+      0.09 *
+      (0.5 + 0.5 * u);
+    mixL += drum + chord;
+    mixR += drum + chord;
+  }
+
+  // Scene 08 (34-39s): 40,000 target urgent sonar + accelerating pulse
+  if (t >= T_S8 && t < T_S9) {
+    const dt = t - T_S8;
+    const pingT = dt % 0.85;
+    if (pingT < 0.14) {
+      const ping = Math.sin(2 * Math.PI * 960 * pingT) * Math.exp(-pingT * 18) * 0.19;
+      mixL += ping;
+      mixR += ping;
+    }
+    const bt = dt % 0.42;
+    const pulse = Math.sin(2 * Math.PI * (58 + 30 * Math.exp(-bt * 24)) * bt) * Math.exp(-bt * 11) * 0.36;
+    mixL += pulse;
+    mixR += pulse;
+  }
+
+  // Scene 09 (39-44s): Engagement energy & Golden Jasoos shimmer
+  if (t >= T_S9 && t < T_S10) {
+    const dt = t - T_S9;
+    const bt = dt % 0.5;
+    const kick = Math.sin(2 * Math.PI * (55 + 32 * Math.exp(-bt * 24)) * bt) * Math.exp(-bt * 10) * 0.4;
+    const shimmer =
+      (Math.sin(2 * Math.PI * 523.25 * t) * 0.04 + Math.sin(2 * Math.PI * 659.25 * t) * 0.03) *
+      (0.5 + 0.5 * Math.sin(dt * 3.0));
+    mixL += kick + shimmer;
+    mixR += kick + shimmer;
+  }
+
+  // Scene 10 (44-48.2s): Climax heroic brass chord + final drum hits + clean fade
+  if (t >= T_S10) {
+    const dt = t - T_S10;
+    const u = Math.min(1, dt / (DURATION - T_S10));
     const bt = dt % 0.52;
     const kick = Math.sin(2 * Math.PI * (55 + 38 * Math.exp(-bt * 24)) * bt) * Math.exp(-bt * 10) * 0.48;
     const chord =
@@ -123,7 +190,7 @@ for (let i = 0; i < SAMPLES; i++) {
   right[i] = Math.max(-0.92, Math.min(0.92, mixR));
 }
 
-const outPath = path.resolve(process.cwd(), "public/audio/day3_india_ki_fauj_sfx.wav");
+const outPath = path.resolve(process.cwd(), "public/audio/day3_india_ki_fauj_kali5000_sfx.wav");
 const dataBytes = SAMPLES * 4;
 const buf = Buffer.alloc(44 + dataBytes);
 buf.write("RIFF", 0);

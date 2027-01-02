@@ -1,8 +1,11 @@
-// 10-Scene Kinetic HUD, Emergency Strobe, Radar Sweeps, 10K+ Counter, 25K Progress Bar,
-// Floating Share/Red-Heart UI, Golden Jasoos Metallic Badge & Final Golden Light Sweep
+// 10-Scene Kinetic HUD synced to exact 48.2s (1446 frames @ 30fps) audio:
+// - Emergency Strobe, Radar Sweeps, S-400 Active, Missile Action
+// - Dramatic KALI 5000 reveal (pure typography/HUD — zero extra 3D models!)
+// - Clean unobstructed close-up framing for Indian Jawans white chest nameplates (S6 & S9)
+// - 37,000 JAWANS counter (S7) -> 37,000 to 40,000 target progression (S8)
+// - Existing share UI, red-heart UI & Golden Jasoos title (S9) -> Final golden sweep (S10)
 import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import followersData from "../../data/followers.json";
 import npcsData from "../../data/npcs.json";
 import type { NpcEntry } from "./crowdLayout";
 import { CUTS } from "./timeline";
@@ -10,107 +13,96 @@ import { CUTS } from "./timeline";
 export const Overlays: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const totalFollowers = (followersData as string[]).length;
 
   const searchSamples = useMemo(() => {
     const list = npcsData as NpcEntry[];
     return [0, 14, 15, 5, 138, 19, 40].map((idx) => list[idx % list.length]);
   }, []);
 
-  // Scene 1 (0..90): Emergency Strobe + EMERGENCY ALERT card
+  // Scene 01 (0..120 | 00:00–00:04): Emergency Opening
   const inS1 = frame >= CUTS.S1_START && frame < CUTS.S1_END;
   const s1Pop = spring({ frame, fps, config: { damping: 13, stiffness: 210 } });
 
-  // Scene 2 (90..186): Border Alert + Drone Dive Radar Pulse (136..186)
+  // Scene 02 (120..270 | 00:04–00:09): Enemy Force
   const inS2 = frame >= CUTS.S2_START && frame < CUTS.S2_END;
-  const inS2Radar = frame >= 136 && frame < CUTS.S2_END;
   const s2Pop = spring({ frame: Math.max(0, frame - CUTS.S2_START), fps, config: { damping: 13, stiffness: 185 } });
 
-  // Scene 3 (186..330): Golden 10,000+ Counter -> TARGET COMPLETED flash card
+  // Scene 03 (270..420 | 00:09–00:14): S-400 Defence
   const inS3 = frame >= CUTS.S3_START && frame < CUTS.S3_END;
-  const s3Pop = spring({ frame: Math.max(0, frame - CUTS.S3_START), fps, config: { damping: 13, stiffness: 180 } });
-  const animatedArmyCount = Math.round(
-    interpolate(frame, [CUTS.S3_START + 6, CUTS.S3_START + 86], [1000, totalFollowers], {
+  const s3Pop = spring({ frame: Math.max(0, frame - CUTS.S3_START), fps, config: { damping: 12, stiffness: 190 } });
+
+  // Scene 04 (420..570 | 00:14–00:19): Missile Action
+  const inS4 = frame >= CUTS.S4_START && frame < CUTS.S4_END;
+  const s4Pop = spring({ frame: Math.max(0, frame - CUTS.S4_START), fps, config: { damping: 12, stiffness: 195 } });
+
+  // Scene 05 (570..720 | 00:19–00:24): KALI 5000 Reveal (bold dramatic HUD typography)
+  const inS5 = frame >= CUTS.S5_START && frame < CUTS.S5_END;
+  const s5Pop = spring({ frame: Math.max(0, frame - CUTS.S5_START), fps, config: { damping: 11, stiffness: 185 } });
+  const kaliBigPop = spring({ frame: Math.max(0, frame - (CUTS.S5_START + 22)), fps, config: { damping: 10, stiffness: 200 } });
+  const kaliGlowPulse = inS5 ? 0.65 + 0.35 * Math.sin(frame * 0.28) : 0;
+
+  // Scene 06 (720..870 | 00:24–00:29): Indian Jawans close-up (keep center/lower clear!)
+  const inS6 = frame >= CUTS.S6_START && frame < CUTS.S6_END;
+  const s6Pop = spring({ frame: Math.max(0, frame - CUTS.S6_START), fps, config: { damping: 13, stiffness: 185 } });
+
+  // Scene 07 (870..1020 | 00:29–00:34): Massive Army Formation — 37,000 JAWANS counter
+  const inS7 = frame >= CUTS.S7_START && frame < CUTS.S7_END;
+  const s7Pop = spring({ frame: Math.max(0, frame - CUTS.S7_START), fps, config: { damping: 12, stiffness: 185 } });
+  const animated37k = Math.round(
+    interpolate(frame, [CUTS.S7_START + 4, CUTS.S7_START + 72], [10406, 37000], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     })
   );
-  const showTargetDone = frame >= 278 && frame < CUTS.S4_START;
-  const donePop = spring({ frame: Math.max(0, frame - 278), fps, config: { damping: 11, stiffness: 220 } });
 
-  // Scene 4 (330..465): S-400 SUDARSHAN CHAKRA UNLOCKED
-  const inS4 = frame >= CUTS.S4_START && frame < CUTS.S4_END;
-  const s4Pop = spring({ frame: Math.max(0, frame - CUTS.S4_START), fps, config: { damping: 12, stiffness: 185 } });
-
-  // Scene 5 (465..645): 4 Fast Cuts (BrahMos -> Rafale -> S-400 Radar -> Digital Defence Glow)
-  const inS5 = frame >= CUTS.S5_START && frame < CUTS.S5_END;
-  const inS5Radar = frame >= 560 && frame < 605;
-  const inS5Glow = frame >= 605 && frame < CUTS.S5_END;
-  const s5Label =
-    frame < 510
-      ? { title: "🚀 BRAHMOS SUPERSONIC", sub: "PRECISION STRIKE LAUNCHPAD ACTIVE", col: "#FACC15" }
-      : frame < 560
-        ? { title: "✈️ IAF RAFALE FLYOVER", sub: "AIR SUPERIORITY SQUADRON DEPLOYED", col: "#FF9933" }
-        : frame < 605
-          ? { title: "📡 S-400 RADAR LOCK", sub: "360° SUDARSHAN CHAKRA TRACKING", col: "#4ADE80" }
-          : { title: "⚡ DIGITAL DEFENCE STRENGTH", sub: "NEXT-LEVEL AIR & BORDER SHIELD ACTIVE", col: "#38BDF8" };
-
-  // Scene 6 (645..867): Snap-zoom warning -> B-2 Stealth Bomber Radar Warning
-  const inS6 = frame >= CUTS.S6_START && frame < CUTS.S6_END;
-  const inS6Radar = frame >= 705 && frame < CUTS.S6_END;
-  const s6Pop = spring({ frame: Math.max(0, frame - CUTS.S6_START), fps, config: { damping: 13, stiffness: 200 } });
-
-  // Scene 7 (867..1072): 25,000 Progress Bar + NEXT UNLOCK: AGNI-5
-  const inS7 = frame >= CUTS.S7_START && frame < CUTS.S7_END;
-  const s7Pop = spring({ frame: Math.max(0, frame - CUTS.S7_START), fps, config: { damping: 12, stiffness: 195 } });
-  const targetPct = Math.min(100, (totalFollowers / 25000) * 100);
-  const progressFill = inS7
-    ? interpolate(frame, [CUTS.S7_START + 8, CUTS.S7_START + 62], [0, targetPct], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-      })
-    : targetPct;
-  const showAgniBadge = frame >= 995 && frame < CUTS.S8_START;
-  const agniPop = spring({ frame: Math.max(0, frame - 995), fps, config: { damping: 12, stiffness: 200 } });
-
-  // Scene 8 (1072..1174): Mission Question Banner
+  // Scene 08 (1020..1170 | 00:34–00:39): 40,000 Target (37,000 -> 40,000) + KALI 5000 unlock target
   const inS8 = frame >= CUTS.S8_START && frame < CUTS.S8_END;
-  const s8Pop = spring({ frame: Math.max(0, frame - CUTS.S8_START), fps, config: { damping: 13, stiffness: 185 } });
+  const s8Pop = spring({ frame: Math.max(0, frame - CUTS.S8_START), fps, config: { damping: 12, stiffness: 190 } });
+  const animatedTarget = Math.round(
+    interpolate(frame, [CUTS.S8_START + 10, CUTS.S8_START + 105], [37000, 40000], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    })
+  );
+  const progressPct = interpolate(frame, [CUTS.S8_START + 10, CUTS.S8_START + 105], [92.5, 100], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
 
-  // Scene 9 (1174..1446): Secret JASOOS Whisper -> Floating Share & Red Hearts UI -> Golden Jasoos Title
+  // Scene 09 (1170..1320 | 00:39–00:44): Jawans & Engagement (Share UI, Red Hearts & Golden Jasoos)
   const inS9 = frame >= CUTS.S9_START && frame < CUTS.S9_END;
-  const inS9Whisper = frame >= CUTS.S9_START && frame < 1240;
-  const inS9Share = frame >= 1240 && frame < 1370;
-  const inS9Golden = frame >= 1370 && frame < CUTS.S10_START;
-  const s9Pop = spring({ frame: Math.max(0, frame - CUTS.S9_START), fps, config: { damping: 13, stiffness: 185 } });
-  const s9Dt = Math.max(0, frame - 1240);
-  const searchIdx = Math.floor(s9Dt / 34) % searchSamples.length;
+  const inS9Share = frame >= CUTS.S9_START && frame < 1260;
+  const inS9Golden = frame >= 1260 && frame < CUTS.S10_START;
+  const s9Dt = Math.max(0, frame - CUTS.S9_START);
+  const searchIdx = Math.floor(s9Dt / 30) % searchSamples.length;
   const activeNpc = searchSamples[searchIdx];
-  const typingU = Math.min(1, (s9Dt % 34) / 14);
+  const typingU = Math.min(1, (s9Dt % 30) / 12);
   const typedHandle = `@${activeNpc.username}`.slice(
     0,
     Math.max(1, Math.ceil(`@${activeNpc.username}`.length * typingU))
   );
-  const showMatch = (s9Dt % 34) >= 12;
+  const showMatch = (s9Dt % 30) >= 11;
 
-  // Scene 10 (1446..1590): Mission Abhi Baaki Hai -> Bharat Mata Ki Jai + Golden Light Sweep
+  // Scene 10 (1320..1446 | 00:44–00:48.2): Final Army Shot + Golden Light Sweep
   const inS10 = frame >= CUTS.S10_START;
   const s10Pop = spring({ frame: Math.max(0, frame - CUTS.S10_START), fps, config: { damping: 12, stiffness: 185 } });
-  const showJai = frame >= 1512;
-  const jaiPop = spring({ frame: Math.max(0, frame - 1512), fps, config: { damping: 12, stiffness: 195 } });
+  const showJai = frame >= 1368;
+  const jaiPop = spring({ frame: Math.max(0, frame - 1368), fps, config: { damping: 12, stiffness: 195 } });
   const sweepX = showJai
-    ? interpolate(frame, [1512, 1590], [-45, 135], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+    ? interpolate(frame, [1368, 1446], [-45, 135], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
     : -45;
 
   const redStrobe =
     inS1 || inS2
       ? 0.14 + 0.22 * Math.abs(Math.sin(frame * 0.45))
-      : inS6
-        ? 0.1 + 0.16 * Math.abs(Math.sin(frame * 0.48))
-        : inS9Whisper
-          ? 0.24 + 0.1 * Math.sin(frame * 0.3)
+      : inS4
+        ? 0.08 + 0.14 * Math.abs(Math.sin(frame * 0.5))
+        : inS8
+          ? 0.12 + 0.18 * Math.abs(Math.sin(frame * 0.46))
           : 0;
 
+  const showRadar = inS2 || inS3 || inS8;
+  const radarGreen = inS3;
   const radarAngle = (frame * 5.6) % 360;
 
   return (
@@ -123,7 +115,7 @@ export const Overlays: React.FC = () => {
         }}
       />
 
-      {/* Red Strobe Alert Overlay (Scenes 1, 2, 6, 9A) */}
+      {/* Red Strobe Alert Overlay (Scenes 1, 2, 4, 8) */}
       {redStrobe > 0 && (
         <AbsoluteFill
           style={{
@@ -133,11 +125,11 @@ export const Overlays: React.FC = () => {
         />
       )}
 
-      {/* Radar Pulse Overlay (Scene 2B, Scene 5C, Scene 6B/6C) */}
-      {(inS2Radar || inS5Radar || inS6Radar) && (
+      {/* Existing Radar Grid & Sweep Overlay (Scenes 2, 3, 8) */}
+      {showRadar && (
         <AbsoluteFill
           style={{
-            backgroundImage: inS5Radar
+            backgroundImage: radarGreen
               ? "linear-gradient(rgba(74,222,128,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(74,222,128,0.16) 1px, transparent 1px)"
               : "linear-gradient(rgba(239,68,68,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.18) 1px, transparent 1px)",
             backgroundSize: "90px 90px",
@@ -153,8 +145,8 @@ export const Overlays: React.FC = () => {
               marginLeft: -360,
               marginTop: -360,
               borderRadius: "50%",
-              border: inS5Radar ? "3px solid rgba(74,222,128,0.55)" : "3px solid rgba(239,68,68,0.55)",
-              background: inS5Radar
+              border: radarGreen ? "3px solid rgba(74,222,128,0.55)" : "3px solid rgba(239,68,68,0.55)",
+              background: radarGreen
                 ? `conic-gradient(from ${radarAngle}deg, rgba(74,222,128,0.32) 0deg, rgba(74,222,128,0) 54deg, rgba(74,222,128,0) 360deg)`
                 : `conic-gradient(from ${radarAngle}deg, rgba(239,68,68,0.35) 0deg, rgba(239,68,68,0) 54deg, rgba(239,68,68,0) 360deg)`,
             }}
@@ -169,13 +161,13 @@ export const Overlays: React.FC = () => {
               marginLeft: -180,
               marginTop: -180,
               borderRadius: "50%",
-              border: inS5Radar ? "2px dashed rgba(74,222,128,0.65)" : "2px dashed rgba(248,113,113,0.65)",
+              border: radarGreen ? "2px dashed rgba(74,222,128,0.65)" : "2px dashed rgba(248,113,113,0.65)",
             }}
           />
         </AbsoluteFill>
       )}
 
-      {/* Scene 1: EMERGENCY ALERT Card */}
+      {/* Scene 01: EMERGENCY OPENING */}
       {inS1 && (
         <div
           style={{
@@ -216,17 +208,17 @@ export const Overlays: React.FC = () => {
                 fontSize: 22,
                 fontWeight: 900,
                 color: "#FEF08A",
-                letterSpacing: 2.5,
+                letterSpacing: 2.2,
                 marginTop: 4,
               }}
             >
-              INDIA KI FAUJ • HIGH ALERT DAY 3
+              MISSILE & DRONE ATTACK DETECTED
             </div>
           </div>
         </div>
       )}
 
-      {/* Scene 2: BORDER ALERT Card */}
+      {/* Scene 02: ENEMY FORCE */}
       {inS2 && (
         <div
           style={{
@@ -252,14 +244,14 @@ export const Overlays: React.FC = () => {
             <div
               style={{
                 fontFamily: "Arial Black, Impact, sans-serif",
-                fontSize: 40,
+                fontSize: 42,
                 fontWeight: 900,
                 color: "#FACC15",
                 letterSpacing: 1.5,
                 textShadow: "0 4px 0 #111111",
               }}
             >
-              ⚠️ BORDER PAR KHATRA
+              ⚠️ DUSHMAN KA HAMLA
             </div>
             <div
               style={{
@@ -271,104 +263,64 @@ export const Overlays: React.FC = () => {
                 marginTop: 4,
               }}
             >
-              SABHI JAWAN TURANT SAVDHAN HO JAYEN
+              6 TANKS • 280 SOLDIERS • 5 JETS
             </div>
           </div>
         </div>
       )}
 
-      {/* Scene 3: Golden 10,000+ Counter + TARGET COMPLETED Flash Card */}
+      {/* Scene 03: S-400 DEFENCE */}
       {inS3 && (
-        <>
+        <div
+          style={{
+            position: "absolute",
+            top: 118,
+            left: 48,
+            right: 48,
+            display: "flex",
+            justifyContent: "center",
+            transform: `scale(${s3Pop})`,
+          }}
+        >
           <div
             style={{
-              position: "absolute",
-              top: 118,
-              left: 48,
-              right: 48,
-              display: "flex",
-              justifyContent: "center",
-              transform: `scale(${s3Pop})`,
+              background: "linear-gradient(135deg, #14532D 0%, #18181B 100%)",
+              border: "5px solid #111111",
+              boxShadow: "0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px #4ADE80",
+              borderRadius: 24,
+              padding: "16px 34px",
+              textAlign: "center",
             }}
           >
             <div
               style={{
-                background: "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
-                border: "5px solid #111111",
-                boxShadow: "0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px #FACC15",
-                borderRadius: 24,
-                padding: "16px 34px",
-                textAlign: "center",
+                fontFamily: "Arial Black, Impact, sans-serif",
+                fontSize: 44,
+                fontWeight: 900,
+                color: "#FACC15",
+                letterSpacing: 1.5,
+                textShadow: "0 4px 0 #111111",
               }}
             >
-              <div
-                style={{
-                  fontFamily: "Arial Black, Impact, sans-serif",
-                  fontSize: 48,
-                  fontWeight: 900,
-                  color: "#FACC15",
-                  letterSpacing: 1.5,
-                  textShadow: "0 4px 0 #111111",
-                }}
-              >
-                {animatedArmyCount.toLocaleString("en-IN")}+ JAWANS 🇮🇳
-              </div>
-              <div
-                style={{
-                  fontFamily: "Arial, sans-serif",
-                  fontSize: 21,
-                  fontWeight: 800,
-                  color: "#FFFFFF",
-                  letterSpacing: 2,
-                  marginTop: 4,
-                }}
-              >
-                10,000 SE ZYADA FAUJI DEPLOYED
-              </div>
+              🛡️ S-400 ACTIVE
             </div>
-          </div>
-
-          {showTargetDone && (
             <div
               style={{
-                position: "absolute",
-                bottom: 300,
-                left: 56,
-                right: 56,
-                display: "flex",
-                justifyContent: "center",
-                transform: `scale(${donePop})`,
+                fontFamily: "Arial, sans-serif",
+                fontSize: 21,
+                fontWeight: 800,
+                color: "#4ADE80",
+                letterSpacing: 2,
+                marginTop: 4,
               }}
             >
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #15803D 0%, #14532D 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: "0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px #86EFAC",
-                  borderRadius: 22,
-                  padding: "14px 34px",
-                  textAlign: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 40,
-                    fontWeight: 900,
-                    color: "#FFFFFF",
-                    letterSpacing: 2,
-                    textShadow: "0 3px 0 #111111",
-                  }}
-                >
-                  ✅ 10,000 TARGET COMPLETED!
-                </div>
-              </div>
+              SUDARSHAN CHAKRA DEFENCE LOCKED
             </div>
-          )}
-        </>
+          </div>
+        </div>
       )}
 
-      {/* Scene 4: S-400 UNLOCKED Shield Card */}
+      {/* Scene 04: MISSILE ACTION */}
       {inS4 && (
         <div
           style={{
@@ -383,9 +335,9 @@ export const Overlays: React.FC = () => {
         >
           <div
             style={{
-              background: "linear-gradient(135deg, #14532D 0%, #18181B 100%)",
+              background: "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
               border: "5px solid #111111",
-              boxShadow: "0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px #4ADE80",
+              boxShadow: "0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px #FF9933",
               borderRadius: 24,
               padding: "16px 32px",
               textAlign: "center",
@@ -396,129 +348,127 @@ export const Overlays: React.FC = () => {
                 fontFamily: "Arial Black, Impact, sans-serif",
                 fontSize: 42,
                 fontWeight: 900,
-                color: "#FACC15",
+                color: "#FF9933",
                 letterSpacing: 1.5,
                 textShadow: "0 4px 0 #111111",
               }}
             >
-              🔓 S-400 UNLOCKED
+              🚀 MISSILE LAUNCH
             </div>
             <div
               style={{
                 fontFamily: "Arial, sans-serif",
-                fontSize: 21,
+                fontSize: 20,
                 fontWeight: 800,
-                color: "#4ADE80",
-                letterSpacing: 2,
+                color: "#FFFFFF",
+                letterSpacing: 1.8,
                 marginTop: 4,
               }}
             >
-              SUDARSHAN CHAKRA AIR DEFENCE ACTIVE
+              EK BHI MISSILE BACHKAR NAHI NIKLEGI
             </div>
           </div>
         </div>
       )}
 
-      {/* Scene 5: BrahMos, Rafale, S-400 Radar -> Digital Defence Strength Glow Card */}
+      {/* Scene 05: KALI 5000 REVEAL (Pure HUD & bold dramatic typography — NO new 3D model!) */}
       {inS5 && (
         <>
           <div
             style={{
               position: "absolute",
-              top: 118,
+              top: 120,
               left: 48,
               right: 48,
               display: "flex",
               justifyContent: "center",
+              transform: `scale(${s5Pop})`,
             }}
           >
             <div
               style={{
-                background: inS5Glow
-                  ? "linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%)"
-                  : "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
-                border: "5px solid #111111",
-                boxShadow: inS5Glow
-                  ? "0 0 36px rgba(56,189,248,0.85), inset 0 0 0 3px #38BDF8"
-                  : `0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px ${s5Label.col}`,
-                borderRadius: 24,
-                padding: "16px 32px",
+                background: "rgba(15, 23, 42, 0.92)",
+                border: "4px solid #38BDF8",
+                boxShadow: `0 0 ${26 + kaliGlowPulse * 20}px rgba(56,189,248,0.75)`,
+                borderRadius: 20,
+                padding: "12px 30px",
+                textAlign: "center",
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: "Arial Black, sans-serif",
+                  fontSize: 24,
+                  fontWeight: 900,
+                  color: "#E0F2FE",
+                  letterSpacing: 2.6,
+                }}
+              >
+                ⚡ COMING NEXT — FUTURISTIC LASER WEAPON
+              </span>
+            </div>
+          </div>
+
+          <div
+            style={{
+              position: "absolute",
+              top: "40%",
+              left: 40,
+              right: 40,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              transform: `scale(${Math.max(0.01, kaliBigPop)})`,
+            }}
+          >
+            <div
+              style={{
+                background: "linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #0F172A 100%)",
+                border: "6px solid #111111",
+                boxShadow: `0 0 ${38 + kaliGlowPulse * 34}px rgba(56,189,248,0.92), inset 0 0 0 4px #38BDF8`,
+                borderRadius: 28,
+                padding: "26px 46px",
                 textAlign: "center",
               }}
             >
               <div
                 style={{
                   fontFamily: "Arial Black, Impact, sans-serif",
-                  fontSize: 40,
+                  fontSize: 96,
                   fontWeight: 900,
-                  color: s5Label.col,
-                  letterSpacing: 1.5,
-                  textShadow: "0 4px 0 #111111",
+                  color: "#FACC15",
+                  letterSpacing: 4,
+                  lineHeight: 1.0,
+                  textShadow: "0 6px 0 #111111, 0 0 28px rgba(56,189,248,0.95)",
                 }}
               >
-                {s5Label.title}
+                KALI 5000
               </div>
               <div
                 style={{
-                  fontFamily: "Arial, sans-serif",
-                  fontSize: 20,
-                  fontWeight: 800,
-                  color: "#FFFFFF",
-                  letterSpacing: 1.8,
-                  marginTop: 4,
+                  fontFamily: "Arial Black, sans-serif",
+                  fontSize: 25,
+                  fontWeight: 900,
+                  color: "#E0F2FE",
+                  letterSpacing: 2.5,
+                  marginTop: 12,
                 }}
               >
-                {s5Label.sub}
+                NA GOLI, NA MISSILE — SEEDHA LASER ATTACK
               </div>
             </div>
           </div>
-
-          {inS5Glow && (
-            <div
-              style={{
-                position: "absolute",
-                bottom: 295,
-                left: 60,
-                right: 60,
-                display: "flex",
-                justifyContent: "center",
-              }}
-            >
-              <div
-                style={{
-                  background: "rgba(15, 23, 42, 0.9)",
-                  border: "4px solid #38BDF8",
-                  boxShadow: "0 0 32px rgba(56,189,248,0.65)",
-                  borderRadius: 20,
-                  padding: "14px 30px",
-                  textAlign: "center",
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "Arial Black, sans-serif",
-                    fontSize: 28,
-                    fontWeight: 900,
-                    color: "#E0F2FE",
-                    letterSpacing: 1.5,
-                  }}
-                >
-                  BRAHMOS • RAFALE • S-400 NETWORK ONLINE
-                </span>
-              </div>
-            </div>
-          )}
         </>
       )}
 
-      {/* Scene 6: Snap-Zoom Alert -> B-2 Stealth Bomber Radar Warning */}
+      {/* Scene 06: INDIAN JAWANS (Minimal top header so soldier faces & white chest nameplates stay 100% clear) */}
       {inS6 && (
         <div
           style={{
             position: "absolute",
-            top: 120,
-            left: 52,
-            right: 52,
+            top: 96,
+            left: 56,
+            right: 56,
             display: "flex",
             justifyContent: "center",
             transform: `scale(${s6Pop})`,
@@ -526,44 +476,83 @@ export const Overlays: React.FC = () => {
         >
           <div
             style={{
-              background: "linear-gradient(135deg, #18181B 0%, #7F1D1D 100%)",
-              border: "5px solid #111111",
-              boxShadow: "0 12px 28px rgba(0,0,0,0.7), inset 0 0 0 3px #EF4444",
-              borderRadius: 22,
-              padding: "15px 32px",
+              background: "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
+              border: "4px solid #111111",
+              boxShadow: "0 10px 24px rgba(0,0,0,0.6), inset 0 0 0 2px #FF9933",
+              borderRadius: 20,
+              padding: "12px 32px",
               textAlign: "center",
             }}
           >
             <div
               style={{
                 fontFamily: "Arial Black, Impact, sans-serif",
-                fontSize: 42,
+                fontSize: 38,
+                fontWeight: 900,
+                color: "#FFFFFF",
+                letterSpacing: 2,
+                textShadow: "0 3px 0 #111111",
+              }}
+            >
+              🇮🇳 INDIAN JAWANS
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Scene 07: MASSIVE ARMY FORMATION — 37,000 JAWANS Counter */}
+      {inS7 && (
+        <div
+          style={{
+            position: "absolute",
+            top: 118,
+            left: 48,
+            right: 48,
+            display: "flex",
+            justifyContent: "center",
+            transform: `scale(${s7Pop})`,
+          }}
+        >
+          <div
+            style={{
+              background: "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
+              border: "5px solid #111111",
+              boxShadow: "0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px #FACC15",
+              borderRadius: 24,
+              padding: "16px 36px",
+              textAlign: "center",
+            }}
+          >
+            <div
+              style={{
+                fontFamily: "Arial Black, Impact, sans-serif",
+                fontSize: 52,
                 fontWeight: 900,
                 color: "#FACC15",
                 letterSpacing: 1.5,
                 textShadow: "0 4px 0 #111111",
               }}
             >
-              {inS6Radar ? "⚠️ B-2 STEALTH BOMBER" : "⚠️ LEKIN RUKO!"}
+              {animated37k.toLocaleString("en-IN")} JAWANS 🇮🇳
             </div>
             <div
               style={{
                 fontFamily: "Arial, sans-serif",
-                fontSize: 20,
+                fontSize: 21,
                 fontWeight: 800,
-                color: "#FEE2E2",
-                letterSpacing: 1.8,
+                color: "#FFFFFF",
+                letterSpacing: 2.2,
                 marginTop: 4,
               }}
             >
-              {inS6Radar ? "UNKNOWN STEALTH SIGNATURE DETECTED" : "NAYI CHUNAUTI SAMNE AA RAHI HAI"}
+              MASSIVE INDIAN ARMY FORMATION
             </div>
           </div>
         </div>
       )}
 
-      {/* Scene 7: 25,000 Progress Bar + Golden NEXT UNLOCK: AGNI-5 Badge */}
-      {inS7 && (
+      {/* Scene 08: 40,000 TARGET (37,000 -> 40,000 Progression + KALI 5000 Unlock Target) */}
+      {inS8 && (
         <>
           <div
             style={{
@@ -573,14 +562,14 @@ export const Overlays: React.FC = () => {
               right: 48,
               display: "flex",
               justifyContent: "center",
-              transform: `scale(${s7Pop})`,
+              transform: `scale(${s8Pop})`,
             }}
           >
             <div
               style={{
                 background: "linear-gradient(135deg, #991B1B 0%, #450A0A 100%)",
                 border: "5px solid #111111",
-                boxShadow: "0 12px 28px rgba(0,0,0,0.68), inset 0 0 0 3px #FACC15",
+                boxShadow: "0 12px 28px rgba(0,0,0,0.7), inset 0 0 0 3px #FACC15",
                 borderRadius: 24,
                 padding: "16px 32px",
                 textAlign: "center",
@@ -589,26 +578,26 @@ export const Overlays: React.FC = () => {
               <div
                 style={{
                   fontFamily: "Arial Black, Impact, sans-serif",
-                  fontSize: 40,
+                  fontSize: 44,
                   fontWeight: 900,
                   color: "#FACC15",
                   letterSpacing: 1.5,
                   textShadow: "0 4px 0 #111111",
                 }}
               >
-                TARGET: 25,000 FOLLOWERS 🎯
+                KALI 5000 UNLOCK TARGET
               </div>
               <div
                 style={{
-                  fontFamily: "Arial, sans-serif",
-                  fontSize: 20,
-                  fontWeight: 800,
+                  fontFamily: "Arial Black, sans-serif",
+                  fontSize: 24,
+                  fontWeight: 900,
                   color: "#FEF08A",
-                  letterSpacing: 1.8,
+                  letterSpacing: 2,
                   marginTop: 4,
                 }}
               >
-                SABSE BADA HATHIYAR UNLOCK HOGA!
+                37,000 → 40,000 JAWANS
               </div>
             </div>
           </div>
@@ -617,14 +606,14 @@ export const Overlays: React.FC = () => {
             style={{
               position: "absolute",
               bottom: 300,
-              left: 64,
-              right: 64,
-              background: "rgba(17, 17, 17, 0.92)",
-              border: "4px solid #111111",
-              boxShadow: "0 12px 30px rgba(0,0,0,0.65), inset 0 0 0 2px #FF9933",
+              left: 60,
+              right: 60,
+              background: "rgba(17, 17, 17, 0.94)",
+              border: "5px solid #111111",
+              boxShadow: "0 12px 30px rgba(0,0,0,0.7), inset 0 0 0 3px #FF9933",
               borderRadius: 22,
-              padding: "18px 24px",
-              transform: `scale(${s7Pop})`,
+              padding: "20px 26px",
+              transform: `scale(${s8Pop})`,
             }}
           >
             <div
@@ -632,283 +621,134 @@ export const Overlays: React.FC = () => {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: 10,
+                marginBottom: 12,
               }}
             >
-              <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 24, fontWeight: 900, color: "#FFFFFF" }}>
-                {totalFollowers.toLocaleString("en-IN")} / 25,000
+              <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 30, fontWeight: 900, color: "#FFFFFF" }}>
+                {animatedTarget.toLocaleString("en-IN")} / 40,000
               </span>
-              <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 23, fontWeight: 900, color: "#FACC15" }}>
-                AGNI-5 🔒
+              <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 24, fontWeight: 900, color: "#38BDF8" }}>
+                KALI 5000 ⚡
               </span>
             </div>
             <div
               style={{
                 width: "100%",
-                height: 28,
+                height: 30,
                 background: "#27272A",
-                borderRadius: 14,
+                borderRadius: 15,
                 border: "3px solid #111111",
                 overflow: "hidden",
               }}
             >
               <div
                 style={{
-                  width: `${progressFill}%`,
+                  width: `${progressPct}%`,
                   height: "100%",
-                  background: "linear-gradient(90deg, #FF9933 0%, #FACC15 65%, #22C55E 100%)",
-                  boxShadow: "0 0 18px rgba(250,204,21,0.85)",
+                  background: "linear-gradient(90deg, #FF9933 0%, #FACC15 58%, #22C55E 100%)",
+                  boxShadow: "0 0 20px rgba(250,204,21,0.9)",
                 }}
               />
             </div>
           </div>
-
-          {showAgniBadge && (
-            <div
-              style={{
-                position: "absolute",
-                bottom: 430,
-                left: 80,
-                right: 80,
-                display: "flex",
-                justifyContent: "center",
-                transform: `scale(${agniPop})`,
-              }}
-            >
-              <div
-                style={{
-                  background: "linear-gradient(135deg, #FDE047 0%, #D97706 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: "0 10px 26px rgba(0,0,0,0.7)",
-                  borderRadius: 20,
-                  padding: "12px 28px",
-                  textAlign: "center",
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 34,
-                    fontWeight: 900,
-                    color: "#111111",
-                    letterSpacing: 1.5,
-                  }}
-                >
-                  🚀 NEXT UNLOCK: AGNI-5
-                </span>
-              </div>
-            </div>
-          )}
         </>
       )}
 
-      {/* Scene 8: Kya Hamari Fauj Ye Mission Poora Kar Payegi? */}
-      {inS8 && (
-        <div
-          style={{
-            position: "absolute",
-            top: 122,
-            left: 48,
-            right: 48,
-            display: "flex",
-            justifyContent: "center",
-            transform: `scale(${s8Pop})`,
-          }}
-        >
-          <div
-            style={{
-              background: "linear-gradient(135deg, #18181B 0%, #27272A 100%)",
-              border: "5px solid #111111",
-              boxShadow: "0 12px 28px rgba(0,0,0,0.65), inset 0 0 0 3px #FF9933",
-              borderRadius: 24,
-              padding: "16px 30px",
-              textAlign: "center",
-            }}
-          >
-            <div
-              style={{
-                fontFamily: "Arial Black, Impact, sans-serif",
-                fontSize: 36,
-                fontWeight: 900,
-                color: "#FFFFFF",
-                letterSpacing: 1.2,
-                textShadow: "0 3px 0 #111111",
-              }}
-            >
-              KYA HAMARI FAUJ MISSION POORA KAR PAYEGI? 🇮🇳
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Scene 9: Secret JASOOS Whisper -> Floating Share & Red Hearts UI -> Golden Jasoos Title */}
+      {/* Scene 09: JAWANS AND ENGAGEMENT (Share UI, Red Hearts & Golden Jasoos Title) */}
       {inS9 && (
         <>
-          {inS9Whisper && (
+          {inS9Share && (
             <div
               style={{
                 position: "absolute",
-                top: 126,
-                left: 56,
-                right: 56,
+                top: 94,
+                left: 48,
+                right: 48,
                 display: "flex",
-                justifyContent: "center",
-                transform: `scale(${s9Pop})`,
+                flexDirection: "column",
+                alignItems: "center",
               }}
             >
               <div
                 style={{
-                  background: "linear-gradient(135deg, #450A0A 0%, #18181B 100%)",
-                  border: "5px solid #111111",
-                  boxShadow: "0 12px 30px rgba(0,0,0,0.8), inset 0 0 0 3px #EF4444",
+                  width: "100%",
+                  background: "rgba(24, 24, 27, 0.94)",
+                  border: "4px solid #111111",
+                  boxShadow: "0 14px 32px rgba(0,0,0,0.65), inset 0 0 0 3px #FACC15",
                   borderRadius: 24,
-                  padding: "16px 34px",
-                  textAlign: "center",
+                  padding: "14px 22px",
                 }}
               >
                 <div
                   style={{
-                    fontFamily: "Arial Black, Impact, sans-serif",
-                    fontSize: 44,
+                    fontFamily: "Arial, sans-serif",
+                    fontSize: 19,
                     fontWeight: 900,
-                    color: "#FCA5A5",
-                    letterSpacing: 2,
-                    textShadow: "0 4px 0 #111111",
+                    color: "#FACC15",
+                    letterSpacing: 1.5,
+                    marginBottom: 8,
+                    textAlign: "center",
                   }}
                 >
-                  🕵️ CHAHIYE EK JASOOS!
+                  📤 FOLLOW • COMMENT NAME • SHARE ❤️❤️❤️
                 </div>
-              </div>
-            </div>
-          )}
-
-          {inS9Share && (
-            <>
-              <div
-                style={{
-                  position: "absolute",
-                  top: 118,
-                  left: 48,
-                  right: 48,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                }}
-              >
                 <div
                   style={{
-                    width: "100%",
-                    background: "rgba(24, 24, 27, 0.94)",
-                    border: "4px solid #111111",
-                    boxShadow: "0 14px 32px rgba(0,0,0,0.65), inset 0 0 0 3px #FACC15",
-                    borderRadius: 24,
-                    padding: "16px 24px",
+                    background: "#FFFFFF",
+                    border: "3px solid #111111",
+                    borderRadius: 14,
+                    padding: "10px 18px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
                   }}
                 >
-                  <div
+                  <span style={{ fontFamily: "monospace", fontSize: 27, fontWeight: 900, color: "#111111" }}>
+                    🔍 {typedHandle}
+                  </span>
+                  <span
                     style={{
-                      fontFamily: "Arial, sans-serif",
-                      fontSize: 19,
-                      fontWeight: 900,
-                      color: "#FACC15",
-                      letterSpacing: 1.5,
-                      marginBottom: 8,
+                      fontFamily: "Arial Black, sans-serif",
+                      fontSize: 18,
+                      color: "#FFFFFF",
+                      background: "#DC2626",
+                      padding: "6px 14px",
+                      borderRadius: 10,
                     }}
                   >
-                    📤 MAX SHARE + ❤️ RED HEARTS IN COMMENTS
-                  </div>
+                    ❤️ SHARE
+                  </span>
+                </div>
+                {showMatch && (
                   <div
                     style={{
-                      background: "#FFFDF5",
-                      border: "3px solid #111111",
-                      borderRadius: 16,
-                      padding: "12px 18px",
+                      marginTop: 8,
+                      background: "rgba(234, 179, 8, 0.24)",
+                      border: "2px solid #FACC15",
+                      borderRadius: 12,
+                      padding: "6px 14px",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
                     }}
                   >
-                    <span style={{ fontFamily: "monospace", fontSize: 27, fontWeight: 900, color: "#111111" }}>
-                      🔍 {typedHandle}
+                    <span style={{ fontFamily: "Arial, sans-serif", fontSize: 22, fontWeight: 800, color: "#FFFFFF" }}>
+                      🪖 {activeNpc.name}
                     </span>
-                    <span
-                      style={{
-                        fontFamily: "Arial Black, sans-serif",
-                        fontSize: 18,
-                        color: "#FFFFFF",
-                        background: "#DC2626",
-                        padding: "6px 14px",
-                        borderRadius: 10,
-                      }}
-                    >
-                      ❤️ SHARE
+                    <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 18, color: "#FACC15" }}>
+                      GOLDEN JASOOS 👑
                     </span>
                   </div>
-                  {showMatch && (
-                    <div
-                      style={{
-                        marginTop: 10,
-                        background: "rgba(234, 179, 8, 0.22)",
-                        border: "2px solid #FACC15",
-                        borderRadius: 12,
-                        padding: "8px 14px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <span style={{ fontFamily: "Arial, sans-serif", fontSize: 22, fontWeight: 800, color: "#FFFFFF" }}>
-                        🪖 {activeNpc.name}
-                      </span>
-                      <span style={{ fontFamily: "Arial Black, sans-serif", fontSize: 18, color: "#FACC15" }}>
-                        TOP JASOOS 👑
-                      </span>
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
-
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 290,
-                  left: 48,
-                  right: 48,
-                  display: "flex",
-                  justifyContent: "center",
-                }}
-              >
-                <div
-                  style={{
-                    background: "linear-gradient(135deg, #DC2626 0%, #EA580C 100%)",
-                    border: "5px solid #111111",
-                    boxShadow: "0 12px 28px rgba(0,0,0,0.65)",
-                    borderRadius: 22,
-                    padding: "14px 26px",
-                    textAlign: "center",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontFamily: "Arial Black, Impact, sans-serif",
-                      fontSize: 32,
-                      fontWeight: 900,
-                      color: "#FFFFFF",
-                      textShadow: "0 3px 0 #111111",
-                    }}
-                  >
-                    📤 SHARE + COMMENT ❤️❤️❤️
-                  </div>
-                </div>
-              </div>
-            </>
+            </div>
           )}
 
           {inS9Golden && (
             <div
               style={{
                 position: "absolute",
-                top: 120,
+                top: 110,
                 left: 52,
                 right: 52,
                 display: "flex",
@@ -946,7 +786,7 @@ export const Overlays: React.FC = () => {
                     marginTop: 4,
                   }}
                 >
-                  USERNAME KE UPAR GOLDEN BADGE!
+                  FOLLOW • COMMENT • SHARE ❤️❤️❤️
                 </div>
               </div>
             </div>
@@ -954,7 +794,7 @@ export const Overlays: React.FC = () => {
         </>
       )}
 
-      {/* Scene 10: MISSION ABHI BAAKI HAI -> BHARAT MATA KI JAI + Golden Light Sweep */}
+      {/* Scene 10: FINAL ARMY SHOT — JAY HIND! / BHARAT MATA KI JAI! + Golden Light Sweep */}
       {inS10 && (
         <>
           {showJai && (
@@ -968,7 +808,7 @@ export const Overlays: React.FC = () => {
           <div
             style={{
               position: "absolute",
-              top: 124,
+              top: 120,
               left: 48,
               right: 48,
               display: "flex",
@@ -982,20 +822,20 @@ export const Overlays: React.FC = () => {
                 border: "5px solid #111111",
                 boxShadow: "0 14px 32px rgba(0,0,0,0.65)",
                 borderRadius: 24,
-                padding: "16px 34px",
+                padding: "16px 38px",
                 textAlign: "center",
               }}
             >
               <div
                 style={{
                   fontFamily: "Arial Black, Impact, sans-serif",
-                  fontSize: 40,
+                  fontSize: 44,
                   fontWeight: 900,
                   color: "#111111",
-                  letterSpacing: 1.5,
+                  letterSpacing: 2,
                 }}
               >
-                MISSION ABHI BAAKI HAI! 🇮🇳
+                JAY HIND! 🇮🇳
               </div>
             </div>
           </div>
@@ -1004,7 +844,7 @@ export const Overlays: React.FC = () => {
             <div
               style={{
                 position: "absolute",
-                bottom: 300,
+                bottom: 290,
                 left: 52,
                 right: 52,
                 display: "flex",

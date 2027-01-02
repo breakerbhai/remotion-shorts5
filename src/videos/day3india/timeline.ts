@@ -1,42 +1,42 @@
 // 10-Scene Timeline & Continuous Dynamic Camera Choreography for Day3IndiaKiFauj
-// (1080x1920, 30fps, 1590 frames = 53.0s) synced to exact public/audio/day3_india_ki_fauj.mp3 beats.
-// Every shot lasts 1.3s - 2.8s max with continuous push-in, orbit, whip-pan, crane-up, or tracking motion.
+// (1080x1920, 30fps, 1446 frames = 48.2s exact) synced to supplied 48.2s voiceover:
+// public/audio/day3_india_ki_fauj_kali5000.mp3
 export const DAY3_INDIA_FPS = 30;
-export const DAY3_INDIA_FRAMES = 1590;
+export const DAY3_INDIA_FRAMES = 1446;
 export const VIDEO_WIDTH = 1080;
 export const VIDEO_HEIGHT = 1920;
 
 export const CUTS = {
-  // 1. 0:00–0:03 ("Emergency! Emergency!")
+  // SCENE 01 — 00:00–00:04 | EMERGENCY OPENING ("Are! America ne ye kya kar diya...")
   S1_START: 0,
-  S1_END: 90,
-  // 2. 0:03–0:06.2 ("Sabhi jawan turant savdhan... Border par khatre ka alert")
-  S2_START: 90,
-  S2_END: 186,
-  // 3. 0:06.2–0:11.0 ("Das hazaar... 10,000 se zyada jawan! ... target poora")
-  S3_START: 186,
-  S3_END: 330,
-  // 4. 0:11.0–0:15.5 ("Aur isi ke saath S-400 Sudarshan Chakra ... unlock")
-  S4_START: 330,
-  S4_END: 465,
-  // 5. 0:15.5–0:21.5 ("BrahMos, Rafale aur ab S-400 ... digital defence strength")
-  S5_START: 465,
-  S5_END: 645,
-  // 6. 0:21.5–0:28.9 ("Lekin ruko! ... B-2 stealth bomber")
-  S6_START: 645,
-  S6_END: 867,
-  // 7. 0:28.9–0:35.7 ("naya target hai 25,000 followers! ... Agni-5!")
-  S7_START: 867,
-  S7_END: 1072,
-  // 8. 0:35.7–0:39.1 ("Kya hamari fauj ye mission poora kar payegi?")
-  S8_START: 1072,
-  S8_END: 1174,
-  // 9. 0:39.1–0:48.2 ("ek JASOOS! ... share & red hearts ... Golden Jasoos title!")
-  S9_START: 1174,
-  S9_END: 1446,
-  // 10. 0:48.2–0:53.0 ("Jawanon, mission abhi baaki hai! ... Bharat Mata Ki Jai!")
-  S10_START: 1446,
-  S10_END: 1590,
+  S1_END: 120,
+  // SCENE 02 — 00:04–00:09 | ENEMY FORCE ("...missile aur drone launch... Mere jawanon! Dushman ka hamla...")
+  S2_START: 120,
+  S2_END: 270,
+  // SCENE 03 — 00:09–00:14 | S-400 DEFENCE ("Sabhi defence unit... koi bhi drone/missile... S-400 ko active...")
+  S3_START: 270,
+  S3_END: 420,
+  // SCENE 04 — 00:14–00:19 | MISSILE ACTION ("S-400 ko active kar do! Ek bhi missile bachkar nahi...")
+  S4_START: 420,
+  S4_END: 570,
+  // SCENE 05 — 00:19–00:24 | KALI 5000 REVEAL ("Hamare paas aane wala hai KALI 5000!")
+  S5_START: 570,
+  S5_END: 720,
+  // SCENE 06 — 00:24–00:29 | INDIAN JAWANS ("Futuristic laser weapon! Seedha laser attack!" — front row close-ups)
+  S6_START: 720,
+  S6_END: 870,
+  // SCENE 07 — 00:29–00:34 | MASSIVE ARMY FORMATION ("Abhi tak hamare saath 37,000 jawan...")
+  S7_START: 870,
+  S7_END: 1020,
+  // SCENE 08 — 00:34–00:39 | 40,000 TARGET ("Jab hamare 40,000 jawan pure honge, KALI 5000 unlock!")
+  S8_START: 1020,
+  S8_END: 1170,
+  // SCENE 09 — 00:39–00:44 | JAWANS AND ENGAGEMENT ("Follow karo, apna naam comment karo, share karo!")
+  S9_START: 1170,
+  S9_END: 1320,
+  // SCENE 10 — 00:44–00:48.2 | FINAL ARMY SHOT ("Jai Hind! Bharat Mata Ki Jai!")
+  S10_START: 1320,
+  S10_END: 1446,
 } as const;
 
 export const HERO_POS: readonly [number, number] = [-1.45, 0.75];
@@ -87,348 +87,280 @@ function lerp3(
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 }
 
-/** Deterministic flight curve for the two IAF Rafale fighter jets in Scene 5B & Scene 10. */
+/** Deterministic flight curve for the twin IAF Rafale fighter jets (Scene 4 & Scene 10). */
 export function rafaleLeadPosAt(frame: number): [number, number, number] | null {
-  if (frame >= 498 && frame <= 572) {
-    const u = clamp((frame - 498) / 74, 0, 1);
-    return [lerp(-18, 18, u), 10.2 + Math.sin(u * Math.PI) * 1.6, lerp(-16, 4, u)];
+  if (frame >= 490 && frame <= 570) {
+    const u = clamp((frame - 490) / 80, 0, 1);
+    return [lerp(-20, 20, u), 10.4 + Math.sin(u * Math.PI) * 1.6, lerp(-18, 4, u)];
   }
-  if (frame >= 1495 && frame <= 1590) {
-    const u = clamp((frame - 1495) / 95, 0, 1);
+  if (frame >= 1335 && frame <= 1446) {
+    const u = clamp((frame - 1335) / 111, 0, 1);
     return [lerp(-22, 22, u), 12.6 + Math.sin(u * Math.PI) * 1.8, lerp(-8, -18, u)];
   }
   return null;
 }
 
-/** Deterministic high-altitude stealth glide for the B-2 Spirit Bomber in Scene 6 (frames 675..867). */
+/** Deterministic stealth glide for existing B-2 Spirit Bomber (Scene 2 / Scene 5 atmosphere). */
 export function b2BomberPosAt(frame: number): [number, number, number] | null {
-  if (frame < 675 || frame > 867) return null;
-  const u = clamp((frame - 675) / (867 - 675), 0, 1);
-  return [lerp(16.0, -14.0, u), 14.0 + Math.sin(u * Math.PI) * 0.9, lerp(-38.0, -26.0, u)];
+  if (frame < 575 || frame > 720) return null;
+  const u = clamp((frame - 575) / (720 - 575), 0, 1);
+  return [lerp(18.0, -16.0, u), 14.5 + Math.sin(u * Math.PI) * 0.9, lerp(-38.0, -26.0, u)];
 }
 
 export function day3Camera(frame: number): CameraState {
   const hx = HERO_POS[0];
   const hz = HERO_POS[1];
+  const lpx = LAUNCHPAD_POS[0];
+  const lpz = LAUNCHPAD_POS[1];
+  const ax = AGNI5_POS[0];
+  const az = AGNI5_POS[1];
 
   // =========================================================================
-  // SCENE 1 (0..90): "Emergency! Emergency!"
-  // Shot 1A (0..45): Fast push-in on Hero Jawan + shock shake
-  // Shot 1B (45..90): Fast 90° orbit around Hero Jawan
+  // SCENE 01 (0..120 | 00:00–00:04): EMERGENCY OPENING
+  // Aerial establishing dive rushing into the battlefield with enemy jets & missiles
   // =========================================================================
   if (frame < CUTS.S2_START) {
-    const burst1 = frame < 20 ? Math.pow(1 - frame / 20, 1.3) : 0;
-    const burst2 = frame >= 24 && frame < 48 ? Math.pow(1 - (frame - 24) / 24, 1.3) : 0;
-    const shake = Math.max(burst1, burst2);
-    const sx = Math.sin(frame * 2.6) * 0.11 * shake;
-    const sRoll = Math.sin(frame * 3.1) * 2.2 * shake;
+    const burst = frame < 28 ? Math.pow(1 - frame / 28, 1.35) : frame >= 56 && frame < 78 ? Math.pow(1 - (frame - 56) / 22, 1.4) : 0;
+    const sx = Math.sin(frame * 2.7) * 0.14 * burst;
+    const sRoll = Math.sin(frame * 3.1) * 2.1 * burst;
 
-    if (frame < 45) {
-      const u = smooth(frame / 45);
+    if (frame < 62) {
+      const u = smooth(frame / 62);
       return {
-        pos: [lerp(hx - 0.6, hx + 0.15, u) + sx, lerp(2.15, 1.55, u), lerp(hz + 7.2, hz + 3.4, u)],
-        target: [hx, lerp(1.35, 1.48, u), hz],
-        fov: lerp(56, 46, u),
+        pos: [
+          lerp(-18.0, -2.8, u) + sx,
+          lerp(22.5, 4.6, u),
+          lerp(20.0, 9.2, u),
+        ],
+        target: lerp3([0.0, 3.0, -22.0], [0.0, 2.2, -10.0], u),
+        fov: lerp(64, 54, u),
         roll: sRoll,
       };
     }
-    const u = smooth((frame - 45) / 45);
-    const angle = lerp(0, Math.PI * 0.5, u);
-    const radius = lerp(3.4, 3.85, u);
+    const u = smooth((frame - 62) / 58);
     return {
-      pos: [hx + Math.sin(angle) * radius + sx, lerp(1.55, 1.72, u), hz + Math.cos(angle) * radius],
-      target: [hx, 1.46, hz],
-      fov: lerp(46, 50, u),
+      pos: [
+        lerp(-2.8, hx + 0.6, u) + sx,
+        lerp(4.6, 1.85, u),
+        lerp(9.2, hz + 4.4, u),
+      ],
+      target: lerp3([0.0, 2.2, -10.0], [hx, 1.48, hz], u),
+      fov: lerp(54, 48, u),
       roll: sRoll,
     };
   }
 
   // =========================================================================
-  // SCENE 2 (90..186): "Sabhi jawan turant savdhan... Border par khatre ka alert"
-  // Shot 2A (90..136): Backward tracking shot on Hero Jawan signaling alert
-  // Shot 2B (136..186): Quick drone dive toward border watchtower, Tiranga & expanded enemy side
+  // SCENE 02 (120..270 | 00:04–00:09): ENEMY FORCE
+  // Smooth cinematic descent framing 6 enemy tanks, 280 infantry, 5 jets & Indian line
   // =========================================================================
   if (frame < CUTS.S3_START) {
-    if (frame < 136) {
-      const u = smooth((frame - 90) / 46);
+    if (frame < 195) {
+      const u = smooth((frame - 120) / 75);
       return {
-        pos: lerp3([hx + 1.4, 1.65, hz + 3.6], [hx - 1.2, 2.8, hz + 8.6], u),
-        target: lerp3([hx, 1.45, hz], [hx + 0.4, 1.55, hz + 1.2], u),
-        fov: lerp(48, 54, u),
-        roll: lerp(0, -1.5, u),
+        pos: lerp3([-14.5, 9.8, 2.5], [10.5, 6.2, -7.5], u),
+        target: lerp3([-4.0, 2.6, -26.0], [0.0, 2.8, -28.0], u),
+        fov: lerp(58, 56, u),
+        roll: lerp(-1.2, 0.8, u),
       };
     }
-    const u = smooth((frame - 136) / 50);
+    const u = smooth((frame - 195) / 75);
     return {
-      pos: lerp3([-1.2, 9.6, 6.8], [-4.2, 6.2, -0.5], u),
-      target: lerp3([-9.4, 4.0, -10.8], [-10.4, 3.2, -16.5], u),
-      fov: lerp(54, 62, u),
-      roll: lerp(-1.8, 0.8, u),
+      pos: lerp3([10.5, 6.2, -7.5], [-7.2, 4.4, -5.8], u),
+      target: lerp3([0.0, 2.8, -28.0], [WATCHTOWER_POS[0] + 2.5, 3.0, WATCHTOWER_POS[1] - 6.0], u),
+      fov: lerp(56, 54, u),
+      roll: lerp(0.8, -0.6, u),
     };
   }
 
   // =========================================================================
-  // SCENE 3 (186..330): "Das hazaar... 10,000 se zyada jawan! ... target poora"
-  // Shot 3A (186..240): Low-angle hero shot sweeping across front ranks & head banners
-  // Shot 3B (240..330): Fast crane-up revealing massive expanded battlefield & 10,406 army
+  // SCENE 03 (270..420 | 00:09–00:14): S-400 DEFENCE
+  // Low-angle hero framing rising upward around S-400 & Sudarshan Chakra radar
   // =========================================================================
   if (frame < CUTS.S4_START) {
-    if (frame < 240) {
-      const u = smooth((frame - 186) / 54);
+    if (frame < 345) {
+      const u = smooth((frame - 270) / 75);
       return {
-        pos: lerp3([hx - 2.6, 1.05, hz + 4.4], [hx + 2.8, 1.45, hz + 5.2], u),
-        target: lerp3([hx, 1.45, hz + 1.5], [0.2, 1.6, 6.5], u),
-        fov: lerp(50, 56, u),
-        roll: lerp(-1.5, 0, u),
-      };
-    }
-    const u = smooth((frame - 240) / 90);
-    return {
-      pos: lerp3([4.5, 4.2, -4.0], [-16.0, 38.0, -28.0], u),
-      target: lerp3([0.0, 1.6, 18.0], [0.0, 0.5, 92.0], u),
-      fov: lerp(56, 64, u),
-      roll: 0,
-    };
-  }
-
-  // =========================================================================
-  // SCENE 4 (330..465): "S-400 Sudarshan Chakra ... unlock"
-  // Shot 4A (330..390): Fast push-in onto Command Launchpad
-  // Shot 4B (390..465): 180° orbit around S-400 & BrahMos Launchpad
-  // =========================================================================
-  if (frame < CUTS.S5_START) {
-    const lpx = LAUNCHPAD_POS[0];
-    const lpz = LAUNCHPAD_POS[1];
-    if (frame < 390) {
-      const u = smooth((frame - 330) / 60);
-      return {
-        pos: lerp3([lpx - 5.2, 5.2, lpz + 8.6], [lpx - 4.4, 2.9, lpz + 3.6], u),
-        target: lerp3([lpx, 2.0, lpz], [lpx, 2.2, lpz], u),
-        fov: lerp(54, 48, u),
+        pos: lerp3([lpx - 5.6, 1.15, lpz + 7.2], [lpx - 4.0, 3.8, lpz + 4.8], u),
+        target: lerp3([lpx, 1.9, lpz], [lpx + 0.4, 2.6, lpz - 0.3], u),
+        fov: lerp(52, 48, u),
         roll: 0,
       };
     }
-    const u = smooth((frame - 390) / 75);
-    const angle = lerp(-0.88, -0.88 + Math.PI, u);
-    const r = 5.8;
+    const u = smooth((frame - 345) / 75);
+    const angle = lerp(-0.68, -0.68 + Math.PI * 0.85, u);
+    const r = 5.9;
     return {
-      pos: [lpx + Math.sin(angle) * r, lerp(2.9, 3.8, u), lpz + Math.cos(angle) * r],
-      target: [lpx, 2.2, lpz],
+      pos: [lpx + Math.sin(angle) * r, lerp(3.8, 4.8, u), lpz + Math.cos(angle) * r],
+      target: [lpx, 2.35, lpz],
       fov: lerp(48, 50, u),
       roll: 0,
     };
   }
 
   // =========================================================================
-  // SCENE 5 (465..645): "BrahMos, Rafale aur ab S-400 ... digital defence strength"
-  //   5A (465..510): BrahMos launchpad low track
-  //   5B (510..560): Rafale aerial flyover tracking shot
-  //   5C (560..605): S-400 radar array & Arjun tank sweep
-  //   5D (605..645): Base digital defence network pullback
+  // SCENE 04 (420..570 | 00:14–00:19): MISSILE ACTION
+  // Cinematic launchpad framing + upward tracking of existing BrahMos / Agni-5 launch
+  // =========================================================================
+  if (frame < CUTS.S5_START) {
+    const launchU = smooth((frame - 420) / 110);
+    if (frame < 495) {
+      const u = smooth((frame - 420) / 75);
+      return {
+        pos: lerp3([lpx + 4.2, 1.45, lpz + 6.4], [lpx + 2.4, 3.2, lpz + 8.6], u),
+        target: lerp3([lpx - 0.2, 2.2, lpz], [lpx - 0.2, lerp(2.2, 12.0, launchU), lpz - 2.0], u),
+        fov: lerp(50, 56, u),
+        roll: lerp(1.0, -1.2, u),
+      };
+    }
+    const u = smooth((frame - 495) / 75);
+    const rPos = rafaleLeadPosAt(frame) ?? [0, 10.6, -6];
+    return {
+      pos: lerp3([ax - 5.2, 2.4, az + 8.4], [ax - 3.0, 5.2, az + 11.2], u),
+      target: lerp3([ax, lerp(3.0, 10.5, u), az], [lerp(ax, rPos[0], 0.55), lerp(9.0, rPos[1], 0.55), lerp(az, rPos[2], 0.55)], u),
+      fov: lerp(54, 58, u),
+      roll: lerp(-1.2, 1.0, u),
+    };
+  }
+
+  // =========================================================================
+  // SCENE 05 (570..720 | 00:19–00:24): KALI 5000 REVEAL
+  // Stable dramatic hero framing over existing battlefield + storm/B-2 silhouette (NO new 3D model)
   // =========================================================================
   if (frame < CUTS.S6_START) {
-    const lpx = LAUNCHPAD_POS[0];
-    const lpz = LAUNCHPAD_POS[1];
-    if (frame < 510) {
-      const u = smooth((frame - 465) / 45);
+    if (frame < 645) {
+      const u = smooth((frame - 570) / 75);
       return {
-        pos: lerp3([lpx + 3.2, 1.5, lpz + 4.0], [lpx + 1.6, 2.6, lpz + 2.8], u),
-        target: lerp3([lpx - 0.5, 1.7, lpz], [lpx - 0.2, 2.3, lpz - 0.2], u),
-        fov: lerp(48, 42, u),
-        roll: lerp(1.5, -1.5, u),
+        pos: lerp3([hx - 2.4, 2.35, hz + 5.6], [hx + 0.35, 1.9, hz + 4.4], u),
+        target: lerp3([hx, 1.65, hz], [hx, 1.95, hz - 2.0], u),
+        fov: lerp(52, 48, u),
+        roll: lerp(0.8, 0, u),
       };
     }
-    if (frame < 560) {
-      const u = smooth((frame - 510) / 50);
-      const rPos = rafaleLeadPosAt(frame) ?? [0, 11.2, -6];
-      return {
-        pos: lerp3([2.5, 3.8, 9.5], [-4.5, 5.2, 11.5], u),
-        target: [rPos[0], rPos[1], rPos[2]],
-        fov: lerp(54, 48, u),
-        roll: lerp(-3.0, 2.5, u),
-      };
-    }
-    if (frame < 605) {
-      const u = smooth((frame - 560) / 45);
-      return {
-        pos: lerp3([lpx + 4.8, 3.4, lpz + 4.8], [lpx - 2.6, 4.1, lpz + 5.2], u),
-        target: lerp3([lpx + 1.2, 2.7, lpz - 1.2], [lpx + 0.8, 2.9, lpz - 1.0], u),
-        fov: lerp(48, 45, u),
-        roll: 0,
-      };
-    }
-    const u = smooth((frame - 605) / 40);
+    const b2 = b2BomberPosAt(frame) ?? [0, 14.5, -30];
+    const u = smooth((frame - 645) / 75);
     return {
-      pos: lerp3([3.8, 5.8, 6.2], [-3.2, 11.5, 13.5], u),
-      target: lerp3([1.0, 2.2, -3.0], [0.0, 2.0, -5.0], u),
-      fov: lerp(52, 58, u),
-      roll: 0,
+      pos: lerp3([hx + 0.35, 2.2, hz + 5.8], [-3.2, 5.4, -4.2], u),
+      target: lerp3([0.0, 3.0, -14.0], [b2[0] * 0.65, b2[1] - 3.5, b2[2]], u),
+      fov: lerp(50, 56, u),
+      roll: lerp(0, -0.8, u),
     };
   }
 
   // =========================================================================
-  // SCENE 6 (645..867): "Lekin ruko! ... B-2 stealth bomber"
-  // Shot 6A (645..705): Sudden snap-zoom to Hero Jawan
-  // Shot 6B (705..785): Tense pan across expanded enemy side (6 tanks + 5 jets) tilting to storm sky
-  // Shot 6C (785..867): Menacing tracking orbit under B-2 stealth bomber silhouette
+  // SCENE 06 (720..870 | 00:24–00:29): INDIAN JAWANS CLOSE-UP TRACKING
+  // Collision-free close-ups directly in front of Hero & front-row jawans (row 0 @ z=2.8)
+  // Faces & PURE WHITE rectangular chest nameplates stay razor-sharp & readable!
   // =========================================================================
   if (frame < CUTS.S7_START) {
-    if (frame < 705) {
-      const snap = clamp((frame - 645) / 14, 0, 1);
-      const drift = smooth((frame - 645) / 60);
-      const sx = frame < 662 ? Math.sin(frame * 3.1) * 0.08 * (1 - snap) : 0;
+    if (frame < 780) {
+      // Hero Jawan (@indiakifauj) close-up from front (z=-2.15 looking +Z) w/ army behind him
+      const u = smooth((frame - 720) / 60);
       return {
-        pos: [
-          lerp(hx - 2.4, hx + 0.25, snap) + lerp(0, 0.45, drift) + sx,
-          lerp(2.2, 1.52, snap),
-          lerp(hz + 6.4, hz + 3.05, snap) - lerp(0, 0.35, drift),
-        ],
-        target: [hx, 1.48, hz],
-        fov: lerp(54, 42, snap),
-        roll: (1 - snap) * 2.4,
-      };
-    }
-    const b2 = b2BomberPosAt(frame) ?? [0, 14.0, -30];
-    if (frame < 785) {
-      const u = smooth((frame - 705) / 80);
-      return {
-        pos: lerp3([-11.5, 5.4, -10.5], [8.5, 6.2, -11.5], u),
-        target: lerp3([-4.0, 3.2, -25.0], [b2[0], b2[1] - 2.2, b2[2]], u),
-        fov: lerp(56, 48, u),
-        roll: lerp(-1.2, 1.0, u),
-      };
-    }
-    const u = smooth((frame - 785) / 82);
-    return {
-      pos: lerp3([8.5, 6.2, -11.5], [-6.5, 8.2, -13.5], u),
-      target: [b2[0], b2[1] - 0.3, b2[2]],
-      fov: lerp(48, 46, u),
-      roll: lerp(1.0, -1.2, u),
-    };
-  }
-
-  // =========================================================================
-  // SCENE 7 (867..1072): "naya target hai 25,000 followers! ... Agni-5!"
-  // Shot 7A (867..935): Hero Jawan + animated progress bar (10,406 -> 25,000)
-  // Shot 7B (935..995): Whip-pan across Arjun tank & launchpad to Agni-5 base
-  // Shot 7C (995..1072): Low-to-high tilt along Agni-5 missile display
-  // =========================================================================
-  if (frame < CUTS.S8_START) {
-    const ax = AGNI5_POS[0];
-    const az = AGNI5_POS[1];
-    if (frame < 935) {
-      const u = smooth((frame - 867) / 68);
-      return {
-        pos: lerp3([hx - 1.3, 1.85, hz + 4.4], [hx + 1.2, 1.95, hz + 4.3], u),
-        target: lerp3([hx, 1.45, hz], [hx + 0.1, 1.5, hz], u),
-        fov: lerp(50, 48, u),
+        pos: lerp3([hx - 0.9, 1.38, hz - 3.05], [hx + 1.05, 1.38, hz - 2.95], u),
+        target: lerp3([hx, 1.18, hz], [hx, 1.18, hz], u),
+        fov: 44,
         roll: 0,
       };
     }
-    if (frame < 995) {
-      const u = smooth((frame - 935) / 60);
-      return {
-        pos: lerp3([hx + 1.2, 1.95, hz + 4.3], [ax - 3.6, 1.55, az + 5.6], u),
-        target: lerp3([TANK_INDIA_POS[0] + 6, 1.8, -2.5], [ax, 2.2, az], u),
-        fov: lerp(48, 50, u),
-        roll: lerp(0, -1.0, u),
-      };
-    }
-    const u = smooth((frame - 995) / 77);
+    // Track right across open front row 0 (z = 2.8) along x = +9.2..+17.5 (clear of Hero/Pad/Agni-5!)
+    const u = smooth((frame - 780) / 90);
     return {
-      pos: lerp3([ax - 3.6, 1.55, az + 5.6], [ax + 2.8, 3.2, az + 5.4], u),
-      target: lerp3([ax, 1.6, az], [ax, 5.4, az], u),
-      fov: lerp(50, 46, u),
-      roll: lerp(-1.0, 0, u),
+      pos: lerp3([9.2, 1.28, -0.75], [17.5, 1.28, -0.75], u),
+      target: lerp3([9.2, 1.12, 2.8], [17.5, 1.12, 2.8], u),
+      fov: 50,
+      roll: 0,
     };
   }
 
   // =========================================================================
-  // SCENE 8 (1072..1174): "Kya hamari fauj ye mission poora kar payegi?"
-  // Shot 8A (1072..1125): Forward tracking push-in on Hero Jawan pointing at camera
-  // Shot 8B (1125..1174): Tight low-angle orbit showing huge 10,406 army behind him
+  // SCENE 07 (870..1020 | 00:29–00:34): MASSIVE ARMY FORMATION
+  // Ground-level sweeping smoothly up into aerial wide shot revealing all 10,406 jawans
+  // =========================================================================
+  if (frame < CUTS.S8_START) {
+    if (frame < 930) {
+      const u = smooth((frame - 870) / 60);
+      return {
+        pos: lerp3([0.0, 1.5, -2.5], [4.5, 6.2, -7.5], u),
+        target: lerp3([0.0, 1.35, 12.0], [0.0, 1.2, 26.0], u),
+        fov: lerp(52, 58, u),
+        roll: 0,
+      };
+    }
+    const u = smooth((frame - 930) / 90);
+    return {
+      pos: lerp3([4.5, 6.2, -7.5], [-16.5, 38.5, -29.0], u),
+      target: lerp3([0.0, 1.2, 26.0], [0.0, 0.5, 92.0], u),
+      fov: lerp(58, 64, u),
+      roll: 0,
+    };
+  }
+
+  // =========================================================================
+  // SCENE 08 (1020..1170 | 00:34–00:39): 40,000 TARGET
+  // Bold stable hero framing of Hero Jawan + vast army + S-400 behind for 37K -> 40K HUD
   // =========================================================================
   if (frame < CUTS.S9_START) {
-    if (frame < 1125) {
-      const u = smooth((frame - 1072) / 53);
+    if (frame < 1095) {
+      const u = smooth((frame - 1020) / 75);
       return {
-        pos: lerp3([hx + 0.2, 2.05, hz - 5.2], [hx - 0.15, 1.68, hz - 3.1], u),
-        target: lerp3([hx, 1.5, hz + 4.0], [hx, 1.48, hz + 2.0], u),
+        pos: lerp3([hx + 0.1, 2.05, hz - 5.2], [hx - 0.15, 1.72, hz - 3.3], u),
+        target: lerp3([hx, 1.48, hz + 5.0], [hx, 1.45, hz + 3.0], u),
         fov: lerp(54, 48, u),
         roll: 0,
       };
     }
-    const u = smooth((frame - 1125) / 49);
+    const u = smooth((frame - 1095) / 75);
     return {
-      pos: lerp3([hx - 0.15, 1.68, hz - 3.1], [hx + 1.15, 1.85, hz - 3.2], u),
-      target: lerp3([hx, 1.48, hz + 2.0], [hx - 0.1, 1.55, hz + 6.0], u),
-      fov: lerp(48, 52, u),
+      pos: lerp3([hx - 0.15, 1.72, hz - 3.3], [hx + 1.85, 2.45, hz - 4.4], u),
+      target: lerp3([hx, 1.45, hz + 3.0], [0.0, 1.65, 18.0], u),
+      fov: lerp(48, 56, u),
       roll: 0,
     };
   }
 
   // =========================================================================
-  // SCENE 9 (1174..1446): "ek JASOOS! ... share & red hearts ... Golden Jasoos title!"
-  // Shot 9A (1174..1240): Dark red-lit push-in for secret JASOOS whisper
-  // Shot 9B (1240..1310): Orbit right around Hero + featured jawans (share & hearts)
-  // Shot 9C (1310..1370): Orbit left + slight low-angle pull
-  // Shot 9D (1370..1446): Push-in tilting slightly up to rotating GOLDEN JASOOS badge
+  // SCENE 09 (1170..1320 | 00:39–00:44): JAWANS AND ENGAGEMENT
+  // Readable close-ups of individual soldiers' chest nameplates + Golden Jasoos badge reveal
   // =========================================================================
   if (frame < CUTS.S10_START) {
-    if (frame < 1240) {
-      const u = smooth((frame - 1174) / 66);
+    if (frame < 1245) {
+      // Collision-free close-up pan across left-flank front row 0 (x = -16.5..-9.0, clear of Tank/Hero!)
+      const u = smooth((frame - 1170) / 75);
       return {
-        pos: lerp3([hx - 0.9, 1.9, hz + 4.6], [hx - 0.1, 1.62, hz + 2.85], u),
-        target: lerp3([hx, 1.45, hz], [hx, 1.52, hz], u),
-        fov: lerp(50, 40, u),
-        roll: lerp(0, -1.2, u),
-      };
-    }
-    if (frame < 1310) {
-      const u = smooth((frame - 1240) / 70);
-      return {
-        pos: lerp3([hx - 0.1, 1.62, hz + 2.85], [hx + 1.9, 2.05, hz + 5.6], u),
-        target: lerp3([hx, 1.52, hz], [hx + 0.15, 1.65, hz + 0.2], u),
-        fov: lerp(44, 52, u),
-        roll: lerp(-1.2, 0, u),
-      };
-    }
-    if (frame < 1370) {
-      const u = smooth((frame - 1310) / 60);
-      return {
-        pos: lerp3([hx + 1.9, 2.05, hz + 5.6], [hx - 1.5, 1.95, hz + 5.2], u),
-        target: lerp3([hx + 0.15, 1.65, hz + 0.2], [hx, 1.85, hz], u),
-        fov: lerp(52, 48, u),
+        pos: lerp3([-9.0, 1.28, -0.75], [-16.5, 1.28, -0.75], u),
+        target: lerp3([-9.0, 1.12, 2.8], [-16.5, 1.12, 2.8], u),
+        fov: 50,
         roll: 0,
       };
     }
-    const u = smooth((frame - 1370) / 76);
+    // Orbit around Hero + Featured Jawans + Golden Jasoos badge (from open front side looking +Z)
+    const u = smooth((frame - 1245) / 75);
     return {
-      pos: lerp3([hx - 1.5, 1.95, hz + 5.4], [hx + 0.35, 1.95, hz + 4.6], u),
-      target: lerp3([hx, 1.95, hz], [hx, 2.45, hz], u),
-      fov: lerp(48, 48, u),
+      pos: lerp3([hx - 1.5, 1.88, hz - 4.4], [hx + 0.65, 2.02, hz - 4.6], u),
+      target: lerp3([hx, 1.65, hz], [hx, 2.35, hz], u),
+      fov: 48,
       roll: 0,
     };
   }
 
   // =========================================================================
-  // SCENE 10 (1446..1590): "Jawanon, mission abhi baaki hai! ... Bharat Mata Ki Jai!"
-  // Shot 10A (1446..1512): Low-angle backward tracking shot on marching Hero Jawan
-  // Shot 10B (1512..1590): Final dramatic crane-up wide reveal of Hero + 10,406 army + Tiranga
+  // SCENE 10 (1320..1446 | 00:44–00:48.2): FINAL ARMY SHOT
+  // Gradual cinematic pullback revealing Hero, Tiranga, Golden Jasoos badge & full 10,406 army
   // =========================================================================
-  if (frame < 1512) {
-    const u = smooth((frame - 1446) / 66);
+  if (frame < 1372) {
+    const u = smooth((frame - 1320) / 52);
     return {
-      pos: lerp3([hx + 0.4, 1.12, hz - 3.6], [hx - 0.6, 1.28, hz - 6.8], u),
-      target: lerp3([hx, 1.35, hz], [hx, 1.5, hz + 1.0], u),
+      pos: lerp3([hx + 0.45, 1.65, hz - 3.6], [hx - 1.2, 2.2, hz - 7.0], u),
+      target: lerp3([hx, 1.7, hz], [hx, 1.85, hz + 2.0], u),
       fov: lerp(48, 54, u),
-      roll: lerp(-1.0, 0.8, u),
+      roll: 0,
     };
   }
-  const u = smooth((frame - 1512) / (CUTS.S10_END - 1512));
+  const u = smooth((frame - 1372) / (CUTS.S10_END - 1372));
   return {
-    pos: lerp3([-10.5, 3.8, -14.2], [-17.5, 25.0, -34.0], u),
-    target: lerp3([-3.2, 3.0, -2.5], [-1.5, 2.8, 22.0], u),
+    pos: lerp3([-10.2, 4.2, -13.8], [-17.5, 25.0, -34.0], u),
+    target: lerp3([-3.2, 2.9, -2.5], [-1.5, 2.8, 22.0], u),
     fov: lerp(54, 64, u),
     roll: 0,
   };
