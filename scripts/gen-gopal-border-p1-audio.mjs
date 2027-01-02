@@ -171,7 +171,7 @@ pad(253.5, 14.3, 65.4, 98.0, 0.055);
 
 // 2. PRECISELY SYNCED SOUND EFFECTS
 // Seq 01: 3 crimson radar pings + metallic murga-daba clangs
-for (const f of [24, 46, 68]) {
+for (const f of [56, 68, 80]) {
   add(f / FPS, 0.26, (dt, u) => {
     const s = Math.sin(2 * Math.PI * 1180 * dt) * Math.exp(-u * 8) * 0.2;
     return [s, s];

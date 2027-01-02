@@ -1,5 +1,5 @@
-// GOPAL BHAR BORDER SERIES — PART 1 (16:9 YouTube Long-Form: 1920x1080, 30fps, 8040f = 4m 28s)
-// Exact zero-gap dual-audio stitch: Audio 1 (0..2449 = 81.633s) + Audio 2 (2449..8033 = 186.122s) + 7f tail hold.
+// GOPAL BHAR BORDER SERIES — PART 1 (V2: 1920x1080 16:9, 30fps, 8040f = 4m 28s)
+// Exact zero-gap dual-audio stitch: Audio 1 (0..2449) + Audio 2 (2449..8033) + 7f tail hold.
 import React, { useEffect, useRef } from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { STYLE_LOCK } from "../../kit/gopal_border/MASTER_ASSETS";
@@ -14,6 +14,7 @@ import {
   cameraAtFrame,
   getChunkAt,
   getDialogueAt,
+  getSubtitleAt,
   type SpeakerId,
 } from "./timeline";
 import { getGopalP1VoRms } from "./voRms";
@@ -32,11 +33,20 @@ const SPEAKER_COLOR: Record<SpeakerId, string> = {
   narrator: HP.textMuted,
 };
 
+const SPEAKER_LABEL: Record<SpeakerId, string | null> = {
+  gopal: "GOPAL",
+  munna: "MUNNA",
+  haru: "CHACHA HARU",
+  murga: "MURGA",
+  narrator: null,
+};
+
 export const GopalBorderPart1: React.FC = () => {
   const frame = useCurrentFrame();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chunk = getChunkAt(frame);
   const dlg = getDialogueAt(frame);
+  const sub = getSubtitleAt(frame);
   const cam = cameraAtFrame(frame);
   const rms = getGopalP1VoRms(frame);
 
@@ -58,12 +68,15 @@ export const GopalBorderPart1: React.FC = () => {
     g.restore();
   }, [frame, chunk, dlg, cam, rms]);
 
-  // Subtle dip-to-dark scene transition on major chunk switches (4-frame fade-in)
-  const localChunkF = frame - chunk.start;
-  const sceneFade = chunk.id > 1 && localChunkF < 6 ? 1 - localChunkF / 6 : 0;
-  // Smooth end fade on final hold
+  // Smooth dip-to-dark BOTH into & out of chunk cuts
+  const localIn = frame - chunk.start;
+  const localOut = chunk.end - frame;
+  const fadeIn = chunk.id > 1 && localIn < 8 ? 1 - localIn / 8 : 0;
+  const fadeOut = chunk.id < 10 && localOut <= 8 ? 1 - localOut / 8 : 0;
+  const sceneFade = Math.max(fadeIn, fadeOut);
   const endFade = frame > 8026 ? (frame - 8026) / 14 : 0;
   const showPart2Card = frame >= AUDIO_EVENTS.part2Tease;
+  const spTag = SPEAKER_LABEL[sub.speaker];
 
   return (
     <AbsoluteFill style={{ backgroundColor: INK, fontFamily: "Arial, Helvetica, sans-serif" }}>
@@ -143,42 +156,70 @@ export const GopalBorderPart1: React.FC = () => {
         </div>
       )}
 
-      {/* Safe 16:9 Hinglish subtitle bar with speaker accent */}
-      <div style={{ position: "absolute", bottom: 32, left: 96, right: 96, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+      {/* Safe 16:9 crisp 3-5 word Hinglish subtitle chunk with speaker pill */}
+      <div
+        style={{
+          position: "absolute",
+          bottom: 34,
+          left: 96,
+          right: 96,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 6,
+          pointerEvents: "none",
+        }}
+      >
+        {spTag && (
+          <div
+            style={{
+              backgroundColor: SPEAKER_COLOR[sub.speaker],
+              color: INK,
+              fontSize: 14,
+              fontWeight: 900,
+              letterSpacing: 1.2,
+              padding: "2px 12px",
+              borderRadius: 999,
+              border: `2px solid ${INK}`,
+            }}
+          >
+            {spTag}
+          </div>
+        )}
         <div
           style={{
             textAlign: "center",
-            fontSize: 34,
+            fontSize: 36,
             fontWeight: 900,
-            lineHeight: 1.22,
+            lineHeight: 1.2,
             color: HP.accentWhite,
             WebkitTextStroke: `2.6px ${INK}`,
             paintOrder: "stroke fill",
             textShadow: `0 3px 0 ${INK}`,
-            backgroundColor: "rgba(8,12,22,0.74)",
+            backgroundColor: "rgba(8,12,22,0.78)",
             borderRadius: 12,
-            padding: "8px 24px",
-            borderBottom: `4px solid ${SPEAKER_COLOR[dlg.speaker]}`,
+            padding: "8px 26px",
+            borderBottom: `4px solid ${SPEAKER_COLOR[sub.speaker]}`,
           }}
         >
-          {dlg.text}
+          {sub.text}
         </div>
       </div>
 
-      {/* Soft dip-to-dark fade on chunk cuts & final frame */}
+      {/* Smooth dip-to-dark fade across chunk cuts & final hold */}
       {(sceneFade > 0.01 || endFade > 0.01) && (
         <div
           style={{
             position: "absolute",
             inset: 0,
             backgroundColor: INK,
-            opacity: Math.max(sceneFade * 0.45, endFade * 0.85),
+            opacity: Math.max(sceneFade * 0.55, endFade * 0.85),
             pointerEvents: "none",
           }}
         />
       )}
 
-      {/* Exact zero-gap dual-audio stitch: Audio 1 (0..2449) + Audio 2 (2449..8033) + ducked SFX/BGM bed */}
+      {/* Exact zero-gap dual-audio stitch (UNCHANGED original audio files!) */}
       <Sequence from={0} durationInFrames={GOPAL_P1_AUDIO1_FRAMES}>
         <Audio src={staticFile("audio/gopal_border_p1_a1.mp3")} volume={1.0} />
       </Sequence>

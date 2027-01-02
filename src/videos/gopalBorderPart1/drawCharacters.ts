@@ -1,11 +1,12 @@
-// GOPAL BHAR BORDER SERIES PART 1 — 2D FLAT-VECTOR CEL/TOON CHARACTER RENDERER
-// Imports 100% from src/kit/gopal_border/MASTER_ASSETS.ts (zero inline duplicate hexes, zero URLs).
-// Distinct personality acting per character:
-//   - Havildar Gopal: calm, grounded breathing, controlled gestures, handlebar mustache, smart eye tracking.
-//   - Munna (reusing Gopal's palette — no separate registry entry exists): bouncy, nervous sweat drops,
-//     quick blinking, wide eyes, untied bootlace gag, cautious tiptoe crouch.
-//   - Chacha Haru: hunched elder sway, low round wire glasses, suspicious brow tilts, chai/binoculars/lantern.
-//   - Fauji Murga: strutting rooster, bobbing comb, flapping wing, cheeky eye & beak sync.
+// GOPAL BHAR BORDER SERIES PART 1 (V2) — JOINTED 2D FLAT-VECTOR CEL/TOON CHARACTER RIG
+// Every character uses 2-segment FK joints:
+//   - Arms: shoulder -> elbow -> wrist -> hand
+//   - Legs: hip -> knee -> ankle -> boot/chappal (Chacha Haru now has REAL legs under lungi!)
+// All audit fixes baked in:
+//   - Noise-gated 5-viseme RMS lip-sync (strictly closed when !speaking or rms < 0.06)
+//   - Flip-safe chest badges (IND / BSF NEVER mirror backwards) & world-space lookX
+//   - Distinct NEW Munna design from MASTER_ASSETS.ts CHARACTER_REGISTRY.munna
+//   - Continuous walk cycles, breathing, staggered blinking, squash/bounce, smooth prop animation
 import {
   CHARACTER_REGISTRY,
   PROP_REGISTRY,
@@ -23,16 +24,21 @@ export type CharGesture =
   | "idle"
   | "point_up"
   | "point_right"
+  | "point_left"
+  | "point_head"
   | "shrug"
   | "think"
   | "hush"
   | "wave"
   | "sneak"
   | "lantern_lift"
+  | "place_chai"
   | "cover_head"
   | "adjust_glasses"
   | "pencil_twirl"
   | "hands_on_hips";
+
+export type VisemeId = "closed" | "E" | "A" | "O" | "laugh";
 
 export interface CharDrawOpts {
   x: number;
@@ -46,13 +52,18 @@ export interface CharDrawOpts {
   emotion?: EmotionId;
   prop?: "none" | "chai" | "binoculars" | "lantern" | "pencil" | "logbook";
   gesture?: CharGesture;
-  lookX?: number; // -1..1 eye direction
-  lookY?: number; // -1..1 eye direction
+  lookX?: number; // WORLD-SPACE: +1 = screen RIGHT, -1 = screen LEFT (flip-safe!)
+  lookY?: number; // -1 = up, +1 = down
   headTiltDeg?: number;
   looseBoot?: boolean;
-  nightRim?: boolean; // cool moon/lantern rim highlight in dark scenes
-  lanternRim?: boolean; // warm amber rim highlight when near lantern
+  nightRim?: boolean;
+  lanternRim?: boolean;
   sweatDrop?: boolean;
+  walking?: boolean;
+  walkPhase?: number; // radians driven by world displacement or frame
+  lanternLift?: number; // 0..1 smooth raise animation
+  chaiPlace?: number; // 0..1 smooth lowering onto crate
+  reachRight?: number; // 0..1 arm reach forward (e.g., opening almari)
 }
 
 function rrect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -97,6 +108,109 @@ function drawSweatDrop(g: CanvasRenderingContext2D, x: number, y: number, frame:
   g.restore();
 }
 
+// ============================================================================
+// TWO-SEGMENT JOINTED LIMB (shoulder->elbow->wrist or hip->knee->ankle)
+// ============================================================================
+function drawJointedLimb(
+  g: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  len1: number,
+  len2: number,
+  ang1: number,
+  ang2: number,
+  thick1: number,
+  thick2: number,
+  fillColor: string,
+  endColor: string,
+  lw: number,
+  isBoot: boolean,
+  looseLace?: { frame: number; color: string }
+): { x1: number; y1: number; x2: number; y2: number } {
+  const x1 = x0 + Math.sin(ang1) * len1;
+  const y1 = y0 + Math.cos(ang1) * len1;
+  const total = ang1 + ang2;
+  const x2 = x1 + Math.sin(total) * len2;
+  const y2 = y1 + Math.cos(total) * len2;
+
+  g.save();
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  // Toon outline pass
+  g.strokeStyle = INK;
+  g.lineWidth = thick1 + lw * 1.9;
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+  g.stroke();
+  g.lineWidth = thick2 + lw * 1.9;
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x2, y2);
+  g.stroke();
+
+  // Fill pass
+  g.strokeStyle = fillColor;
+  g.lineWidth = thick1;
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+  g.stroke();
+  g.lineWidth = thick2;
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x2, y2);
+  g.stroke();
+  g.restore();
+
+  if (isBoot) {
+    g.save();
+    g.translate(x2, y2);
+    g.rotate(total * 0.14);
+    g.fillStyle = endColor;
+    g.strokeStyle = INK;
+    g.lineWidth = Math.max(2.2, lw * 0.9);
+    rrect(g, -20, -10, 56, 28, 9);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.16)";
+    rrect(g, -4, -6, 24, 6, 3);
+    g.fill();
+    if (looseLace) {
+      const flop = Math.sin(looseLace.frame * 0.24) * 8;
+      g.strokeStyle = looseLace.color;
+      g.lineWidth = 4.6;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(18, 2);
+      g.quadraticCurveTo(46, 24 + flop, 66, 8 - flop * 0.45);
+      g.stroke();
+    }
+    g.restore();
+  } else {
+    g.fillStyle = endColor;
+    g.strokeStyle = INK;
+    g.lineWidth = Math.max(2.2, lw * 0.85);
+    g.beginPath();
+    g.arc(x2, y2, thick2 * 0.58, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+  }
+
+  return { x1, y1, x2, y2 };
+}
+
+// ============================================================================
+// NOISE-GATED 5-VISEME RMS LIP-SYNC (strictly closed on silence!)
+// ============================================================================
+export function getViseme(speaking: boolean, rms: number, frame: number, rhythmHz = 0.34): VisemeId {
+  if (!speaking || rms < 0.06) return "closed";
+  const beat = Math.sin(frame * rhythmHz);
+  if (rms > 0.72) return beat >= 0 ? "laugh" : "O";
+  if (rms > 0.40) return beat >= 0 ? "A" : "O";
+  return beat >= 0 ? "E" : "A";
+}
+
 function drawEyesAndBrows(
   g: CanvasRenderingContext2D,
   cx: number,
@@ -106,11 +220,11 @@ function drawEyesAndBrows(
   lw: number,
   emotion: EmotionId,
   blink: boolean,
-  lookX = 0,
+  localLookX = 0,
   lookY = 0,
   winkLeft = false
 ) {
-  const px = Math.max(-1, Math.min(1, lookX)) * eyeR * 0.34;
+  const px = Math.max(-1, Math.min(1, localLookX)) * eyeR * 0.34;
   const py = Math.max(-1, Math.min(1, lookY)) * eyeR * 0.28;
 
   for (const side of [-1, 1]) {
@@ -125,38 +239,36 @@ function drawEyesAndBrows(
       g.moveTo(ex - eyeR, cy + (winkLeft && side === -1 ? 2 : 0));
       g.quadraticCurveTo(
         ex,
-        cy + (winkLeft && side === -1 ? -eyeR * 0.6 : emotion === "laugh" ? -eyeR * 0.65 : eyeR * 0.24),
+        cy + (winkLeft && side === -1 ? -eyeR * 0.6 : emotion === "laugh" ? -eyeR * 0.65 : eyeR * 0.28),
         ex + eyeR,
         cy + (winkLeft && side === -1 ? 2 : 0)
       );
       g.stroke();
     } else if (emotion === "laugh") {
-      // Happy crescent laugh eyes
       g.strokeStyle = INK;
       g.lineWidth = Math.max(3, lw);
       g.lineCap = "round";
       g.beginPath();
-      g.moveTo(ex - eyeR * 0.9, cy + eyeR * 0.2);
-      g.quadraticCurveTo(ex, cy - eyeR * 0.85, ex + eyeR * 0.9, cy + eyeR * 0.2);
+      g.moveTo(ex - eyeR * 0.9, cy + eyeR * 0.22);
+      g.quadraticCurveTo(ex, cy - eyeR * 0.85, ex + eyeR * 0.9, cy + eyeR * 0.22);
       g.stroke();
     } else {
-      const yScale = emotion === "nervous" || emotion === "excited" ? 1.18 : emotion === "serious" ? 0.9 : 1.06;
+      const yScale = emotion === "nervous" || emotion === "excited" ? 1.18 : emotion === "serious" ? 0.92 : 1.06;
       g.fillStyle = WHITE;
       g.strokeStyle = INK;
-      g.lineWidth = Math.max(2.2, lw * 0.7);
+      g.lineWidth = Math.max(2.2, lw * 0.72);
       g.beginPath();
       g.ellipse(ex, cy, eyeR, eyeR * yScale, 0, 0, Math.PI * 2);
       g.fill();
       g.stroke();
 
-      // Half-lidded cool/suspicious shadow
       if (emotion === "smirk" || emotion === "suspicious" || emotion === "serious") {
         g.save();
         g.beginPath();
         g.ellipse(ex, cy, eyeR - 1, eyeR * yScale - 1, 0, 0, Math.PI * 2);
         g.clip();
         g.fillStyle = "rgba(11,10,12,0.14)";
-        g.fillRect(ex - eyeR, cy - eyeR * 1.2, eyeR * 2, eyeR * (emotion === "serious" ? 0.75 : 0.55));
+        g.fillRect(ex - eyeR, cy - eyeR * 1.2, eyeR * 2, eyeR * (emotion === "serious" ? 0.72 : 0.52));
         g.restore();
       }
 
@@ -171,17 +283,16 @@ function drawEyesAndBrows(
       g.fill();
     }
 
-    // Expressive eyebrows
     let tilt = 0;
     let yOff = 0;
     if (emotion === "suspicious") { tilt = side * 6; yOff = side === -1 ? 3 : -4; }
     else if (emotion === "serious") { tilt = side * 8; yOff = 4; }
     else if (emotion === "smirk") { tilt = side === -1 ? -4 : 6; yOff = side === 1 ? -5 : 1; }
     else if (emotion === "nervous" || emotion === "embarrassed") { tilt = -side * 7; yOff = -4; }
-    else if (emotion === "excited") { yOff = -8; }
+    else if (emotion === "excited") { yOff = -7; }
     else if (emotion === "laugh") { yOff = -6; }
 
-    const by = cy - eyeR * 1.5 + yOff;
+    const by = cy - eyeR * 1.48 + yOff;
     g.strokeStyle = INK;
     g.lineWidth = Math.max(3, lw * 1.05);
     g.lineCap = "round";
@@ -192,60 +303,109 @@ function drawEyesAndBrows(
   }
 }
 
-function drawMouth(
+function drawVisemeMouth(
   g: CanvasRenderingContext2D,
   cx: number,
   cy: number,
   w: number,
-  openAmt: number,
+  viseme: VisemeId,
   lw: number,
   emotion: EmotionId
 ) {
-  if (openAmt > 0.12 || emotion === "laugh") {
-    const effOpen = emotion === "laugh" ? Math.max(0.55, openAmt) : openAmt;
-    const h = Math.max(6, w * 0.72 * effOpen);
-    g.fillStyle = MOUTH_COL;
-    g.strokeStyle = INK;
-    g.lineWidth = lw;
-    g.beginPath();
-    g.ellipse(cx, cy + 2, w * (0.68 + effOpen * 0.25), h, 0, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    // Upper teeth highlight when talking loudly / laughing
-    if (effOpen > 0.35) {
-      g.fillStyle = WHITE;
-      g.fillRect(cx - w * 0.42, cy + 2 - h * 0.72, w * 0.84, Math.max(3, h * 0.26));
-      g.fillStyle = TONGUE_COL;
+  g.save();
+  g.strokeStyle = INK;
+  g.lineWidth = lw;
+  g.lineCap = "round";
+  if (viseme === "closed") {
+    if (emotion === "laugh") {
+      // Closed grinning crescent during non-dialogue chuckles
+      g.fillStyle = MOUTH_COL;
       g.beginPath();
-      g.ellipse(cx, cy + 2 + h * 0.34, w * 0.34, h * 0.32, 0, 0, Math.PI);
+      g.moveTo(cx - w * 0.68, cy - 3);
+      g.lineTo(cx + w * 0.68, cy - 3);
+      g.quadraticCurveTo(cx, cy + w * 0.72, cx - w * 0.68, cy - 3);
+      g.closePath();
       g.fill();
-    }
-  } else {
-    g.strokeStyle = INK;
-    g.lineWidth = lw;
-    g.lineCap = "round";
-    g.beginPath();
-    if (emotion === "suspicious" || emotion === "serious") {
-      g.moveTo(cx - w * 0.56, cy + 5);
-      g.quadraticCurveTo(cx, cy - 2, cx + w * 0.56, cy + 4);
+      g.stroke();
+      g.fillStyle = WHITE;
+      g.fillRect(cx - w * 0.48, cy - 1, w * 0.96, Math.max(3, w * 0.16));
+    } else if (emotion === "suspicious" || emotion === "serious") {
+      g.beginPath();
+      g.moveTo(cx - w * 0.56, cy + 4);
+      g.quadraticCurveTo(cx, cy - 2, cx + w * 0.56, cy + 3);
+      g.stroke();
     } else if (emotion === "nervous") {
+      g.beginPath();
       g.moveTo(cx - w * 0.5, cy + 4);
-      g.quadraticCurveTo(cx - w * 0.18, cy - 2, cx, cy + 5);
-      g.quadraticCurveTo(cx + w * 0.22, cy + 10, cx + w * 0.52, cy + 2);
+      g.quadraticCurveTo(cx - w * 0.18, cy - 2, cx, cy + 4);
+      g.quadraticCurveTo(cx + w * 0.22, cy + 9, cx + w * 0.5, cy + 2);
+      g.stroke();
     } else if (emotion === "embarrassed") {
+      g.beginPath();
       g.moveTo(cx - w * 0.4, cy + 4);
-      g.quadraticCurveTo(cx + w * 0.1, cy + 1, cx + w * 0.46, cy + 8);
+      g.quadraticCurveTo(cx + w * 0.1, cy + 1, cx + w * 0.46, cy + 7);
+      g.stroke();
     } else {
       const smileDepth = emotion === "smirk" || emotion === "wink" ? 13 : 10;
+      g.beginPath();
       g.moveTo(cx - w * 0.65, cy - 2);
       g.quadraticCurveTo(cx + (emotion === "smirk" ? 6 : 0), cy + smileDepth, cx + w * 0.65, cy - 5);
+      g.stroke();
     }
+  } else if (viseme === "E") {
+    g.fillStyle = MOUTH_COL;
+    rrect(g, cx - w * 0.68, cy - 4, w * 1.36, Math.max(10, w * 0.42), 5);
+    g.fill();
     g.stroke();
+    g.fillStyle = WHITE;
+    g.fillRect(cx - w * 0.52, cy - 2, w * 1.04, Math.max(3, w * 0.16));
+  } else if (viseme === "A") {
+    const h = Math.max(15, w * 0.66);
+    g.fillStyle = MOUTH_COL;
+    g.beginPath();
+    g.moveTo(cx - w * 0.64, cy - 4);
+    g.lineTo(cx + w * 0.64, cy - 4);
+    g.quadraticCurveTo(cx + w * 0.52, cy + h, cx, cy + h);
+    g.quadraticCurveTo(cx - w * 0.52, cy + h, cx - w * 0.64, cy - 4);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = WHITE;
+    g.fillRect(cx - w * 0.46, cy - 2, w * 0.92, Math.max(3, w * 0.16));
+    g.fillStyle = TONGUE_COL;
+    g.beginPath();
+    g.ellipse(cx, cy + h * 0.68, w * 0.28, Math.max(4, h * 0.24), 0, 0, Math.PI * 2);
+    g.fill();
+  } else if (viseme === "O") {
+    g.fillStyle = MOUTH_COL;
+    g.beginPath();
+    g.ellipse(cx, cy + 4, w * 0.36, w * 0.44, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = TONGUE_COL;
+    g.beginPath();
+    g.ellipse(cx, cy + 4 + w * 0.22, w * 0.18, Math.max(3, w * 0.14), 0, 0, Math.PI);
+    g.fill();
+  } else {
+    const h = Math.max(18, w * 0.56);
+    g.fillStyle = MOUTH_COL;
+    g.beginPath();
+    g.ellipse(cx, cy + 5, w * 0.72, h, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = WHITE;
+    g.fillRect(cx - w * 0.5, cy + 5 - h * 0.78, w, Math.max(4, h * 0.26));
+    g.fillStyle = TONGUE_COL;
+    g.beginPath();
+    g.ellipse(cx, cy + 5 + h * 0.38, w * 0.34, Math.max(4, h * 0.28), 0, 0, Math.PI);
+    g.fill();
   }
+  g.restore();
 }
 
-function drawRimArc(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+function drawRimArc(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, flipX: boolean) {
   g.save();
+  if (flipX) g.scale(-1, 1); // keep rim aligned to world top-left light!
   g.strokeStyle = color;
   g.lineWidth = 4;
   g.lineCap = "round";
@@ -256,206 +416,159 @@ function drawRimArc(g: CanvasRenderingContext2D, x: number, y: number, r: number
   g.restore();
 }
 
-function jawOpen(speaking: boolean, rms: number, frame: number, rhythmHz: number): number {
-  if (!speaking) return 0;
-  const mod = 0.5 + 0.5 * Math.abs(Math.sin(frame * rhythmHz));
-  return Math.min(1, Math.max(0.18, rms * 1.18 * mod));
-}
-
-function drawArm(
-  g: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  cx: number,
-  cy: number,
-  x1: number,
-  y1: number,
-  sleeveColor: string,
-  skinColor: string,
-  lw: number,
-  width = 30
-) {
-  g.strokeStyle = INK;
-  g.lineWidth = width;
-  g.lineCap = "round";
-  g.beginPath();
-  g.moveTo(x0, y0);
-  g.quadraticCurveTo(cx, cy, x1, y1);
-  g.stroke();
-
-  g.strokeStyle = sleeveColor;
-  g.lineWidth = width - 11;
-  g.stroke();
-
-  g.fillStyle = skinColor;
-  g.strokeStyle = INK;
-  g.lineWidth = Math.max(2.2, lw * 0.8);
-  g.beginPath();
-  g.arc(x1, y1, width * 0.44, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-}
-
 // ============================================================================
-// HAVILDAR GOPAL (BSF Hero — calm, sharp, controlled gestures)
+// HAVILDAR GOPAL (Ref Match + 2-segment jointed limbs + flip-safe badge/gaze)
 // ============================================================================
 export function drawHavildarGopal(g: CanvasRenderingContext2D, o: CharDrawOpts) {
   const C = CHARACTER_REGISTRY.havildar_gopal.palette;
   const sc = o.scale ?? 1;
-  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.8);
-  const blink = (o.frame + 13) % 104 >= 100;
-  const breath = Math.sin(o.frame * 0.065) * 3.2;
-  const weightShift = Math.sin(o.frame * 0.025) * 3;
-  const open = jawOpen(o.speaking, o.rms, o.frame, 0.24);
+  const flip = !!o.flipX;
+  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.8) * 0.52;
   const em = o.emotion ?? "calm";
   const gest = o.gesture ?? "idle";
-  const headTilt = ((o.headTiltDeg ?? Math.sin(o.frame * 0.03) * 1.8) * Math.PI) / 180;
+  const blink = (o.frame + 13) % 104 >= 100;
+  const breath = Math.sin(o.frame * 0.065) * 3.0;
+  const laughBounce = em === "laugh" ? Math.abs(Math.sin(o.frame * 0.36)) * -11 : 0;
+  const walking = !!o.walking;
+  const wp = o.walkPhase ?? o.frame * 0.22;
+  const ws = Math.sin(wp);
+  const wc = Math.cos(wp);
+  const bob = walking ? -Math.abs(ws) * 10 : breath + laughBounce;
+  const weightShift = walking ? 0 : Math.sin(o.frame * 0.025) * 3;
+  const viseme = getViseme(o.speaking, o.rms, o.frame, 0.32);
+  const localLookX = (flip ? -1 : 1) * (o.lookX ?? 0.1);
+  const headTilt = ((o.headTiltDeg ?? Math.sin(o.frame * 0.03) * 1.6) * Math.PI) / 180;
+
+  const lLeg: [number, number] = walking ? [ws * 0.46, -Math.max(0, -wc) * 0.55] : [0.04, 0];
+  const rLeg: [number, number] = walking ? [-ws * 0.46, -Math.max(0, wc) * 0.55] : [-0.04, 0];
+
+  let lArm: [number, number] = walking ? [-ws * 0.45, -0.35] : [-0.24, -0.35];
+  let rArm: [number, number] = walking ? [ws * 0.45, -0.35] : [0.24, -0.35];
+  if (gest === "point_up") rArm = [2.35, -0.16];
+  else if (gest === "point_right" || gest === "point_left") {
+    const reach = o.reachRight ?? 1;
+    rArm = [1.38 * reach + 0.24 * (1 - reach), -0.16];
+  } else if (gest === "point_head") {
+    rArm = [1.85, -1.52];
+  } else if (gest === "hush") {
+    lArm = [-0.4, -0.8];
+    rArm = [0.65, -2.0];
+  } else if (gest === "think") {
+    rArm = [0.75, -1.95];
+  } else if (gest === "pencil_twirl") {
+    rArm = [0.95 + Math.sin(o.frame * 0.12) * 0.1, -1.2 + Math.cos(o.frame * 0.12) * 0.08];
+  } else if (gest === "place_chai") {
+    const p = o.chaiPlace ?? 1;
+    rArm = [0.75 + p * 0.55, -1.35 + p * 0.95];
+  } else if (gest === "wave" || (o.speaking && gest === "idle")) {
+    rArm = [0.58 + Math.sin(o.frame * 0.18) * 0.18, -1.15];
+  } else if (em === "laugh" && gest === "idle") {
+    lArm = [-0.55, -0.95];
+    rArm = [0.55, -0.95];
+  }
 
   g.save();
   g.translate(o.x, o.y);
-  g.scale(sc * (o.flipX ? -1 : 1), sc);
+  g.scale(sc * (flip ? -1 : 1), sc);
   drawShadow(g, 0, 0, 96, 16);
 
-  // Legs & dark brown combat boots
-  for (const s of [-1, 1]) {
-    g.fillStyle = C.camoA!;
-    g.strokeStyle = INK;
-    g.lineWidth = lw;
-    rrect(g, s * 32 - 20 + weightShift * 0.3, -108 + breath * 0.3, 40, 88, 12);
-    g.fill();
-    g.stroke();
-    g.fillStyle = C.bootsOrLegs;
-    rrect(g, s * 34 - 22, -32, 54, 30, 8);
-    g.fill();
-    g.stroke();
-    // Boot toe shine
-    g.fillStyle = "rgba(255,255,255,0.14)";
-    rrect(g, s * 34 - 14, -27, 26, 7, 3);
-    g.fill();
-  }
+  const hipY = -126 + bob;
+  drawJointedLimb(g, -28 + weightShift * 0.3, hipY, 58, 56, lLeg[0], lLeg[1], 30, 26, C.camoA!, C.bootsOrLegs, lw, true);
+  drawJointedLimb(g, 28 + weightShift * 0.3, hipY, 58, 56, rLeg[0], rLeg[1], 30, 26, C.camoA!, C.bootsOrLegs, lw, true);
 
-  // Torso (subtle breathing scale)
   g.save();
-  g.translate(weightShift, breath);
+  g.translate(weightShift, hipY);
+  g.rotate(walking ? 0.045 : Math.sin(o.frame * 0.03) * 0.015);
+
+  // Back arm
+  drawJointedLimb(g, -78, -110, 52, 48, lArm[0], lArm[1], 26, 22, C.uniformBase, C.skin, lw, false);
+
+  // Stout round camo torso
   g.fillStyle = C.uniformBase;
   g.strokeStyle = INK;
   g.lineWidth = lw;
   g.beginPath();
-  g.ellipse(0, -182, 94, 96, 0, 0, Math.PI * 2);
+  g.ellipse(0, -68, 94, 94, 0, 0, Math.PI * 2);
   g.fill();
   g.save();
   g.clip();
   g.fillStyle = C.camoA!;
-  g.beginPath(); g.ellipse(-42, -212, 38, 22, 0.3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(-42, -98, 38, 22, 0.3, 0, Math.PI * 2); g.fill();
   g.fillStyle = C.camoB!;
-  g.beginPath(); g.ellipse(46, -158, 36, 22, -0.3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(46, -44, 36, 22, -0.3, 0, Math.PI * 2); g.fill();
   g.fillStyle = C.camoC!;
-  g.beginPath(); g.ellipse(-18, -148, 26, 16, 0.2, 0, Math.PI * 2); g.fill();
-  // Subtle cel shade on right belly
+  g.beginPath(); g.ellipse(-18, -34, 26, 16, 0.2, 0, Math.PI * 2); g.fill();
   g.fillStyle = "rgba(11,10,12,0.14)";
-  g.beginPath(); g.ellipse(54, -182, 62, 108, 0, 0, Math.PI * 2); g.fill();
-  // Belt + brass buckle
+  g.beginPath(); g.ellipse(54, -68, 62, 108, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = C.bootsOrLegs;
-  g.fillRect(-100, -124, 200, 24);
+  g.fillRect(-100, -14, 200, 24);
   g.fillStyle = C.headgearTrim;
-  rrect(g, -18, -127, 36, 30, 5);
+  rrect(g, -18, -17, 36, 30, 5);
   g.fill();
   g.stroke();
   g.restore();
   g.beginPath();
-  g.ellipse(0, -182, 94, 96, 0, 0, Math.PI * 2);
+  g.ellipse(0, -68, 94, 94, 0, 0, Math.PI * 2);
   g.stroke();
 
-  // IND chest badge
+  // Flip-safe IND chest badge
+  g.save();
+  g.translate(42, -98);
+  if (flip) g.scale(-1, 1);
   g.fillStyle = C.accentPrimary;
-  rrect(g, 18, -220, 50, 22, 5);
+  g.strokeStyle = INK;
+  g.lineWidth = lw * 0.7;
+  rrect(g, -25, -12, 50, 24, 5);
   g.fill();
   g.stroke();
   g.fillStyle = INK;
-  g.font = "900 13px Arial, sans-serif";
+  g.font = "900 14px Arial, sans-serif";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText("IND", 43, -208);
+  g.fillText("IND", 0, 1);
+  g.restore();
 
   // Tiranga shoulder patch
   const [f0, f1, f2] = CHARACTER_REGISTRY.havildar_gopal.flagColors;
-  g.fillStyle = f0; g.fillRect(-86, -224, 20, 6);
-  g.fillStyle = f1; g.fillRect(-86, -218, 20, 6);
-  g.fillStyle = f2; g.fillRect(-86, -212, 20, 6);
-  g.strokeStyle = INK; g.lineWidth = 2.2; g.strokeRect(-86, -224, 20, 18);
+  g.fillStyle = f0; g.fillRect(-86, -110, 20, 6);
+  g.fillStyle = f1; g.fillRect(-86, -104, 20, 6);
+  g.fillStyle = f2; g.fillRect(-86, -98, 20, 6);
+  g.strokeStyle = INK; g.lineWidth = 2.2; g.strokeRect(-86, -110, 20, 18);
 
-  // Red-white check gamchha with gently swaying tassels
+  // Red-white check gamchha
   const [gc1, gc2] = C.gamchha!;
   const gSway = Math.sin(o.frame * 0.09) * 3;
   g.save();
-  rrect(g, -68, -262, 44, 152, 8);
+  rrect(g, -68, -148, 44, 148, 8);
   g.fillStyle = gc2; g.fill();
   g.save(); g.clip();
   g.fillStyle = gc1;
-  for (let gx = -68; gx < -20; gx += 14) g.fillRect(gx, -264, 6, 156);
+  for (let gx = -68; gx < -20; gx += 14) g.fillRect(gx, -150, 6, 152);
   g.globalAlpha = 0.72;
-  for (let gy = -260; gy < -108; gy += 14) g.fillRect(-68, gy, 44, 6);
+  for (let gy = -146; gy < -4; gy += 14) g.fillRect(-68, gy, 44, 6);
   g.restore();
   g.strokeStyle = INK; g.lineWidth = lw * 0.85; g.stroke();
   for (let i = 0; i < 4; i++) {
     g.strokeStyle = gc1; g.lineWidth = 3.5;
-    g.beginPath(); g.moveTo(-62 + i * 10, -110); g.lineTo(-64 + i * 10 + gSway, -96); g.stroke();
+    g.beginPath(); g.moveTo(-62 + i * 10, 0); g.lineTo(-64 + i * 10 + gSway, 14); g.stroke();
   }
   g.restore();
 
-  // Left arm (resting / on hip / hush)
-  if (gest === "hush") {
-    drawArm(g, -82, -220, -116, -210, -52, -296, C.uniformBase, C.skin, lw, 31);
-  } else {
-    drawArm(g, -82, -220, -118, -172, -88, -134, C.uniformBase, C.skin, lw, 31);
-  }
-
-  // Right arm (story-specific acting!)
-  let rx = 98, ry = -138, rcx = 118, rcy = -176;
-  if (gest === "point_up") { rx = 128; ry = -322; rcx = 148; rcy = -238; }
-  else if (gest === "point_right") { rx = 166; ry = -212; rcx = 126; rcy = -224; }
-  else if (gest === "hush") { rx = 116; ry = -282; rcx = 144; rcy = -238; }
-  else if (gest === "think") { rx = 44; ry = -290; rcx = 122; rcy = -222; }
-  else if (gest === "pencil_twirl") { rx = 118; ry = -256; rcx = 142; rcy = -196; }
-  else if (gest === "wave" || (o.speaking && gest === "idle")) {
-    const wv = Math.sin(o.frame * 0.18) * 14;
-    rx = 116; ry = -198 + wv; rcx = 132; rcy = -172;
-  }
-  drawArm(g, 82, -220, rcx, rcy, rx, ry, C.uniformBase, C.skin, lw, 31);
-
-  // Held prop: twirling pencil or chai glass
-  if (o.prop === "pencil" || gest === "pencil_twirl") {
-    g.save();
-    g.translate(rx, ry);
-    g.rotate(o.frame * 0.18);
-    g.fillStyle = STYLE_LOCK.hudPalette.accentAmber;
-    g.strokeStyle = INK; g.lineWidth = 3.5;
-    rrect(g, -46, -5, 92, 10, 3); g.fill(); g.stroke();
-    g.fillStyle = "#fca5a5"; g.fillRect(-46, -5, 14, 10);
-    g.restore();
-  } else if (o.prop === "chai") {
-    const ct = CHARACTER_REGISTRY.chacha_haru.palette;
-    g.fillStyle = ct.accentPrimary; g.strokeStyle = INK; g.lineWidth = 3.6;
-    rrect(g, rx - 12, ry - 32, 24, 30, 5); g.fill(); g.stroke();
-  }
-
-  // Head with subtle expressive tilt
+  // Head + beret + handlebar mustache
   g.save();
-  g.translate(0, -336);
+  g.translate(0, -218);
   g.rotate(headTilt);
   g.fillStyle = C.skin; g.strokeStyle = INK; g.lineWidth = lw;
   g.beginPath(); g.ellipse(0, 0, 78, 72, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  // Ears
   for (const s of [-1, 1]) {
     g.fillStyle = C.skin; g.beginPath(); g.ellipse(s * 76, 4, 12, 18, 0, 0, Math.PI * 2); g.fill(); g.stroke();
   }
-  if (o.lanternRim) drawRimArc(g, 0, 0, 73, "rgba(255,214,120,0.85)");
-  else if (o.nightRim) drawRimArc(g, 0, 0, 73, "rgba(180,210,255,0.65)");
+  if (o.lanternRim) drawRimArc(g, 0, 0, 73, "rgba(255,214,120,0.85)", flip);
+  else if (o.nightRim) drawRimArc(g, 0, 0, 73, "rgba(180,210,255,0.65)", flip);
 
-  drawEyesAndBrows(g, 4, -8, 26, 15, lw * 0.65, em, blink, o.lookX ?? 0.15, o.lookY ?? 0, em === "wink");
-  drawMouth(g, 4, 30, 26, open, lw * 0.65, em);
+  drawEyesAndBrows(g, 4, -8, 26, 15, lw * 0.65, em, blink, localLookX, o.lookY ?? 0, em === "wink");
+  drawVisemeMouth(g, 4, 30, 26, viseme, lw * 0.65, em);
 
-  // Iconic handlebar mustache
   g.fillStyle = C.mustache!; g.strokeStyle = INK; g.lineWidth = lw * 0.6;
   for (const s of [-1, 1]) {
     g.beginPath();
@@ -466,7 +579,6 @@ export function drawHavildarGopal(g: CanvasRenderingContext2D, o: CharDrawOpts) 
     g.closePath(); g.fill(); g.stroke();
   }
 
-  // Olive beret + circular gold emblem
   g.fillStyle = C.headgear; g.strokeStyle = INK; g.lineWidth = lw;
   g.beginPath();
   g.moveTo(-80, -34);
@@ -476,192 +588,290 @@ export function drawHavildarGopal(g: CanvasRenderingContext2D, o: CharDrawOpts) 
   g.beginPath(); g.arc(-28, -56, 13, 0, Math.PI * 2); g.fill(); g.stroke();
   g.restore();
 
-  g.restore(); // end torso breath/weight
+  // Front arm + held props
+  const hand = drawJointedLimb(g, 78, -110, 52, 48, rArm[0], rArm[1], 26, 22, C.uniformBase, C.skin, lw, false);
+  if (o.prop === "pencil" || gest === "pencil_twirl") {
+    g.save();
+    g.translate(hand.x2, hand.y2);
+    g.rotate(0.4 + Math.sin(o.frame * 0.16) * 0.55); // gentle wrist twirl, NOT helicopter spin!
+    g.fillStyle = STYLE_LOCK.hudPalette.accentAmber;
+    g.strokeStyle = INK; g.lineWidth = 3.2;
+    rrect(g, -38, -5, 76, 10, 3); g.fill(); g.stroke();
+    g.fillStyle = STYLE_LOCK.hudPalette.accentAlertSoft; g.fillRect(-38, -5, 13, 10);
+    g.restore();
+  } else if (o.prop === "chai" && (o.chaiPlace ?? 0) < 0.85) {
+    const ct = CHARACTER_REGISTRY.chacha_haru.palette;
+    g.fillStyle = ct.accentPrimary; g.strokeStyle = INK; g.lineWidth = 3.4;
+    rrect(g, hand.x2 - 12, hand.y2 - 30, 24, 28, 5); g.fill(); g.stroke();
+  }
+
+  g.restore();
   g.restore();
 }
 
 // ============================================================================
-// MUNNA (Young nervous/energetic border jawan — reuses Gopal's palette)
-// NOTE: Munna is NOT in MASTER_ASSETS.ts CHARACTER_REGISTRY; preserves existing drawMunna() design.
+// MUNNA (NEW DISTINCT DESIGN from MASTER_ASSETS.ts CHARACTER_REGISTRY.munna!)
+// Slim, young, narrower oval face, spiky dark hair, tilted teal cap, sage-olive shirt, satchel, whistle lanyard
 // ============================================================================
 export function drawMunna(g: CanvasRenderingContext2D, o: CharDrawOpts) {
-  const C = CHARACTER_REGISTRY.havildar_gopal.palette;
-  const sc = (o.scale ?? 1) * 0.88;
-  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.6);
+  const C = CHARACTER_REGISTRY.munna.palette;
+  const ex = PROP_REGISTRY.story_extras;
+  const sc = o.scale ?? 1;
+  const flip = !!o.flipX;
+  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.6) * 0.52;
   const em = o.emotion ?? "excited";
   const gest = o.gesture ?? "idle";
   const sneaking = gest === "sneak";
-  const nervousJitter = em === "nervous" ? Math.sin(o.frame * 0.85) * 2.2 : 0;
+  const walking = !!o.walking || sneaking;
+  const wp = o.walkPhase ?? o.frame * (sneaking ? 0.19 : 0.27);
+  const ws = Math.sin(wp);
+  const wc = Math.cos(wp);
+  const nervousJitter = em === "nervous" ? Math.sin(o.frame * 0.85) * 2.0 : 0;
   const bounce = o.speaking
-    ? Math.abs(Math.sin(o.frame * 0.34)) * -10
-    : sneaking
-      ? Math.sin(o.frame * 0.14) * 5
-      : Math.sin(o.frame * 0.1) * 2.6;
-  const open = jawOpen(o.speaking, o.rms, o.frame, 0.42);
+    ? Math.abs(Math.sin(o.frame * 0.34)) * -8
+    : em === "laugh"
+      ? Math.abs(Math.sin(o.frame * 0.4)) * -10
+      : walking
+        ? -Math.abs(ws) * (sneaking ? 6 : 11)
+        : Math.sin(o.frame * 0.09) * 2.4;
+  const viseme = getViseme(o.speaking, o.rms, o.frame, 0.40);
   const blink = (o.frame + 31) % 86 >= 83;
-  const headTilt = ((o.headTiltDeg ?? (em === "nervous" ? Math.sin(o.frame * 0.25) * 3.5 : Math.sin(o.frame * 0.08) * 2.2)) * Math.PI) / 180;
+  const localLookX = (flip ? -1 : 1) * (o.lookX ?? 0);
+  const headTilt = ((o.headTiltDeg ?? (em === "nervous" ? Math.sin(o.frame * 0.22) * 3.0 : Math.sin(o.frame * 0.08) * 2.0)) * Math.PI) / 180;
+
+  const hipY = -148 + (sneaking ? 34 : 0) + bounce;
+  const lLeg: [number, number] = sneaking
+    ? [0.42 + ws * 0.34, -0.78]
+    : walking
+      ? [ws * 0.52, -Math.max(0, -wc) * 0.58]
+      : [0.05, 0];
+  const rLeg: [number, number] = sneaking
+    ? [0.42 - ws * 0.34, -0.78]
+    : walking
+      ? [-ws * 0.52, -Math.max(0, wc) * 0.58]
+      : [-0.05, 0];
+
+  let lArm: [number, number] = walking ? [-ws * 0.52, -0.35] : [-0.28, -0.35];
+  let rArm: [number, number] = walking ? [ws * 0.52, -0.35] : [0.28, -0.35];
+  if (gest === "cover_head") { lArm = [-2.35, -0.72]; rArm = [2.35, 0.72]; }
+  else if (gest === "sneak") { lArm = [0.45, -0.85]; rArm = [1.05, -0.45]; }
+  else if (gest === "point_right" || gest === "point_left") { rArm = [1.38, -0.18]; }
+  else if (em === "embarrassed") { lArm = [-0.65, -1.65]; }
+  else if (o.speaking || em === "nervous") {
+    const wave = Math.sin(o.frame * 0.30) * 0.22;
+    rArm = [0.55 + wave, -0.95];
+  }
 
   g.save();
   g.translate(o.x + nervousJitter, o.y);
-  g.scale(sc * (o.flipX ? -1 : 1), sc);
+  g.scale(sc * (flip ? -1 : 1), sc);
   drawShadow(g, 0, 0, 74, 14);
 
-  const step = sneaking ? Math.sin(o.frame * 0.18) * 14 : 0;
-  // Legs & boots (with flopping untied bootlace gag!)
-  for (const s of [-1, 1]) {
-    const legLift = sneaking && s === 1 ? Math.max(0, -step) : 0;
-    g.fillStyle = C.camoA!; g.strokeStyle = INK; g.lineWidth = lw;
-    rrect(g, s * 24 - 14 + (s === 1 ? step * 0.5 : -step * 0.5), -126 + bounce * 0.35 - legLift, 28, 104, 10);
-    g.fill(); g.stroke();
-    g.fillStyle = C.bootsOrLegs;
-    const bootY = -28 + (o.looseBoot && s === 1 ? -4 : 0) - legLift;
-    rrect(g, s * 28 - 18 + (s === 1 ? step * 0.5 : -step * 0.5), bootY, 42, 26, 7);
-    g.fill(); g.stroke();
-    if (o.looseBoot && s === 1) {
-      const flop = Math.sin(o.frame * 0.24) * 6;
-      g.strokeStyle = C.accentPrimary; g.lineWidth = 4.5; g.lineCap = "round";
-      g.beginPath(); g.moveTo(28, bootY + 8); g.quadraticCurveTo(54, bootY + 28 + flop, 74, bootY + 14 - flop * 0.4); g.stroke();
-    }
-  }
+  // Slim cargo legs + combat boots (optional flopping untied orange lace!)
+  drawJointedLimb(g, -18, hipY, 70, 68, lLeg[0], lLeg[1], 22, 18, C.camoA!, C.bootsOrLegs, lw, true);
+  drawJointedLimb(
+    g, 18, hipY, 70, 68, rLeg[0], rLeg[1], 22, 18, C.camoA!, C.bootsOrLegs, lw, true,
+    o.looseBoot ? { frame: o.frame, color: C.accentPrimary } : undefined
+  );
 
+  // Upper body pivot at waist (कमर)
   g.save();
-  g.translate(0, bounce + (sneaking ? 14 : 0));
-  if (sneaking) g.rotate(0.14);
+  g.translate(0, hipY);
+  g.rotate(sneaking ? 0.26 : walking ? 0.06 : 0);
 
-  // Lean torso
-  g.fillStyle = C.camoA!; g.strokeStyle = INK; g.lineWidth = lw;
-  g.beginPath(); g.ellipse(0, -196, 64, 82, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.fillStyle = C.accentPrimary;
-  rrect(g, -22, -234, 44, 18, 4); g.fill(); g.stroke();
-  g.fillStyle = INK; g.font = "900 10px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText("BSF", 0, -224);
+  // Back arm
+  drawJointedLimb(g, -46, -112, 56, 52, lArm[0], lArm[1], 19, 16, C.camoB!, C.skin, lw, false);
 
-  // Arms swinging excitedly / covering head / sneaking forward
-  if (gest === "cover_head") {
-    drawArm(g, -58, -230, -96, -310, -48, -372, C.uniformBase, C.skin, lw, 24);
-    drawArm(g, 58, -230, 96, -310, 48, -372, C.uniformBase, C.skin, lw, 24);
-  } else if (gest === "sneak") {
-    drawArm(g, -58, -230, -76, -182, -26, -172, C.uniformBase, C.skin, lw, 24);
-    drawArm(g, 58, -230, 92, -206, 128, -214, C.uniformBase, C.skin, lw, 24);
-  } else {
-    const wave = o.speaking || em === "nervous" ? Math.sin(o.frame * 0.36) * 26 : Math.sin(o.frame * 0.1) * 5;
-    drawArm(g, -58, -230, -88, -194, -88, -162 - wave * 0.6, C.uniformBase, C.skin, lw, 24);
-    drawArm(g, 58, -230, 92, -204, gest === "point_right" ? 136 : 92, gest === "point_right" ? -236 : -162 + wave, C.uniformBase, C.skin, lw, 24);
-  }
+  // Slim sage-olive shirt torso + canvas satchel + orange whistle lanyard
+  g.fillStyle = C.uniformBase; g.strokeStyle = INK; g.lineWidth = lw;
+  rrect(g, -48, -134, 96, 138, 22); g.fill(); g.stroke();
+  g.strokeStyle = ex.satchelStrap; g.lineWidth = 9;
+  g.beginPath(); g.moveTo(-36, -128); g.lineTo(38, -8); g.stroke();
+  g.fillStyle = ex.satchelBag; g.strokeStyle = INK; g.lineWidth = 2.8;
+  g.fillRect(14, -40, 30, 30); g.strokeRect(14, -40, 30, 30);
+  g.fillStyle = C.bootsOrLegs; g.fillRect(-48, -14, 96, 18);
+  g.strokeStyle = C.accentPrimary; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(-16, -128); g.quadraticCurveTo(-6, -78, 12, -92); g.stroke();
 
-  // Round youthful head + wide eyes
+  // Flip-safe BSF badge
   g.save();
-  g.translate(0, -326);
-  g.rotate(headTilt);
-  g.fillStyle = C.skin; g.strokeStyle = INK; g.lineWidth = lw;
-  g.beginPath(); g.ellipse(0, 0, 68, 64, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  if (o.lanternRim) drawRimArc(g, 0, 0, 63, "rgba(255,214,120,0.85)");
-  else if (o.nightRim) drawRimArc(g, 0, 0, 63, "rgba(180,210,255,0.65)");
-  drawEyesAndBrows(g, 0, -6, 22, 16, lw * 0.65, em, blink, o.lookX ?? 0, o.lookY ?? 0);
-  drawMouth(g, 0, 28, 22, open, lw * 0.65, em);
-  if (o.sweatDrop || em === "nervous") drawSweatDrop(g, -46, -24, o.frame);
-
-  // Slightly oversized tilted cap
-  g.fillStyle = C.headgear; g.strokeStyle = INK; g.lineWidth = lw;
-  g.beginPath(); g.ellipse(0, -48, 64, 24, -0.08, Math.PI, Math.PI * 2); g.fill(); g.stroke();
-  g.beginPath(); g.ellipse(22, -48, 44, 9, 0.08, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.translate(-20, -100);
+  if (flip) g.scale(-1, 1);
+  g.fillStyle = C.accentSecondary; g.strokeStyle = INK; g.lineWidth = 2.6;
+  rrect(g, -22, -11, 44, 22, 5); g.fill(); g.stroke();
+  g.fillStyle = WHITE; g.font = "900 12px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("BSF", 0, 1);
   g.restore();
+
+  // Neck + distinct narrow oval young head + spiky hair + tilted dark-teal cap
+  g.fillStyle = C.skin; g.strokeStyle = INK; g.lineWidth = lw;
+  rrect(g, -15, -154, 30, 28, 7); g.fill(); g.stroke();
+  g.save();
+  g.translate(0, -206);
+  g.rotate(headTilt);
+  g.fillStyle = C.skin;
+  g.beginPath();
+  g.moveTo(-50, -16); g.quadraticCurveTo(-52, -62, 0, -64); g.quadraticCurveTo(52, -62, 50, -16);
+  g.quadraticCurveTo(46, 48, 0, 56); g.quadraticCurveTo(-46, 48, -50, -16);
+  g.closePath(); g.fill(); g.stroke();
+  for (const s of [-1, 1]) {
+    g.fillStyle = C.skin; g.beginPath(); g.ellipse(s * 50, 0, 10, 16, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  if (o.lanternRim) drawRimArc(g, 0, 0, 50, "rgba(255,214,120,0.85)", flip);
+  else if (o.nightRim) drawRimArc(g, 0, 0, 50, "rgba(180,210,255,0.65)", flip);
+
+  // Spiky dark hair peeking out
+  g.fillStyle = C.hairOrComb;
+  g.beginPath();
+  g.moveTo(-50, -22); g.lineTo(-58, -8); g.lineTo(-44, -10); g.lineTo(-34, -30);
+  g.lineTo(26, -30); g.lineTo(42, -10); g.lineTo(56, -16); g.lineTo(48, -32);
+  g.closePath(); g.fill(); g.stroke();
+
+  drawEyesAndBrows(g, 2, -2, 20, 13, lw * 0.68, em, blink, localLookX, o.lookY ?? 0);
+  drawVisemeMouth(g, 2, 28, 20, viseme, lw * 0.68, em);
+  if (o.sweatDrop || em === "nervous") drawSweatDrop(g, -40, -18, o.frame);
+
+  // Distinct tilted dark-teal BSF field cap
+  g.fillStyle = C.headgear; g.strokeStyle = INK; g.lineWidth = lw;
+  g.beginPath();
+  g.moveTo(-54, -30); g.quadraticCurveTo(-56, -88, 6, -86); g.quadraticCurveTo(58, -84, 56, -30);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = ex.capVisor;
+  g.beginPath(); g.ellipse(30, -30, 42, 11, 0.08, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = C.headgearTrim; g.beginPath(); g.arc(-6, -54, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.restore();
+
+  // Front arm
+  drawJointedLimb(g, 46, -112, 56, 52, rArm[0], rArm[1], 19, 16, C.uniformBase, C.skin, lw, false);
 
   g.restore();
   g.restore();
 }
 
 // ============================================================================
-// CHACHA HARU (Elder chai-wala — slow, suspicious, glasses, lungi, lantern)
+// CHACHA HARU (Ref Match + REAL jointed knees/shins under blue check lungi!)
 // ============================================================================
 export function drawChachaHaru(g: CanvasRenderingContext2D, o: CharDrawOpts) {
   const C = CHARACTER_REGISTRY.chacha_haru.palette;
   const ln = PROP_REGISTRY.brass_lantern;
   const sc = o.scale ?? 1;
-  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.6);
-  const breath = Math.sin(o.frame * 0.045) * 2.5;
-  const open = jawOpen(o.speaking, o.rms, o.frame, 0.14);
+  const flip = !!o.flipX;
+  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.6) * 0.52;
+  const walking = !!o.walking;
+  const wp = o.walkPhase ?? o.frame * 0.18;
+  const ws = Math.sin(wp);
+  const wc = Math.cos(wp);
+  const bob = walking ? -Math.abs(ws) * 8 : Math.sin(o.frame * 0.045) * 2.5;
+  const viseme = getViseme(o.speaking, o.rms, o.frame, 0.22);
   const blink = (o.frame + 55) % 120 >= 116;
   const em = o.emotion ?? "suspicious";
   const gest = o.gesture ?? "idle";
-  const headTilt = ((o.headTiltDeg ?? Math.sin(o.frame * 0.025) * 2.2) * Math.PI) / 180;
+  const localLookX = (flip ? -1 : 1) * (o.lookX ?? 0);
+  const headTilt = ((o.headTiltDeg ?? Math.sin(o.frame * 0.025) * 2.0) * Math.PI) / 180;
   const glassesDrop = gest === "adjust_glasses" ? 12 : 0;
+
+  const hipY = -126 + bob;
+  const lLeg: [number, number] = walking ? [ws * 0.36, -Math.max(0, -wc) * 0.45] : [0.03, 0];
+  const rLeg: [number, number] = walking ? [-ws * 0.36, -Math.max(0, wc) * 0.45] : [-0.03, 0];
+
+  let rArm: [number, number] = [0.46, -1.05];
+  if (o.prop === "binoculars") rArm = [0.95, -1.95];
+  else if (o.prop === "lantern" || gest === "lantern_lift") {
+    const lift = o.lanternLift ?? 1;
+    rArm = [0.55 + lift * 0.85, -0.75 - lift * 0.95];
+  } else if (gest === "adjust_glasses") rArm = [0.75, -2.05];
+  else if (gest === "point_right") rArm = [1.32, -0.18];
 
   g.save();
   g.translate(o.x, o.y);
-  g.scale(sc * (o.flipX ? -1 : 1), sc);
+  g.scale(sc * (flip ? -1 : 1), sc);
   drawShadow(g, 0, 0, 88, 15);
 
-  // Feet & chappals
-  for (const s of [-1, 1]) {
-    g.fillStyle = C.bootsOrLegs; g.strokeStyle = INK; g.lineWidth = lw * 0.8;
-    g.beginPath(); g.ellipse(s * 34, -8, 26, 11, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  }
+  // REAL jointed legs underneath lungi!
+  drawJointedLimb(g, -24, hipY, 58, 60, lLeg[0], lLeg[1], 19, 16, C.skin, C.bootsOrLegs, lw, true);
+  drawJointedLimb(g, 24, hipY, 58, 60, rLeg[0], rLeg[1], 19, 16, C.skin, C.bootsOrLegs, lw, true);
 
   g.save();
-  g.translate(0, breath);
+  g.translate(0, hipY);
+  g.rotate(walking ? 0.04 : 0);
+
+  // Back arm
+  drawJointedLimb(g, -64, -116, 48, 46, -0.25, -0.35, 21, 18, C.uniformBase, C.skin, lw, false);
 
   // Blue-white check lungi
   const [l1, l2] = C.lungi!;
-  rrect(g, -74, -148, 148, 134, 10);
+  rrect(g, -68, -28, 136, 102, 12);
   g.fillStyle = l2; g.fill();
   g.save(); g.clip();
   g.fillStyle = l1;
-  for (let x = -74; x < 74; x += 26) g.fillRect(x, -150, 12, 138);
+  for (let x = -68; x < 70; x += 26) g.fillRect(x, -30, 12, 108);
   g.globalAlpha = 0.72;
-  for (let y = -148; y < -14; y += 26) g.fillRect(-74, y, 148, 10);
+  for (let y = -28; y < 76; y += 26) g.fillRect(-68, y, 136, 10);
   g.restore();
   g.strokeStyle = INK; g.lineWidth = lw; g.stroke();
 
   // Cream kurta + tan vest
   g.fillStyle = C.uniformBase;
-  g.beginPath(); g.ellipse(0, -214, 78, 86, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(0, -82, 76, 80, 0, 0, Math.PI * 2); g.fill();
   g.save(); g.clip();
-  g.fillStyle = C.camoA!; g.fillRect(-84, -304, 62, 180);
-  g.fillStyle = C.camoB!; g.fillRect(22, -304, 62, 180);
+  g.fillStyle = C.camoA!; g.fillRect(-84, -168, 58, 174);
+  g.fillStyle = C.camoB!; g.fillRect(26, -168, 58, 174);
   g.restore();
-  g.beginPath(); g.ellipse(0, -214, 78, 86, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.ellipse(0, -82, 76, 80, 0, 0, Math.PI * 2); g.stroke();
 
   // Yellow-brown gamchha
   const [g1, g2] = C.gamchha!;
-  rrect(g, -62, -280, 32, 126, 6);
-  g.fillStyle = g1; g.fill(); g.strokeStyle = INK; g.lineWidth = lw * 0.75; g.stroke();
+  rrect(g, -60, -148, 30, 120, 6);
+  g.fillStyle = g1; g.fill(); g.strokeStyle = INK; g.lineWidth = lw * 0.8; g.stroke();
   g.strokeStyle = g2; g.lineWidth = 4;
-  g.beginPath(); g.moveTo(-46, -278); g.lineTo(-46, -156); g.stroke();
+  g.beginPath(); g.moveTo(-45, -146); g.lineTo(-45, -30); g.stroke();
 
-  // Left arm
-  drawArm(g, -68, -238, -96, -192, -72, -162, C.uniformBase, C.skin, lw, 26);
+  // Head + bald dome + tufts + glasses + white mustache
+  g.save();
+  g.translate(0, -210);
+  g.rotate(headTilt);
+  g.fillStyle = C.skin; g.strokeStyle = INK; g.lineWidth = lw;
+  g.beginPath(); g.ellipse(0, 0, 72, 66, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  if (o.lanternRim) drawRimArc(g, 0, 0, 67, "rgba(255,214,120,0.85)", flip);
+  else if (o.nightRim) drawRimArc(g, 0, 0, 67, "rgba(180,210,255,0.62)", flip);
+  for (const s of [-1, 1]) {
+    g.fillStyle = C.hairOrComb; g.strokeStyle = INK; g.lineWidth = lw * 0.7;
+    g.beginPath(); g.ellipse(s * 68, -8, 14, 20, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  drawEyesAndBrows(g, 0, -4, 24, 13, lw * 0.65, em, blink, localLookX, o.lookY ?? 0);
+  g.strokeStyle = C.accentSecondary; g.lineWidth = 4;
+  for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 24, 8 + glassesDrop, 16, 0, Math.PI * 2); g.stroke(); }
+  g.beginPath(); g.moveTo(-8, 8 + glassesDrop); g.lineTo(8, 8 + glassesDrop); g.stroke();
+  drawVisemeMouth(g, 0, 34, 20, viseme, lw * 0.6, em);
+  g.fillStyle = C.mustache!; g.strokeStyle = INK; g.lineWidth = lw * 0.55;
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.ellipse(s * 18, 20, 22, 9, s * 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  g.restore();
 
-  // Right arm holding chai / binoculars / brass lantern / adjusting glasses
-  let rx = 108, ry = -232;
-  if (o.prop === "binoculars") { rx = 86; ry = -322; }
-  else if (o.prop === "lantern" || gest === "lantern_lift") { rx = 124; ry = -352; }
-  else if (gest === "adjust_glasses") { rx = 56; ry = -326; }
-  else if (gest === "point_right") { rx = 148; ry = -244; }
-  drawArm(g, 68, -238, 114, ry + 34, rx, ry, C.uniformBase, C.skin, lw, 26);
-
+  // Front arm + held prop
+  const hand = drawJointedLimb(g, 64, -116, 48, 46, rArm[0], rArm[1], 21, 18, C.uniformBase, C.skin, lw, false);
   if (o.prop === "chai") {
-    g.fillStyle = C.accentPrimary; g.strokeStyle = INK; g.lineWidth = 3.5;
-    rrect(g, rx - 12, ry - 34, 24, 28, 4); g.fill(); g.stroke();
-    g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 3;
+    g.fillStyle = C.accentPrimary; g.strokeStyle = INK; g.lineWidth = 3.4;
+    rrect(g, hand.x2 - 12, hand.y2 - 32, 24, 28, 4); g.fill(); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.72)"; g.lineWidth = 3;
     const sw = Math.sin(o.frame * 0.12) * 8;
-    g.beginPath(); g.moveTo(rx, ry - 40); g.quadraticCurveTo(rx - 10 + sw, ry - 58, rx + sw * 0.5, ry - 76); g.stroke();
+    g.beginPath(); g.moveTo(hand.x2, hand.y2 - 38); g.quadraticCurveTo(hand.x2 - 10 + sw, hand.y2 - 56, hand.x2 + sw * 0.5, hand.y2 - 74); g.stroke();
   } else if (o.prop === "binoculars") {
-    g.fillStyle = "#262b33"; g.strokeStyle = INK; g.lineWidth = 4;
-    rrect(g, rx - 46, ry - 18, 52, 26, 6); g.fill(); g.stroke();
+    g.fillStyle = STYLE_LOCK.inkMid; g.strokeStyle = INK; g.lineWidth = 4;
+    rrect(g, hand.x2 - 44, hand.y2 - 16, 52, 26, 6); g.fill(); g.stroke();
     g.fillStyle = STYLE_LOCK.hudPalette.accentCyan;
-    g.beginPath(); g.arc(rx - 40, ry - 5, 7, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(hand.x2 - 38, hand.y2 - 3, 7, 0, Math.PI * 2); g.fill();
   } else if (o.prop === "lantern" || gest === "lantern_lift") {
     const swing = Math.sin(o.frame * 0.08) * 0.12;
     g.save();
-    g.translate(rx, ry + 4);
+    g.translate(hand.x2, hand.y2 + 4);
     g.rotate(swing);
-    // Warm glow pool
-    const glow = g.createRadialGradient(0, 44, 6, 0, 44, 150);
-    glow.addColorStop(0, "rgba(255,224,130,0.65)");
-    glow.addColorStop(0.4, "rgba(255,168,54,0.22)");
+    const glow = g.createRadialGradient(0, 44, 6, 0, 44, 175);
+    glow.addColorStop(0, "rgba(255,224,130,0.68)");
+    glow.addColorStop(0.45, "rgba(255,168,54,0.22)");
     glow.addColorStop(1, "rgba(255,168,54,0)");
-    g.fillStyle = glow; g.beginPath(); g.arc(0, 44, 150, 0, Math.PI * 2); g.fill();
+    g.fillStyle = glow; g.beginPath(); g.arc(0, 44, 175, 0, Math.PI * 2); g.fill();
     g.fillStyle = ln.brassBody; g.strokeStyle = INK; g.lineWidth = 4;
     rrect(g, -22, 16, 44, 58, 8); g.fill(); g.stroke();
     g.fillStyle = ln.glassTint; rrect(g, -14, 24, 28, 38, 4); g.fill(); g.stroke();
@@ -670,53 +880,29 @@ export function drawChachaHaru(g: CanvasRenderingContext2D, o: CharDrawOpts) {
     g.restore();
   }
 
-  // Bald dome head + side hair tufts
-  g.save();
-  g.translate(0, -336);
-  g.rotate(headTilt);
-  g.fillStyle = C.skin; g.strokeStyle = INK; g.lineWidth = lw;
-  g.beginPath(); g.ellipse(0, 0, 72, 66, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  if (o.lanternRim) drawRimArc(g, 0, 0, 67, "rgba(255,214,120,0.85)");
-  else if (o.nightRim) drawRimArc(g, 0, 0, 67, "rgba(180,210,255,0.62)");
-  for (const s of [-1, 1]) {
-    g.fillStyle = C.hairOrComb; g.strokeStyle = INK; g.lineWidth = lw * 0.7;
-    g.beginPath(); g.ellipse(s * 68, -8, 14, 20, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  }
-  drawEyesAndBrows(g, 0, -4, 24, 13, lw * 0.65, em, blink, o.lookX ?? 0, o.lookY ?? 0);
-  // Wire round glasses low on nose (drops lower when inspecting logbook!)
-  g.strokeStyle = C.accentSecondary; g.lineWidth = 4;
-  for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 24, 8 + glassesDrop, 16, 0, Math.PI * 2); g.stroke(); }
-  g.beginPath(); g.moveTo(-8, 8 + glassesDrop); g.lineTo(8, 8 + glassesDrop); g.stroke();
-  drawMouth(g, 0, 34, 20, open, lw * 0.6, em);
-  // White elder mustache
-  g.fillStyle = C.mustache!; g.strokeStyle = INK; g.lineWidth = lw * 0.55;
-  for (const s of [-1, 1]) {
-    g.beginPath(); g.ellipse(s * 18, 20, 22, 9, s * 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
-  }
-  g.restore();
-
   g.restore();
   g.restore();
 }
 
 // ============================================================================
-// FAUJI MURGA (Comic relief border rooster)
+// FAUJI MURGA (Comic relief border rooster — locked ref match)
 // ============================================================================
 export function drawFaujiMurga(g: CanvasRenderingContext2D, o: CharDrawOpts) {
   const C = CHARACTER_REGISTRY.fauji_murga.palette;
   const sc = o.scale ?? 1;
-  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.5);
-  const strut = Math.sin(o.frame * 0.25) * 6;
+  const flip = !!o.flipX;
+  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.5) * 0.52;
+  const strut = o.walking ? Math.sin(o.walkPhase ?? o.frame * 0.30) * 14 : Math.sin(o.frame * 0.16) * 4;
   const headBob = Math.sin(o.frame * 0.22) * 3;
-  const open = jawOpen(o.speaking, o.rms, o.frame, 0.45);
+  const vis = getViseme(o.speaking, o.rms, o.frame, 0.44);
+  const beakOpen = vis === "closed" ? 0 : vis === "laugh" ? 1 : vis === "A" || vis === "O" ? 0.65 : 0.35;
   const blink = (o.frame + 19) % 95 >= 92;
 
   g.save();
   g.translate(o.x, o.y);
-  g.scale(sc * (o.flipX ? -1 : 1), sc);
+  g.scale(sc * (flip ? -1 : 1), sc);
   drawShadow(g, 0, 0, 72, 12);
 
-  // Teal-black tail plumes swaying
   for (let i = 0; i < 3; i++) {
     g.fillStyle = i % 2 === 0 ? C.camoC! : INK;
     g.strokeStyle = INK; g.lineWidth = lw * 0.8;
@@ -724,20 +910,20 @@ export function drawFaujiMurga(g: CanvasRenderingContext2D, o: CharDrawOpts) {
     g.ellipse(-66 - i * 14, -92 - i * 18 + Math.sin(o.frame * 0.12 + i) * 4, 48, 16, -0.7 - i * 0.28, 0, Math.PI * 2);
     g.fill(); g.stroke();
   }
-  // Yellow legs
   g.strokeStyle = C.bootsOrLegs; g.lineWidth = 10; g.lineCap = "round";
-  g.beginPath(); g.moveTo(-14, -56); g.lineTo(-14, -6); g.moveTo(16, -56); g.lineTo(26, -20 + strut); g.stroke();
+  g.beginPath();
+  g.moveTo(-14, -56); g.lineTo(-14 - strut * 0.5, -6);
+  g.moveTo(16, -56); g.lineTo(24 + strut * 0.5, -14);
+  g.stroke();
 
-  // Cream/ochre plump body
   g.fillStyle = C.camoA!; g.strokeStyle = INK; g.lineWidth = lw;
   g.beginPath(); g.ellipse(0, -82, 62, 50, -0.1, 0, Math.PI * 2); g.fill(); g.stroke();
   g.fillStyle = C.uniformBase;
   g.beginPath(); g.ellipse(18, -74, 38, 36, 0, 0, Math.PI * 2); g.fill();
 
-  // Tricolour wing mark (flaps slightly)
   g.save();
   g.translate(-4, -84);
-  g.rotate(o.speaking ? Math.sin(o.frame * 0.4) * 0.22 : 0);
+  g.rotate(o.emotion === "laugh" ? Math.sin(o.frame * 0.38) * 0.26 : 0);
   const [f0, f1, f2] = CHARACTER_REGISTRY.fauji_murga.flagColors;
   g.fillStyle = f0; g.fillRect(-12, -8, 26, 8);
   g.fillStyle = f1; g.fillRect(-12, 0, 26, 8);
@@ -745,7 +931,6 @@ export function drawFaujiMurga(g: CanvasRenderingContext2D, o: CharDrawOpts) {
   g.strokeStyle = INK; g.lineWidth = 2.4; g.strokeRect(-12, -8, 26, 24);
   g.restore();
 
-  // Head + crimson scalloped comb & wattle
   g.save();
   g.translate(44, -142 + headBob);
   g.fillStyle = C.uniformBase; g.strokeStyle = INK; g.lineWidth = lw;
@@ -755,59 +940,19 @@ export function drawFaujiMurga(g: CanvasRenderingContext2D, o: CharDrawOpts) {
     g.beginPath(); g.arc(-16 + i * 16, -34 + (i === 1 ? -8 : 0), 14, 0, Math.PI * 2); g.fill(); g.stroke();
   }
   g.beginPath(); g.ellipse(30, 14, 7, 11, 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
-  // Beak
   g.fillStyle = C.skin;
-  g.beginPath(); g.moveTo(28, -4); g.lineTo(62, 4 - open * 10); g.lineTo(28, 10); g.closePath(); g.fill(); g.stroke();
-  if (open > 0.1) {
-    g.beginPath(); g.moveTo(28, 8); g.lineTo(58, 18 + open * 10); g.lineTo(28, 18); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(28, -4); g.lineTo(62, 4 - beakOpen * 10); g.lineTo(28, 10); g.closePath(); g.fill(); g.stroke();
+  if (beakOpen > 0.1) {
+    g.beginPath(); g.moveTo(28, 8); g.lineTo(58, 18 + beakOpen * 10); g.lineTo(28, 18); g.closePath(); g.fill(); g.stroke();
   }
   if (blink) {
     g.strokeStyle = INK; g.lineWidth = 3.5; g.beginPath(); g.moveTo(2, -4); g.lineTo(18, -4); g.stroke();
   } else {
     g.fillStyle = WHITE; g.beginPath(); g.arc(10, -4, 10, 0, Math.PI * 2); g.fill(); g.stroke();
     g.fillStyle = INK; g.beginPath(); g.arc(14, -4, 4.5, 0, Math.PI * 2); g.fill();
-    // Cheeky flat brow
     g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -14); g.lineTo(22, -10); g.stroke();
   }
   g.restore();
 
-  g.restore();
-}
-
-// Preserved export for registry completeness (NOT used in Gopal Part 1 mystery ending)
-export function drawCommanderKasim(g: CanvasRenderingContext2D, o: CharDrawOpts) {
-  const C = CHARACTER_REGISTRY.commander_kasim.palette;
-  const sc = o.scale ?? 1;
-  const lw = strokeForZoom("hero", o.zoom ?? 1, 2.8);
-  const open = jawOpen(o.speaking, o.rms, o.frame, 0.2);
-  const blink = o.frame % 108 >= 105;
-
-  g.save();
-  g.translate(o.x, o.y);
-  g.scale(sc * (o.flipX ? -1 : 1), sc);
-  drawShadow(g, 0, 0, 82, 15);
-  for (const s of [-1, 1]) {
-    g.fillStyle = C.camoA!; g.strokeStyle = INK; g.lineWidth = lw;
-    rrect(g, s * 28 - 16, -158, 32, 108, 10); g.fill(); g.stroke();
-    g.fillStyle = C.bootsOrLegs;
-    rrect(g, s * 28 - 18, -78, 42, 76, 8); g.fill(); g.stroke();
-  }
-  g.fillStyle = C.uniformBase; g.strokeStyle = INK; g.lineWidth = lw;
-  g.beginPath(); g.ellipse(0, -238, 72, 94, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.fillStyle = C.accentPrimary;
-  rrect(g, 18, -280, 44, 20, 4); g.fill(); g.stroke();
-  g.fillStyle = WHITE; g.font = "900 12px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText("PAK", 40, -270);
-  const hy = -378;
-  g.fillStyle = C.skin; g.strokeStyle = INK; g.lineWidth = lw;
-  g.beginPath(); g.ellipse(0, hy, 64, 60, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  drawEyesAndBrows(g, 0, hy - 6, 22, 13, lw * 0.65, o.emotion ?? "smirk", blink);
-  drawMouth(g, 0, hy + 28, 22, open, lw * 0.65, o.emotion ?? "smirk");
-  g.fillStyle = C.mustache!;
-  for (const s of [-1, 1]) {
-    g.beginPath(); g.moveTo(0, hy + 14); g.quadraticCurveTo(s * 24, hy + 6, s * 40, hy + 14); g.quadraticCurveTo(s * 24, hy + 22, 0, hy + 20); g.closePath(); g.fill(); g.stroke();
-  }
-  g.fillStyle = C.headgear; rrect(g, -68, hy - 72, 136, 40, 12); g.fill(); g.stroke();
-  g.fillStyle = C.bootsOrLegs; g.beginPath(); g.ellipse(0, hy - 32, 70, 12, 0, 0, Math.PI * 2); g.fill(); g.stroke();
   g.restore();
 }
